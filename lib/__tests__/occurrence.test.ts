@@ -102,3 +102,47 @@ describe('nextOccurrence — labels', () => {
     expect(occ.time).toBe('8:00pm');
   });
 });
+
+describe('nextOccurrence — monthly', () => {
+  // First Thursday of the month. 2 Jul 2026 is a Thursday.
+  const monthly = venue({
+    day: 'thu',
+    frequency: 'Monthly · first Thu',
+    frequencyKey: 'monthly',
+    weekOfMonth: 1,
+    anchorDate: '2026-07-02',
+  });
+
+  it('returns this month\'s occurrence when it is still ahead', () => {
+    const occ = nextOccurrence(monthly, at('2026-07-01'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-02');
+  });
+
+  it('returns today when today is the occurrence', () => {
+    const occ = nextOccurrence(monthly, at('2026-07-02'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-02');
+    expect(occ.isTonight).toBe(true);
+  });
+
+  it('rolls to next month once this month\'s has passed', () => {
+    // First Thursday of Aug 2026 is the 6th
+    const occ = nextOccurrence(monthly, at('2026-07-03'))!;
+    expect(toISODate(occ.date)).toBe('2026-08-06');
+  });
+
+  it('rolls across a year boundary', () => {
+    // First Thursday of Jan 2027 is the 7th
+    const occ = nextOccurrence(monthly, at('2026-12-04'))!;
+    expect(toISODate(occ.date)).toBe('2027-01-07');
+  });
+
+  it('skips a month that has no such occurrence', () => {
+    // Fifth Thursday: Jul 2026 has one (30th), Aug 2026 does not,
+    // Sep 2026 does not, Oct 2026 does (29th)
+    const fifth = venue({
+      day: 'thu', frequencyKey: 'monthly', weekOfMonth: 5, anchorDate: '2026-07-30',
+    });
+    const occ = nextOccurrence(fifth, at('2026-07-31'))!;
+    expect(toISODate(occ.date)).toBe('2026-10-29');
+  });
+});

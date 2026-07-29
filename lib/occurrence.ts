@@ -4,7 +4,9 @@ import {
   parseISODate,
   addDays,
   dayDiff,
+  weekdayIndex,
   formatShort,
+  nthWeekdayOfMonth,
 } from './dates';
 
 export interface Occurrence {
@@ -36,6 +38,35 @@ function strideCandidate(anchor: Date, start: Date, stride: number, n: number): 
   return addDays(anchor, (cycles + n) * stride);
 }
 
+/** The nth candidate date from a monthly pattern, at or after `start`.
+ *  Months with no matching occurrence (a 5th Thursday that doesn't exist) are
+ *  skipped rather than counted. */
+function monthlyCandidate(
+  anchor: Date,
+  start: Date,
+  weekOfMonth: number,
+  n: number
+): Date | null {
+  const weekday = weekdayIndex(anchor);
+  let found = -1;
+
+  // 60 months is a five-year horizon — far beyond any real pattern gap.
+  for (let i = 0; i < 60; i++) {
+    const probe = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+    const candidate = nthWeekdayOfMonth(
+      probe.getUTCFullYear(),
+      probe.getUTCMonth(),
+      weekday,
+      weekOfMonth
+    );
+    if (!candidate || dayDiff(start, candidate) < 0) continue;
+    found++;
+    if (found === n) return candidate;
+  }
+
+  return null;
+}
+
 /**
  * The next date this venue's quiz actually runs, at or after `from`.
  *
@@ -50,7 +81,13 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
   const stride = venue.frequencyKey === 'fortnightly' ? 14 : 7;
 
   for (let n = 0; n < MAX_CANDIDATES; n++) {
-    const date = strideCandidate(anchor, start, stride, n);
+    const date =
+      venue.frequencyKey === 'monthly'
+        ? monthlyCandidate(anchor, start, venue.weekOfMonth ?? 1, n)
+        : strideCandidate(anchor, start, stride, n);
+
+    if (!date) return null;
+
     const daysAway = dayDiff(start, date);
     return {
       date,

@@ -97,9 +97,14 @@ export default function HomeClient({ initialFilters }: Props) {
           </div>
         )}
 
-        {/* Desktop detail overlay */}
+        {/* Listing detail — full-screen sheet on mobile, side panel on desktop */}
         {selectedVenue && (
-          <div className="hidden md:block w-[400px] relative border-r border-line overflow-hidden">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedVenue.name} details`}
+            className="fixed inset-0 z-40 motion-safe:animate-sheet-up md:static md:z-auto md:w-[400px] md:animate-none md:border-r md:border-line overflow-hidden"
+          >
             <ListingDetail
               venue={selectedVenue}
               distanceMiles={selectedVenue._distanceMiles}

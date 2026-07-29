@@ -15,7 +15,7 @@ export default function MeetPage() {
         <span className="bg-brass text-ink font-display text-[9px] tracking-[1.5px] uppercase px-2 py-0.5 rounded font-semibold">
           Preview
         </span>
-        Drop a pin for each mate and we'll find the fairest quiz for everyone.
+        Drop a pin for each mate and we&apos;ll find the fairest quiz for everyone.
       </div>
       <MeetMode />
     </div>

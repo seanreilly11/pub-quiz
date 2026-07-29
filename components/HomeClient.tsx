@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
 import FilterRail from './FilterRail';
@@ -11,6 +11,7 @@ import MapView from './MapView';
 import ResultList from './ResultList';
 import ListingDetail from './ListingDetail';
 import { getVenues } from '@/lib/data';
+import { useMounted } from '@/lib/useMounted';
 import type { FilterState } from '@/lib/types';
 
 type MobileView = 'map' | 'list';
@@ -25,13 +26,10 @@ export default function HomeClient({ initialFilters }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('map');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
-  const [now, setNow] = useState<Date | null>(null);
 
-  useEffect(() => {
-    setNow(new Date());
-  }, []);
-
-  const venues = getVenues(now ? filters : { ...filters, tonight: false }, now ?? new Date());
+  // The tonight filter needs a real clock, which only exists after hydration.
+  const mounted = useMounted();
+  const venues = getVenues(mounted ? filters : { ...filters, tonight: false }, new Date());
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
 
   const updateFilter = useCallback(

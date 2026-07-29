@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { nextOccurrence, type Occurrence } from '@/lib/occurrence';
+import { nextOccurrence } from '@/lib/occurrence';
+import { useMounted } from '@/lib/useMounted';
 import { DAY_FULL } from '@/lib/days';
 import type { TriviaVenue } from '@/lib/types';
 
@@ -14,11 +14,8 @@ interface Props {
  *  freezing a label at build time, and avoids a hydration mismatch when a page
  *  load straddles midnight. */
 export default function OccurrenceLabel({ venue }: Props) {
-  const [occurrence, setOccurrence] = useState<Occurrence | null>(null);
-
-  useEffect(() => {
-    setOccurrence(nextOccurrence(venue, new Date()));
-  }, [venue]);
+  const mounted = useMounted();
+  const occurrence = mounted ? nextOccurrence(venue, new Date()) : null;
 
   // Pre-mount fallback: the pattern, which is true regardless of the date.
   if (!occurrence) {

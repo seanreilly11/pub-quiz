@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { X, Globe } from 'lucide-react';
 import TrustStamp from './TrustStamp';
 import VerificationTrail from './VerificationTrail';
 import ExceptionNotice from './ExceptionNotice';
-import { nextOccurrence, type Occurrence } from '@/lib/occurrence';
+import { nextOccurrence } from '@/lib/occurrence';
+import { useMounted } from '@/lib/useMounted';
 import { formatShort } from '@/lib/dates';
 import type { TriviaVenue } from '@/lib/types';
 import { DAY_FULL } from '@/lib/days';
@@ -19,11 +19,8 @@ interface Props {
 }
 
 export default function ListingDetail({ venue, distanceMiles, onClose }: Props) {
-  const [occurrence, setOccurrence] = useState<Occurrence | null>(null);
-
-  useEffect(() => {
-    setOccurrence(nextOccurrence(venue, new Date()));
-  }, [venue]);
+  const mounted = useMounted();
+  const occurrence = mounted ? nextOccurrence(venue, new Date()) : null;
 
   const domain = new URL(venue.websiteUrl).hostname.replace('www.', '');
 

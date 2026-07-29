@@ -1,5 +1,6 @@
 import type { TriviaVenue, FilterState } from './types';
 import { distanceMilesFromUser } from './geo';
+import { nextOccurrence } from './occurrence';
 
 export type VenueWithDistance = TriviaVenue & { _distanceMiles: number };
 
@@ -127,14 +128,19 @@ function withDistance(venues: TriviaVenue[]): VenueWithDistance[] {
     .sort((a, b) => a._distanceMiles - b._distanceMiles);
 }
 
-export function getVenues(filters: Partial<FilterState> = {}): VenueWithDistance[] {
-  const { day = 'any', within = 3, q = '' } = filters;
+export function getVenues(
+  filters: Partial<FilterState> = {},
+  now: Date = new Date()
+): VenueWithDistance[] {
+  const { day = 'any', within = 5, q = '', tonight = false } = filters;
   const lower = q.toLowerCase();
 
   return withDistance(
     RAW_VENUES.filter(v => {
-      if (day !== 'any' && v.day !== day) return false;
-      if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower)) return false;
+      if (tonight && !nextOccurrence(v, now)?.isTonight) return false;
+      if (!tonight && day !== 'any' && v.day !== day) return false;
+      if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower))
+        return false;
       return true;
     })
   ).filter(v => v._distanceMiles <= within);

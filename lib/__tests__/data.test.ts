@@ -164,3 +164,26 @@ describe('mock data — variant coverage', () => {
     }
   });
 });
+
+describe('getVenues — tonight filter', () => {
+  // 21 Jul 2026 is a Tuesday; venues 1 and 8 are weekly Tuesday quizzes.
+  const tuesday = new Date(2026, 6, 21, 9);
+
+  it('returns only venues running today', () => {
+    const results = getVenues({ tonight: true, within: 100 }, tuesday);
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every(v => v.day === 'tue')).toBe(true);
+  });
+
+  it('returns everything when tonight is off', () => {
+    const all = getVenues({ within: 100 }, tuesday);
+    const tonight = getVenues({ tonight: true, within: 100 }, tuesday);
+    expect(tonight.length).toBeLessThan(all.length);
+  });
+
+  it('excludes a venue whose occurrence today is cancelled', () => {
+    // Venue 8 is cancelled on 22 Dec 2026, a Tuesday
+    const results = getVenues({ tonight: true, within: 100 }, new Date(2026, 11, 22, 9));
+    expect(results.some(v => v.slug === 'wickham-tavern')).toBe(false);
+  });
+});

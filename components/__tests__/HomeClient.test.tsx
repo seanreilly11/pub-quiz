@@ -13,7 +13,7 @@ vi.mock('../MapView', () => ({
   default: () => <div data-testid="map" />,
 }));
 
-const filters: FilterState = { day: 'any', within: 5, q: '' };
+const filters: FilterState = { day: 'any', within: 5, q: '', tonight: false };
 
 describe('HomeClient — listing detail', () => {
   it('renders no detail dialog until a venue is selected', () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
 import FilterRail from './FilterRail';
@@ -25,8 +25,13 @@ export default function HomeClient({ initialFilters }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('map');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [now, setNow] = useState<Date | null>(null);
 
-  const venues = getVenues(filters);
+  useEffect(() => {
+    setNow(new Date());
+  }, []);
+
+  const venues = getVenues(now ? filters : { ...filters, tonight: false }, now ?? new Date());
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
 
   const updateFilter = useCallback(
@@ -37,6 +42,7 @@ export default function HomeClient({ initialFilters }: Props) {
       if (next.day !== 'any') params.set('day', next.day);
       if (next.within !== 3) params.set('within', String(next.within));
       if (next.q) params.set('q', next.q);
+      if (next.tonight) params.set('tonight', '1');
       router.replace(`/?${params.toString()}`, { scroll: false });
     },
     [filters, router]
@@ -52,9 +58,11 @@ export default function HomeClient({ initialFilters }: Props) {
       <div className="bg-bottle border-b border-line px-4 md:px-5 py-2.5 flex items-center gap-4 flex-shrink-0">
         <FilterRail
           day={filters.day}
+          tonight={filters.tonight}
           within={filters.within}
           q={filters.q}
           onDayChange={day => updateFilter({ day })}
+          onTonightChange={tonight => updateFilter({ tonight })}
           onWithinChange={within => updateFilter({ within })}
           onQChange={q => updateFilter({ q })}
         />

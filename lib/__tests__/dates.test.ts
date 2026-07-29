@@ -30,6 +30,10 @@ describe('parseISODate / toISODate', () => {
   it('zero-pads single-digit months and days', () => {
     expect(toISODate(parseISODate('2026-01-05'))).toBe('2026-01-05');
   });
+
+  it('parses to the exact UTC-midnight timestamp', () => {
+    expect(parseISODate('2026-07-21').getTime()).toBe(Date.UTC(2026, 6, 21));
+  });
 });
 
 describe('addDays', () => {
@@ -44,6 +48,14 @@ describe('addDays', () => {
 
   it('handles negative offsets', () => {
     expect(toISODate(addDays(parseISODate('2026-07-01'), -1))).toBe('2026-06-30');
+  });
+
+  it('adds 14 days across the autumn DST change without drifting', () => {
+    expect(toISODate(addDays(parseISODate('2026-10-20'), 14))).toBe('2026-11-03');
+  });
+
+  it('adds days across a year boundary', () => {
+    expect(toISODate(addDays(parseISODate('2025-12-28'), 7))).toBe('2026-01-04');
   });
 });
 
@@ -99,5 +111,10 @@ describe('nthWeekdayOfMonth', () => {
   it('returns null when that occurrence does not exist in the month', () => {
     // August 2026 has only four Thursdays
     expect(nthWeekdayOfMonth(2026, 7, 4, 5)).toBeNull();
+  });
+
+  it('returns null when the overflow crosses a year boundary', () => {
+    // December 2026 has only four Sundays (6, 13, 20, 27); a 5th overflows into 2027
+    expect(nthWeekdayOfMonth(2026, 11, 0, 5)).toBeNull();
   });
 });

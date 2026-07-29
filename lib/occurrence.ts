@@ -7,6 +7,7 @@ import {
   weekdayIndex,
   formatShort,
   nthWeekdayOfMonth,
+  toISODate,
 } from './dates';
 
 export interface Occurrence {
@@ -67,6 +68,11 @@ function monthlyCandidate(
   return null;
 }
 
+function exceptionFor(venue: TriviaVenue, date: Date): EventException | undefined {
+  const iso = toISODate(date);
+  return venue.exceptions?.find(e => e.date === iso);
+}
+
 /**
  * The next date this venue's quiz actually runs, at or after `from`.
  *
@@ -80,20 +86,49 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
   const anchor = parseISODate(venue.anchorDate);
   const stride = venue.frequencyKey === 'fortnightly' ? 14 : 7;
 
+  // The exception that most recently caused a candidate to be skipped. Carried
+  // forward so the returned occurrence can say *why* it isn't the original date.
+  let skippedBy: EventException | undefined;
+
   for (let n = 0; n < MAX_CANDIDATES; n++) {
-    const date =
+    const candidate =
       venue.frequencyKey === 'monthly'
         ? monthlyCandidate(anchor, start, venue.weekOfMonth ?? 1, n)
         : strideCandidate(anchor, start, stride, n);
 
-    if (!date) return null;
+    if (!candidate) return null;
+
+    const exception = exceptionFor(venue, candidate);
+
+    // Cancelled — advance to the next candidate.
+    if (exception?.kind === 'cancelled') {
+      skippedBy = exception;
+      continue;
+    }
+
+    let date = candidate;
+    let time = venue.startTime;
+
+    // `newDate` is guaranteed present — EventException is a discriminated union,
+    // so a 'moved' exception cannot exist without somewhere to move to.
+    if (exception?.kind === 'moved') {
+      const moved = parseISODate(exception.newDate);
+      // A move into the past is no use to someone looking for the next quiz.
+      if (dayDiff(start, moved) < 0) {
+        skippedBy = exception;
+        continue;
+      }
+      date = moved;
+      if (exception.newTime) time = exception.newTime;
+    }
 
     const daysAway = dayDiff(start, date);
     return {
       date,
-      time: venue.startTime,
+      time,
       label: labelFor(daysAway, date),
       isTonight: daysAway === 0,
+      exception: exception ?? skippedBy,
     };
   }
 

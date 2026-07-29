@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { nextOccurrence } from '../occurrence';
-import { toISODate } from '../dates';
+import { toISODate, addDays, parseISODate } from '../dates';
 import type { TriviaVenue } from '../types';
 
 /** Minimal venue builder — only the fields nextOccurrence reads. */
@@ -144,5 +144,90 @@ describe('nextOccurrence — monthly', () => {
     });
     const occ = nextOccurrence(fifth, at('2026-07-31'))!;
     expect(toISODate(occ.date)).toBe('2026-10-29');
+  });
+});
+
+describe('nextOccurrence — exceptions', () => {
+  it('skips a cancelled occurrence and returns the following one', () => {
+    const v = venue({
+      exceptions: [{ date: '2026-07-21', kind: 'cancelled', note: 'Closed for a private party' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-28');
+    expect(occ.isTonight).toBe(false);
+  });
+
+  it('attaches the exception that caused the skip', () => {
+    const v = venue({
+      exceptions: [{ date: '2026-07-21', kind: 'cancelled', note: 'Closed for Christmas' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(occ.exception?.kind).toBe('cancelled');
+    expect(occ.exception?.note).toBe('Closed for Christmas');
+  });
+
+  it('skips several consecutive cancellations', () => {
+    const v = venue({
+      exceptions: [
+        { date: '2026-07-21', kind: 'cancelled' },
+        { date: '2026-07-28', kind: 'cancelled' },
+      ],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(toISODate(occ.date)).toBe('2026-08-04');
+  });
+
+  it('honours a moved occurrence', () => {
+    const v = venue({
+      exceptions: [
+        { date: '2026-07-21', kind: 'moved', newDate: '2026-07-23', newTime: '9:00pm',
+          note: 'Moved for the football' },
+      ],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-23');
+    expect(occ.time).toBe('9:00pm');
+    expect(occ.exception?.kind).toBe('moved');
+  });
+
+  it('keeps the venue start time when a move omits newTime', () => {
+    const v = venue({
+      exceptions: [{ date: '2026-07-21', kind: 'moved', newDate: '2026-07-23' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(occ.time).toBe('8:00pm');
+  });
+
+  it('relabels a move that lands on tomorrow', () => {
+    const v = venue({
+      exceptions: [{ date: '2026-07-21', kind: 'moved', newDate: '2026-07-22' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(occ.label).toBe('Tomorrow');
+  });
+
+  it('skips a move that lands in the past', () => {
+    const v = venue({
+      exceptions: [{ date: '2026-07-21', kind: 'moved', newDate: '2026-07-19' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-28');
+  });
+
+  it('ignores exceptions for dates that are not occurrences', () => {
+    const v = venue({
+      exceptions: [{ date: '2026-07-22', kind: 'cancelled' }], // a Wednesday
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-21');
+    expect(occ.exception).toBeUndefined();
+  });
+
+  it('returns null when every candidate in range is cancelled', () => {
+    const exceptions = Array.from({ length: 12 }, (_, i) => ({
+      date: toISODate(addDays(parseISODate('2026-07-21'), i * 7)),
+      kind: 'cancelled' as const,
+    }));
+    expect(nextOccurrence(venue({ exceptions }), at('2026-07-21'))).toBeNull();
   });
 });

@@ -29,11 +29,17 @@ export default async function HomePage({
   const params = await searchParams;
   const initialFilters = parseFilters(params);
 
+  // This route is dynamic, so server time is current. Handing it to the client
+  // lets `?tonight=1` be filtered correctly in the server HTML — a shared link
+  // must not load showing every venue and then snap to the filtered set — while
+  // still giving the first client render an identical value to hydrate against.
+  const serverNow = new Date().toISOString();
+
   return (
     <div className="flex flex-col h-screen overflow-hidden">
       <Header />
       <Suspense>
-        <HomeClient initialFilters={initialFilters} />
+        <HomeClient initialFilters={initialFilters} serverNow={serverNow} />
       </Suspense>
     </div>
   );

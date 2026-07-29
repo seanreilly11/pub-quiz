@@ -18,18 +18,23 @@ type MobileView = 'map' | 'list';
 
 interface Props {
   initialFilters: FilterState;
+  /** ISO timestamp from the server render. See the `now` note below. */
+  serverNow: string;
 }
 
-export default function HomeClient({ initialFilters }: Props) {
+export default function HomeClient({ initialFilters, serverNow }: Props) {
   const router = useRouter();
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>('map');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
-  // The tonight filter needs a real clock, which only exists after hydration.
+  // Before hydration, use the server's clock so the markup React hydrates
+  // against is byte-identical to what the server sent. After mount, switch to
+  // the live client clock so the tonight filter stays honest past midnight.
   const mounted = useMounted();
-  const venues = getVenues(mounted ? filters : { ...filters, tonight: false }, new Date());
+  const now = mounted ? new Date() : new Date(serverNow);
+  const venues = getVenues(filters, now);
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
 
   const updateFilter = useCallback(

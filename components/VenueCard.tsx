@@ -1,6 +1,7 @@
 'use client';
 
 import TrustPill from './TrustPill';
+import OccurrenceLabel from './OccurrenceLabel';
 import type { VenueWithDistance } from '@/lib/data';
 import { DAY_LABELS } from '@/lib/days';
 
@@ -34,6 +35,8 @@ export default function VenueCard({ venue, selected, onClick }: Props) {
         />
       </div>
       <div className="flex items-center gap-1.5 text-[11px] text-chalk-dim flex-wrap">
+        <OccurrenceLabel venue={venue} />
+        <span className="text-line">·</span>
         <span>{DAY_LABELS[venue.day]} {venue.startTime}</span>
         <span className="text-line">·</span>
         <span>{venue._distanceMiles.toFixed(1)} mi</span>

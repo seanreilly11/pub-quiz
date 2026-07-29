@@ -1,0 +1,103 @@
+import { describe, it, expect } from 'vitest';
+import {
+  startOfLocalDay,
+  parseISODate,
+  toISODate,
+  addDays,
+  dayDiff,
+  weekdayIndex,
+  formatShort,
+  nthWeekdayOfMonth,
+} from '../dates';
+
+describe('startOfLocalDay', () => {
+  it('strips the time, keeping the local calendar date', () => {
+    const d = startOfLocalDay(new Date(2026, 6, 21, 22, 30)); // 21 Jul 2026, 22:30 local
+    expect(toISODate(d)).toBe('2026-07-21');
+  });
+
+  it('keeps late-evening times on the same calendar day', () => {
+    const d = startOfLocalDay(new Date(2026, 6, 21, 23, 59));
+    expect(toISODate(d)).toBe('2026-07-21');
+  });
+});
+
+describe('parseISODate / toISODate', () => {
+  it('round-trips an ISO date', () => {
+    expect(toISODate(parseISODate('2026-07-21'))).toBe('2026-07-21');
+  });
+
+  it('zero-pads single-digit months and days', () => {
+    expect(toISODate(parseISODate('2026-01-05'))).toBe('2026-01-05');
+  });
+});
+
+describe('addDays', () => {
+  it('adds days across a month boundary', () => {
+    expect(toISODate(addDays(parseISODate('2026-07-28'), 7))).toBe('2026-08-04');
+  });
+
+  it('adds 14 days across the spring DST change without drifting', () => {
+    // UK clocks go forward 29 Mar 2026
+    expect(toISODate(addDays(parseISODate('2026-03-24'), 14))).toBe('2026-04-07');
+  });
+
+  it('handles negative offsets', () => {
+    expect(toISODate(addDays(parseISODate('2026-07-01'), -1))).toBe('2026-06-30');
+  });
+});
+
+describe('dayDiff', () => {
+  it('returns 0 for the same date', () => {
+    expect(dayDiff(parseISODate('2026-07-21'), parseISODate('2026-07-21'))).toBe(0);
+  });
+
+  it('returns a positive count when b is after a', () => {
+    expect(dayDiff(parseISODate('2026-07-21'), parseISODate('2026-08-04'))).toBe(14);
+  });
+
+  it('returns a negative count when b is before a', () => {
+    expect(dayDiff(parseISODate('2026-07-21'), parseISODate('2026-07-14'))).toBe(-7);
+  });
+});
+
+describe('weekdayIndex', () => {
+  it('maps a known Tuesday to 2', () => {
+    expect(weekdayIndex(parseISODate('2026-07-21'))).toBe(2);
+  });
+
+  it('maps a known Sunday to 0', () => {
+    expect(weekdayIndex(parseISODate('2026-07-19'))).toBe(0);
+  });
+});
+
+describe('formatShort', () => {
+  it('formats as "Tue 21 Jul"', () => {
+    expect(formatShort(parseISODate('2026-07-21'))).toBe('Tue 21 Jul');
+  });
+
+  it('does not zero-pad the day number', () => {
+    expect(formatShort(parseISODate('2026-01-05'))).toBe('Mon 5 Jan');
+  });
+});
+
+describe('nthWeekdayOfMonth', () => {
+  it('finds the first Thursday of July 2026', () => {
+    // 1 Jul 2026 is a Wednesday, so the first Thursday is the 2nd
+    expect(toISODate(nthWeekdayOfMonth(2026, 6, 4, 1)!)).toBe('2026-07-02');
+  });
+
+  it('finds the third Tuesday of July 2026', () => {
+    expect(toISODate(nthWeekdayOfMonth(2026, 6, 2, 3)!)).toBe('2026-07-21');
+  });
+
+  it('finds the fifth Thursday when the month has one', () => {
+    // July 2026 does have a 5th Thursday: the 30th
+    expect(toISODate(nthWeekdayOfMonth(2026, 6, 4, 5)!)).toBe('2026-07-30');
+  });
+
+  it('returns null when that occurrence does not exist in the month', () => {
+    // August 2026 has only four Thursdays
+    expect(nthWeekdayOfMonth(2026, 7, 4, 5)).toBeNull();
+  });
+});

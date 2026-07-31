@@ -8,7 +8,7 @@ _Hand-off brief for Claude Code · v1.0 · 28 June 2026_
 
 ## 1. Product in one paragraph
 
-Round Two is a website for finding pub trivia (quiz) nights, launching in a single UK city (Bristol). The one differentiator is **accuracy** — most listings elsewhere are stale, and turning up to a quiz that no longer runs is the core frustration we kill. Accuracy is maintained (in later phases) by a bot that scrapes pub websites for a baseline, then emails pubs to confirm, with every change passing human review. The UI's job in Phase 1 is to make that trustworthiness _visible_ and make finding a quiz fast.
+Round Two is a website for finding pub trivia (quiz) nights, launching in a single UK city (London). The one differentiator is **accuracy** — most listings elsewhere are stale, and turning up to a quiz that no longer runs is the core frustration we kill. Accuracy is maintained (in later phases) by a bot that scrapes pub websites for a baseline, then emails pubs to confirm, with every change passing human review. The UI's job in Phase 1 is to make that trustworthiness _visible_ and make finding a quiz fast.
 
 ---
 
@@ -44,7 +44,7 @@ The full data model is in the companion `schema.sql` / `schema-design.md`. Phase
 ## 4. Routes (consumer)
 
 - `/` — **map-first home**: map + filter rail + result list; listing detail opens as an overlay/drawer.
-- `/quiz/[city]/[venue]/[event]` — **server-rendered listing page** (same detail component) for SEO and direct/shareable links. Three segments because a venue can host more than one quiz (e.g. a music quiz Monday and a general quiz Thursday) — venue slug and event slug are separate in the schema, so the URL must carry both. Venue slugs always include the area (see §7a): `/quiz/bristol/the-hopful-gloucester-road/thursday-quiz`. Retired slugs 301 rather than 404.
+- `/quiz/[city]/[venue]/[event]` — **server-rendered listing page** (same detail component) for SEO and direct/shareable links. Three segments because a venue can host more than one quiz (e.g. a music quiz Monday and a general quiz Thursday) — venue slug and event slug are separate in the schema, so the URL must carry both. Venue slugs always include the area (see §7a): `/quiz/london/the-hopful-islington/thursday-quiz`. Retired slugs 301 rather than 404.
 - `/meet` — **meet in the middle** preview.
 - `/admin` — placeholder only in Phase 1 (built later).
 - `/privacy`, `/cookies`, `/terms` — stub pages. Mapbox plus any analytics triggers UK cookie-consent obligations, and the outreach loop needs a public privacy policy to point pubs at (UK GDPR). Cheaper to stub now than retrofit.
@@ -52,7 +52,7 @@ The full data model is in the companion `schema.sql` / `schema-design.md`. Phase
 **SEO requirements.** Discovery carries this product, so treat these as first-class, not polish:
 
 - **JSON-LD `Event` structured data** on every listing page (name, startDate from the computed next occurrence, location, offers/price, url, eventStatus). This is the single highest-leverage cheap SEO win available and makes listings eligible for rich results.
-- Per-page `<title>` and meta descriptions built from real data ("Tuesday pub quiz at The Foxed Badger, Stokes Croft — 8pm, £2").
+- Per-page `<title>` and meta descriptions built from real data ("Tuesday pub quiz at The Foxed Badger, Shoreditch — 8pm, £2").
 - `sitemap.xml` and `robots.txt` generated from the dataset.
 - Canonical URLs; the overlay on `/` must not duplicate listing content at a second indexable URL.
 
@@ -157,7 +157,9 @@ This product's entire claim is that it doesn't state things it can't back up. Th
 
 The day rolls at **midnight local time**. A Tuesday 8pm quiz is "On tonight" from 00:00 Tuesday until 23:59 Tuesday, then becomes past. Simple, predictable, matches how people read a calendar.
 
-_Consequence to handle:_ at 11pm the label still says "On tonight" for a quiz that started three hours ago. Soften it rather than lie — once the start time has passed, switch the label to **"Started 8:00pm"** so it's clearly still today but no longer an invitation to set off.
+_Consequence, accepted deliberately:_ at 11pm the label still reads "On tonight" for a quiz that started three hours ago. **This is intended — the label stays "On tonight" for the whole day and flips only at midnight.** A quiz night routinely runs well past its start, so "started" is not the same as "over", and the calendar day is the unit people actually think in. The label therefore depends only on the date, never on the clock, which also keeps `lib/occurrence.ts` free of time-of-day logic and makes it trivially testable.
+
+Rejected alternative: switching to "Started 8:00pm" once the start time passes. It reads as more precise but is not more accurate — it discourages someone from setting off at 8:15 to a quiz that runs until 10.
 
 ### Unknown ≠ absent ≠ free
 
@@ -196,9 +198,9 @@ Keep the page indexed with the ended state visible, so search results that still
 
 UK pub names repeat heavily — expect several Red Lions, Crowns and Albions per city. Handle it in three places:
 
-- **Slugs — the area is always included, for every venue**, not only duplicates: `the-red-lion-bedminster`, `the-hopful-gloucester-road`. Fallbacks if that still collides: `+street`, then `+street number`.
+- **Slugs — the area is always included, for every venue**, not only duplicates: `the-red-lion-bermondsey`, `the-hopful-islington`. Fallbacks if that still collides: `+street`, then `+street number`.
 
-  _Why always, rather than only on collision:_ a first-come-first-served scheme makes the URL depend on scrape order — whichever Red Lion is found first arbitrarily wins the clean slug, and a duplicate appearing later either forces a rename (needing redirects) or leaves the asymmetry permanently. Always including the area means **a new duplicate never disturbs an existing URL**, no venue wins by accident, and the area is a genuine local-SEO signal ("red lion bedminster" is a real query). Slugs are generated once and stored — never derived at read time.
+  _Why always, rather than only on collision:_ a first-come-first-served scheme makes the URL depend on scrape order — whichever Red Lion is found first arbitrarily wins the clean slug, and a duplicate appearing later either forces a rename (needing redirects) or leaves the asymmetry permanently. Always including the area means **a new duplicate never disturbs an existing URL**, no venue wins by accident, and the area is a genuine local-SEO signal ("red lion bermondsey" is a real query). Slugs are generated once and stored — never derived at read time.
 
 - **Cards and results:** area is always shown, which resolves most cases. When a _visible result set_ contains two identical names, escalate both to show street as well. Ambiguity only needs solving when the collision is actually on screen.
 - **Detail and share links:** the full address always appears, so a shared link is never ambiguous.
@@ -232,11 +234,11 @@ type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 interface TriviaVenue {
   id: string;
   slug: string; // venue slug — ALWAYS includes area:
-  // 'the-hopful-gloucester-road'
+  // 'the-hopful-islington'
   eventSlug: string; // e.g. 'thursday-quiz' (unique per venue)
   name: string;
-  area: string; // e.g. 'Stokes Croft'
-  city: string; // 'Bristol'
+  area: string; // e.g. 'Shoreditch'
+  city: string; // 'London'
   lat: number;
   lng: number;
   day: DayKey;
@@ -273,7 +275,7 @@ interface TriviaVenue {
 }
 ```
 
-**Sample dataset:** **~50 fictional Bristol pubs** — enough to expose real density problems in the list and pin-clustering on the map, which a handful of venues won't reveal. Spread across all seven nights and both trust states. The table below is a starting seed; generate the rest in the same shape.
+**Sample dataset:** **~50 fictional London pubs** — enough to expose real density problems in the list and pin-clustering on the map, which a handful of venues won't reveal. Spread across all seven nights and both trust states. The table below is a starting seed; generate the rest in the same shape.
 
 **Required edge cases in the mock data** (each exists so its layout gets designed rather than assumed):
 
@@ -287,17 +289,17 @@ interface TriviaVenue {
 
 | Name               | Area          | lat, lng         | Night      | Source  |
 | ------------------ | ------------- | ---------------- | ---------- | ------- |
-| The Foxed Badger   | Stokes Croft  | 51.4625, -2.5895 | Tue 8:00pm | pub     |
-| Anchor & Compass   | Harbourside   | 51.4490, -2.5990 | Wed 7:30pm | website |
-| The Tipsy Vicar    | Clifton       | 51.4570, -2.6170 | Mon 8:30pm | pub     |
-| Brunel's Arms      | Bedminster    | 51.4400, -2.5970 | Thu 8:00pm | pub     |
-| The Hopful         | Gloucester Rd | 51.4720, -2.5870 | Sun 7:00pm | website |
-| Quill & Quaver     | Old City      | 51.4540, -2.5945 | Wed 8:00pm | pub     |
-| The Salty Parrot   | Harbourside   | 51.4475, -2.6010 | Thu 9:00pm | website |
-| Wickham Tavern     | Easton        | 51.4640, -2.5640 | Tue 7:45pm | pub     |
-| The Bell & Whistle | Southville    | 51.4430, -2.6060 | Fri 8:00pm | website |
+| The Foxed Badger   | Shoreditch     | 51.5220, -0.0780 | Tue 8:00pm | pub     |
+| Anchor & Compass   | London Bridge  | 51.5045, -0.0865 | Wed 7:30pm | website |
+| The Tipsy Vicar    | Clerkenwell    | 51.5220, -0.1050 | Mon 8:30pm | pub     |
+| Brunel's Arms      | Bermondsey     | 51.4985, -0.0807 | Thu 8:00pm | pub     |
+| The Hopful         | Islington      | 51.5362, -0.1033 | Sun 7:00pm | website |
+| Quill & Quaver     | City of London | 51.5160, -0.0930 | Wed 8:00pm | pub     |
+| The Salty Parrot   | Southwark      | 51.5025, -0.1020 | Thu 9:00pm | website |
+| Wickham Tavern     | Bethnal Green  | 51.5268, -0.0563 | Tue 7:45pm | pub     |
+| The Bell & Whistle | Hoxton         | 51.5311, -0.0817 | Fri 8:00pm | website |
 
-(All fictional; for the demo only.) Distance is computed from a fixed "you are here" point near the city centre (51.4545, -2.5879).
+(All fictional; for the demo only.) Distance is computed from a fixed "you are here" point near the city centre (51.5140, -0.0900).
 
 **`lib/occurrence.ts`** is a pure module: `nextOccurrence(venue, from: Date)` → the next actual date after applying the pattern and any exceptions, plus a display label (`On tonight` / `Tomorrow` / `Next: Tue 21 Jul`). Keep it pure and unit-tested — it later runs against `trivia_events` + `event_exceptions` in the schema unchanged. Give at least one mock venue a fortnightly cycle and one an exception so both render.
 
@@ -325,7 +327,7 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 - [ ] Unknown fields render as "not confirmed", never as free/absent; null and "Free entry" are visibly different.
 - [ ] Trust staleness derives from date in `lib/trust.ts`: fresh / ageing / stale all render distinctly.
 - [ ] Ended listing serves the ended-quiz page with nearby alternatives, not a 404.
-- [ ] After a quiz's start time has passed, the label reads "Started 8:00pm" rather than "On tonight"; day rolls at midnight.
+- [ ] The label stays "On tonight" for the whole calendar day and flips only at midnight; it never depends on the time of day.
 - [ ] JSON-LD `Event` validates on listing pages; sitemap and robots generated; canonicals correct.
 - [ ] `/meet` preview: drop pins → midpoint + ranked nearest venues; labelled "preview".
 - [ ] Fully responsive; mobile Map/List toggle; detail as full-screen sheet on mobile.
@@ -349,7 +351,7 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 
 | Decision                      | Choice                                                                                                                                                                               | Reason                                                                                                                                                                                                                                                       |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Launch geography              | Single city (Bristol, UK)                                                                                                                                                            | Dense local launch seeds a discovery product best                                                                                                                                                                                                            |
+| Launch geography              | Single city (London, UK)                                                                                                                                                            | Dense local launch seeds a discovery product best                                                                                                                                                                                                            |
 | Accounts                      | None at MVP (open browse)                                                                                                                                                            | Lean; discovery + SEO carry it; filters shareable via URL instead                                                                                                                                                                                            |
 | Discovery model               | Map-first + night filter + distance, weighted equally                                                                                                                                | One screen serves browse, search, and map                                                                                                                                                                                                                    |
 | Listing fields (core)         | Day, time, frequency, entry fee, booking required, website link, general notes                                                                                                       | The facts users act on; website link doubles as transparency                                                                                                                                                                                                 |

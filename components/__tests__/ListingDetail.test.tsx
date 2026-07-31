@@ -62,13 +62,13 @@ describe('ListingDetail — occurrence', () => {
   it('shows an exception notice when one applies', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 6, 21, 9));
-    const withException = {
+    const withOccurrence = {
       ...venue,
-      exceptions: [
+      occurrences: [
         { date: '2026-07-21', kind: 'cancelled' as const, note: 'Closed for a private party' },
       ],
     };
-    render(<ListingDetail venue={withException} distanceMiles={0.4} onClose={() => {}} />);
+    render(<ListingDetail venue={withOccurrence} distanceMiles={0.4} onClose={() => {}} />);
     expect(screen.getByText(/closed for a private party/i)).toBeInTheDocument();
     vi.useRealTimers();
   });

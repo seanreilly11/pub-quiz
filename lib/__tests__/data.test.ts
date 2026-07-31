@@ -86,9 +86,9 @@ describe('mock data — recurrence fields', () => {
     expect(keys).toContain('monthly');
   });
 
-  it('includes at least one venue with an exception', () => {
-    const withException = getVenues({ within: 100 }).filter(v => v.exceptions?.length);
-    expect(withException.length).toBeGreaterThan(0);
+  it('includes at least one venue with an occurrence', () => {
+    const withOccurrence = getVenues({ within: 100 }).filter(v => v.occurrences?.length);
+    expect(withOccurrence.length).toBeGreaterThan(0);
   });
 
   it('resolves a next occurrence for every venue', () => {
@@ -114,24 +114,24 @@ describe('mock data — variant coverage', () => {
     expect(monthly.some(v => (v.weekOfMonth ?? 1) > 1)).toBe(true);
   });
 
-  it('covers both exception kinds', () => {
-    const kinds = new Set(all().flatMap(v => v.exceptions ?? []).map(e => e.kind));
+  it('covers both occurrence kinds', () => {
+    const kinds = new Set(all().flatMap(v => v.occurrences ?? []).map(e => e.kind));
     expect(kinds).toContain('cancelled');
     expect(kinds).toContain('moved');
   });
 
-  it('covers exceptions both with and without a note', () => {
-    const exceptions = all().flatMap(v => v.exceptions ?? []);
-    expect(exceptions.some(e => e.note)).toBe(true);
-    expect(exceptions.some(e => !e.note)).toBe(true);
+  it('covers occurrences both with and without a note', () => {
+    const occurrences = all().flatMap(v => v.occurrences ?? []);
+    expect(occurrences.some(e => e.note)).toBe(true);
+    expect(occurrences.some(e => !e.note)).toBe(true);
   });
 
-  it('covers a moved exception with and without a newTime', () => {
-    // Narrow inline with `&&` — EventException is a discriminated union, so a
+  it('covers a moved occurrence with and without a newTime', () => {
+    // Narrow inline with `&&` — EventOccurrence is a discriminated union, so a
     // bare .filter() would not narrow the element type for the .newTime access.
-    const exceptions = all().flatMap(v => v.exceptions ?? []);
-    expect(exceptions.some(e => e.kind === 'moved' && !!e.newTime)).toBe(true);
-    expect(exceptions.some(e => e.kind === 'moved' && !e.newTime)).toBe(true);
+    const occurrences = all().flatMap(v => v.occurrences ?? []);
+    expect(occurrences.some(e => e.kind === 'moved' && !!e.newTime)).toBe(true);
+    expect(occurrences.some(e => e.kind === 'moved' && !e.newTime)).toBe(true);
   });
 
   it('covers both verification sources', () => {
@@ -155,10 +155,10 @@ describe('mock data — variant coverage', () => {
     expect(all().some(v => v.entryFeeRaw.includes('£'))).toBe(true);
   });
 
-  it('places every exception on a real occurrence of its venue', () => {
-    // An exception on a date the pattern never produces is dead data.
+  it('places every occurrence on a real date of its venue pattern', () => {
+    // An occurrence on a date the pattern never produces is dead data.
     for (const v of all()) {
-      for (const e of v.exceptions ?? []) {
+      for (const e of v.occurrences ?? []) {
         expect(weekdayIndex(parseISODate(e.date))).toBe(DAY_INDEX[v.day]);
       }
     }

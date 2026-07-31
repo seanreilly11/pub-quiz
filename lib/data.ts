@@ -82,7 +82,7 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Bethnal Green', city: 'London', lat: 51.5268, lng: -0.0563,
     day: 'tue', startTime: '7:45pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
-    exceptions: [
+    occurrences: [
       // Both Tuesdays of the Christmas run are off, so "back 5 Jan" is literally
       // true: 5 Jan 2027 is the next Tuesday the quiz actually happens.
       { date: '2026-12-22', kind: 'cancelled', note: 'Closed for Christmas — back 5 Jan' },
@@ -111,7 +111,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sat', startTime: '7:30pm',
     frequency: 'Monthly · third Sat', frequencyKey: 'monthly',
     weekOfMonth: 3, anchorDate: '2026-07-18',
-    exceptions: [
+    occurrences: [
       // No note — exercises ExceptionNotice's fallback copy.
       { date: '2026-09-19', kind: 'cancelled' },
       // No newTime — the occurrence keeps the venue's own 7:30pm.

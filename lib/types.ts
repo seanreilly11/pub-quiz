@@ -14,22 +14,14 @@ export interface Verification {
   confirmedDate: string | null;
 }
 
-/** A one-off override to the recurrence pattern. `date` is the ISO date of the
- *  occurrence being overridden, not the replacement. Modelled as a discriminated
- *  union so a 'moved' exception cannot exist without somewhere to move to. */
-export type EventException =
-  | {
-      date: string;                // ISO 'YYYY-MM-DD'
-      kind: 'cancelled';
-      note?: string;               // 'Closed for Christmas'
-    }
-  | {
-      date: string;                // ISO 'YYYY-MM-DD'
-      kind: 'moved';
-      newDate: string;             // ISO 'YYYY-MM-DD' — required for a move
-      newTime?: string;            // '9:00pm'; omit to keep the venue's own time
-      note?: string;
-    };
+/** A per-date overlay on the recurring pattern — mirrors `event_occurrences`.
+ *  `cancelled` and `moved` change WHEN the quiz runs; `themed` and `special`
+ *  only change what there is to say about it. */
+export type EventOccurrence =
+  | { date: string; kind: 'cancelled'; note?: string }
+  | { date: string; kind: 'moved'; newDate: string; newTime?: string; note?: string }
+  | { date: string; kind: 'themed'; theme: string; note?: string }
+  | { date: string; kind: 'special'; note: string; theme?: string };
 
 export interface TriviaVenue {
   id: string;
@@ -47,7 +39,11 @@ export interface TriviaVenue {
                                    // omitted for weekly and fortnightly.
   anchorDate: string;              // ISO 'YYYY-MM-DD' — a known past occurrence.
                                    // Authoritative for weekday AND cycle phase.
-  exceptions?: EventException[];
+  occurrences?: EventOccurrence[];
+  /** Published rotation, e.g. 'Rotates: music, film, general'. Maps to
+   *  `trivia_events.theme_rotation`. Distinct from dated themes: this is the
+   *  pattern, those are specific nights. */
+  themeRotation?: string;
   entryFeeRaw: string;
   bookingRequired: boolean;
   host: string;

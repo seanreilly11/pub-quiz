@@ -58,7 +58,7 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
                 ? `On tonight · ${occurrence.time}`
                 : `Next quiz: ${formatShort(occurrence.date)}, ${occurrence.time}`}
             </p>
-            {occurrence.exception && <ExceptionNotice exception={occurrence.exception} />}
+            {occurrence.overlay && <ExceptionNotice occurrence={occurrence.overlay} />}
           </div>
         )}
 

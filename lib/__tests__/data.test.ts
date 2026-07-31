@@ -3,6 +3,7 @@ import { getVenues, getVenueBySlug } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
 import { confirmationState } from '../trust';
+import { holidayState, upcomingThemes } from '../status';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
@@ -267,5 +268,67 @@ describe('mock data — §7a required edge cases', () => {
       seen.set(key, (seen.get(key) ?? 0) + 1);
     }
     expect([...seen.values()].some(n => n >= 2)).toBe(true);
+  });
+});
+
+describe('mock data — §7 status and theme cases', () => {
+  const all = () => getVenues({ within: 100 });
+
+  it('covers ALL FOUR holiday states somewhere in the dataset', () => {
+    // 7 wants these designed rather than assumed, and 'off'/'moved' are the
+    // two that actually change whether you should set off. Probing several
+    // dates because each state only surfaces near its own holiday.
+    const seen = new Set<string>();
+    for (const probe of [
+      new Date(2026, 7, 25),  // before the Aug bank holiday
+      new Date(2026, 11, 20), // before Christmas
+      new Date(2026, 11, 27), // before the Boxing Day substitute
+    ]) {
+      for (const v of all()) {
+        const occ = nextOccurrence(v, probe);
+        const s = occ ? holidayState(v, occ) : null;
+        if (s) seen.add(s.kind);
+      }
+    }
+    expect(seen).toEqual(new Set(['on', 'off', 'moved', 'unconfirmed']));
+  });
+
+  it('covers at least two different holiday states', () => {
+    const states = new Set(
+      all().flatMap(v => {
+        const occ = nextOccurrence(v, new Date(2026, 11, 20));
+        const s = occ ? holidayState(v, occ) : null;
+        return s ? [s.kind] : [];
+      })
+    );
+    expect(states.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('includes a venue with a published run of upcoming themes', () => {
+    const runs = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length >= 4);
+    expect(runs.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('includes a venue with only the next theme known', () => {
+    const single = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length === 1);
+    expect(single.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('includes a venue with no theme at all', () => {
+    const none = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length === 0);
+    expect(none.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('includes a special occurrence with a note but no theme', () => {
+    const specials = all()
+      .flatMap(v => v.occurrences ?? [])
+      .filter(o => o.kind === 'special' && o.note && !o.theme);
+    expect(specials.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('gives every venue a themeRotation or none, never an empty string', () => {
+    for (const v of all()) {
+      if (v.themeRotation !== undefined) expect(v.themeRotation.length).toBeGreaterThan(0);
+    }
   });
 });

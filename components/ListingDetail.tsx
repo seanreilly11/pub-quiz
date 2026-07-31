@@ -3,13 +3,15 @@
 import { X, Globe } from 'lucide-react';
 import TrustStamp from './TrustStamp';
 import VerificationTrail from './VerificationTrail';
-import ExceptionNotice from './ExceptionNotice';
 import FactValue from './FactValue';
+import StatusStrip from './StatusStrip';
+import ThemeSchedule from './ThemeSchedule';
+import ReportIssueForm from './ReportIssueForm';
 import { nextOccurrence } from '@/lib/occurrence';
 import { useMounted } from '@/lib/useMounted';
-import { formatShort } from '@/lib/dates';
 import { formatAddress } from '@/lib/address';
 import { confirmationState } from '@/lib/trust';
+import { upcomingThemes } from '@/lib/status';
 import type { TriviaVenue } from '@/lib/types';
 import { DAY_FULL } from '@/lib/days';
 
@@ -67,17 +69,18 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           {formatAddress(venue)} · {distanceMiles.toFixed(1)} miles away
         </p>
 
-        {occurrence && (
-          <div className="mb-4 flex flex-col gap-2">
-            <p className="text-[13px] font-semibold text-brass">
-              {occurrence.isTonight
-                ? `On tonight · ${occurrence.time}`
-                : `Next quiz: ${formatShort(occurrence.date)}, ${occurrence.time}`}
-            </p>
-            {occurrence.overlay && <ExceptionNotice occurrence={occurrence.overlay} />}
-          </div>
-        )}
+        {/* 2. Status strip — only when there is an occurrence to describe */}
+        {occurrence && <StatusStrip venue={venue} occurrence={occurrence} />}
 
+        {/* Forward theme schedule sits directly below the strip */}
+        {occurrence && <ThemeSchedule themes={upcomingThemes(venue, new Date())} />}
+
+        {/* 3. Trust stamp — above the facts, never buried below the fee */}
+        <div className="mb-4">
+          <TrustStamp verification={venue.verification} age={trust.age} />
+        </div>
+
+        {/* 4. The facts */}
         <div className="grid grid-cols-2 gap-2.5 mb-4">
           {fields.map(f => (
             <div key={f.label} className="bg-ink rounded-lg px-3 py-2.5">
@@ -89,18 +92,29 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           ))}
         </div>
 
+        {/* 5. Good to know */}
         {venue.generalNotes !== null && (
           <div className="border-l-2 border-brass bg-ink rounded-r-lg px-3 py-2.5 mb-4 text-[12px] text-chalk-dim leading-relaxed">
             {venue.generalNotes}
           </div>
         )}
 
-        <TrustStamp verification={venue.verification} age={trust.age} />
+        {/* 6. Food & drink deals — hidden entirely when absent */}
+        {venue.foodDrinkDeals && (
+          <div className="mb-4">
+            <p className="font-display text-[10px] tracking-[1.5px] uppercase text-chalk-dim mb-1.5">
+              Food &amp; drink
+            </p>
+            <p className="text-[12px] text-chalk-dim leading-relaxed">{venue.foodDrinkDeals}</p>
+          </div>
+        )}
 
-        <div className="mt-5 mb-4">
+        {/* 7. How we know */}
+        <div className="mb-4">
           <VerificationTrail verification={venue.verification} domain={domain} />
         </div>
 
+        {/* 8. Website CTA */}
         <a
           href={venue.websiteUrl}
           target="_blank"
@@ -110,6 +124,9 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           <Globe size={14} />
           Visit their website
         </a>
+
+        {/* 9. Spot something wrong? */}
+        <ReportIssueForm venueName={venue.name} />
       </div>
     </div>
   );

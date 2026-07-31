@@ -21,9 +21,16 @@ interface Props {
 }
 
 export default function ListingDetail({ venue, distanceMiles, onClose }: Props) {
+  // The occurrence stays behind useMounted: a static page must not bake in a
+  // date, and "On tonight" is wrong within a day of being written.
   const mounted = useMounted();
   const occurrence = mounted ? nextOccurrence(venue, new Date()) : null;
-  const trust = mounted ? confirmationState(venue.verification, new Date()) : null;
+
+  // Freshness does not. Deferring it meant the server HTML fell back to
+  // 'fresh', serving — and indexing — a sixteen-month-old confirmation as
+  // freshly checked. It only needs month-level accuracy, so a build-time
+  // value stays right far longer than the rebuild cadence.
+  const trust = confirmationState(venue.verification, new Date());
 
   const domain = new URL(venue.websiteUrl).hostname.replace('www.', '');
 
@@ -84,7 +91,7 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           </div>
         )}
 
-        <TrustStamp verification={venue.verification} age={trust?.age} />
+        <TrustStamp verification={venue.verification} age={trust.age} />
 
         <div className="mt-5 mb-4">
           <VerificationTrail verification={venue.verification} domain={domain} />

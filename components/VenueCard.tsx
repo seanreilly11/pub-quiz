@@ -5,7 +5,6 @@ import OccurrenceLabel from './OccurrenceLabel';
 import type { VenueWithDistance } from '@/lib/data';
 import { DAY_LABELS } from '@/lib/days';
 import { formatBadgeDate, confirmationState } from '@/lib/trust';
-import { useMounted } from '@/lib/useMounted';
 
 interface Props {
   venue: VenueWithDistance;
@@ -17,10 +16,13 @@ interface Props {
 }
 
 export default function VenueCard({ venue, selected, onClick, showStreet = false }: Props) {
-  // Freshness is time-dependent, exactly like OccurrenceLabel's occurrence —
-  // compute it only after mount so a static render never bakes in an age.
-  const mounted = useMounted();
-  const trust = mounted ? confirmationState(venue.verification, new Date()) : null;
+  // Computed during render, unlike the occurrence label. Deferring it to after
+  // mount meant the server HTML always fell back to 'fresh', so a sixteen-month
+  // -old confirmation was served — and indexed — looking freshly checked, which
+  // is the precise failure §7a exists to prevent. Freshness only needs
+  // month-level accuracy, so a build-time value is right for far longer than
+  // the rebuild cadence; an occurrence date needs day-level and does not.
+  const trust = confirmationState(venue.verification, new Date());
 
   return (
     <button
@@ -48,7 +50,7 @@ export default function VenueCard({ venue, selected, onClick, showStreet = false
                 : venue.verification.foundDate
             )!
           }
-          age={trust?.age}
+          age={trust.age}
         />
       </div>
       <div className="flex items-center gap-1.5 text-[11px] text-chalk-dim flex-wrap">

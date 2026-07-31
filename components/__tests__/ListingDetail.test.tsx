@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { getVenueBySlug } from '@/lib/data';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import ListingDetail from '../ListingDetail';
@@ -80,5 +82,31 @@ describe('ListingDetail — occurrence', () => {
     render(<ListingDetail venue={venue} distanceMiles={0.4} onClose={() => {}} />);
     expect(screen.queryByRole('img', { name: /schedule change/i })).not.toBeInTheDocument();
     vi.useRealTimers();
+  });
+});
+
+describe('ListingDetail — staleness is in the SERVER html', () => {
+  // The bug this guards: freshness used to be computed behind useMounted, so
+  // the server fell back to 'fresh' and a sixteen-month-old confirmation was
+  // served — and, on the statically generated listing page, indexed — looking
+  // freshly checked. jsdom resolves useMounted to true immediately, so only a
+  // real server render catches a regression here.
+  const stale = getVenueBySlug('london', 'the-red-lion-bermondsey')!;
+
+  it('demotes a stale confirmation without waiting for hydration', () => {
+    const html = renderToString(
+      <ListingDetail venue={stale} distanceMiles={1.2} onClose={() => {}} />
+    );
+    expect(html).toContain('Last confirmed');
+    expect(html).not.toContain('Confirmed by reply');
+  });
+
+  it('still shows a fresh confirmation as fully checked', () => {
+    const fresh = getVenueBySlug('london', 'the-foxed-badger-shoreditch')!;
+    const html = renderToString(
+      <ListingDetail venue={fresh} distanceMiles={0.4} onClose={() => {}} />
+    );
+    expect(html).toContain('Confirmed by reply');
+    expect(html).not.toContain('Last confirmed');
   });
 });

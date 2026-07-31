@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import HomeClient from '../HomeClient';
 import type { FilterState } from '@/lib/types';
 
+const replaceMock = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace: replaceMock }),
 }));
 
 // MapView pulls in mapbox-gl, which needs a real WebGL canvas.
@@ -79,5 +80,40 @@ describe('HomeClient — server render honours the tonight filter', () => {
     );
     expect(html).toContain('The Foxed Badger');
     expect(html).toContain('The Bell &amp; Whistle');
+  });
+});
+
+describe('HomeClient — URL sync across the exclusivity switch', () => {
+  // Tonight and the day chips are mutually exclusive, so DayChips fires two
+  // updates in one handler. Both must land in a single coherent URL: filters
+  // are shareable only via the URL, since the product has no accounts.
+  beforeEach(() => replaceMock.mockClear());
+
+  it('keeps tonight=1 in the URL when switching from a day to Tonight', async () => {
+    render(
+      <HomeClient
+        initialFilters={{ ...filters, day: 'wed', tonight: false }}
+        serverNow={SERVER_NOW}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'On tonight' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('tonight=1');
+    expect(url).not.toContain('day=wed');
+  });
+
+  it('keeps the day in the URL when switching from Tonight to a day', async () => {
+    render(
+      <HomeClient
+        initialFilters={{ ...filters, day: 'any', tonight: true }}
+        serverNow={SERVER_NOW}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('day=thu');
+    expect(url).not.toContain('tonight=1');
   });
 });

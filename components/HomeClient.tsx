@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { SlidersHorizontal } from 'lucide-react';
 import FilterRail from './FilterRail';
@@ -37,10 +37,19 @@ export default function HomeClient({ initialFilters, serverNow }: Props) {
   const venues = getVenues(filters, now);
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
 
+  // Mirrors `filters`, but updates synchronously. Enforcing the tonight/day
+  // exclusivity takes two calls from the same handler, and reading React state
+  // there would give both the same pre-update value — the second URL would
+  // overwrite the first with a stale field, silently dropping a filter from a
+  // link that is the only way to share one.
+  const filtersRef = useRef(filters);
+
   const updateFilter = useCallback(
     (patch: Partial<FilterState>) => {
-      setFilters(prev => ({ ...prev, ...patch }));
-      const next = { ...filters, ...patch };
+      const next = { ...filtersRef.current, ...patch };
+      filtersRef.current = next;
+      setFilters(next);
+
       const params = new URLSearchParams();
       if (next.day !== 'any') params.set('day', next.day);
       if (next.within !== 3) params.set('within', String(next.within));
@@ -48,7 +57,7 @@ export default function HomeClient({ initialFilters, serverNow }: Props) {
       if (next.tonight) params.set('tonight', '1');
       router.replace(`/?${params.toString()}`, { scroll: false });
     },
-    [filters, router]
+    [router]
   );
 
   const handleSelect = useCallback((id: string) => {

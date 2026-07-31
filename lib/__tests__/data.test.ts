@@ -2,14 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { getVenues, getVenueBySlug } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
+import { confirmationState } from '../trust';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
 };
 
 describe('getVenues', () => {
-  it('returns all 11 venues when no filters', () => {
-    expect(getVenues()).toHaveLength(11);
+  it('returns all 15 venues when no filters', () => {
+    expect(getVenues()).toHaveLength(15);
   });
 
   it('filters by day', () => {
@@ -191,21 +192,80 @@ describe('getVenues — tonight filter', () => {
 describe('venue slugs', () => {
   it('includes the area in every slug, not only duplicates', () => {
     // Always, so a new duplicate never disturbs an existing URL and no venue
-    // wins the clean slug by scrape order.
+    // wins the clean slug by scrape order. `includes` rather than `endsWith`:
+    // §7a's fallback for a name that collides *within* one area appends the
+    // street after the area, so the area is not always the final segment.
     for (const v of getVenues({ within: 100 })) {
       const areaSlug = v.area.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      expect(v.slug.endsWith(areaSlug)).toBe(true);
+      expect(v.slug.includes(areaSlug)).toBe(true);
     }
   });
 
-  // The dataset does not yet contain two venues named "The Red Lion" — that
-  // duplicate pair arrives in the next task (§7a scenario data). This test
-  // documents the requirement now so it starts passing the moment that data
-  // lands, without needing to touch this file again.
-  it.todo('gives same-named venues in different areas distinct slugs — lands with the duplicate-name fixtures in the next task');
+  it('gives same-named venues in different areas distinct slugs', () => {
+    const reds = getVenues({ within: 100 }).filter(v => v.name === 'The Red Lion');
+    expect(reds.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(reds.map(v => v.slug)).size).toBe(reds.length);
+  });
+
+  it('gives same-named venues in the SAME area distinct slugs', () => {
+    // The harder case: area alone cannot separate these, so the street does.
+    const crowns = getVenues({ within: 100 }).filter(
+      v => v.name === 'The Crown' && v.area === 'Hoxton'
+    );
+    expect(crowns.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(crowns.map(v => v.slug)).size).toBe(crowns.length);
+  });
 
   it('keeps every slug unique across the dataset', () => {
     const slugs = getVenues({ within: 100 }).map(v => v.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
+  });
+});
+
+describe('mock data — §7a required edge cases', () => {
+  const all = () => getVenues({ within: 100 });
+
+  it('includes at least two listings with a null entry fee, booking or host', () => {
+    const unknowns = all().filter(
+      v => v.entryFeeRaw === null || v.bookingRequired === null || v.host === null
+    );
+    expect(unknowns.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('distinguishes a null fee from an explicit "Free entry"', () => {
+    expect(all().some(v => v.entryFeeRaw === null)).toBe(true);
+    expect(all().some(v => v.entryFeeRaw === 'Free entry')).toBe(true);
+  });
+
+  it('includes a stale listing, confirmed more than six months ago', () => {
+    const now = new Date(2026, 6, 21);
+    expect(all().some(v => confirmationState(v.verification, now).age === 'stale')).toBe(true);
+  });
+
+  it('includes an ageing listing', () => {
+    const now = new Date(2026, 6, 21);
+    expect(all().some(v => confirmationState(v.verification, now).age === 'ageing')).toBe(true);
+  });
+
+  it('includes exactly one ended listing', () => {
+    expect(all().filter(v => v.status === 'ended')).toHaveLength(1);
+  });
+
+  it('includes two venues sharing a name in different areas', () => {
+    const byName = new Map<string, Set<string>>();
+    for (const v of all()) {
+      if (!byName.has(v.name)) byName.set(v.name, new Set());
+      byName.get(v.name)!.add(v.area);
+    }
+    expect([...byName.values()].some(areas => areas.size >= 2)).toBe(true);
+  });
+
+  it('includes two venues sharing a name in the SAME area', () => {
+    const seen = new Map<string, number>();
+    for (const v of all()) {
+      const key = `${v.name}|${v.area}`;
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+    expect([...seen.values()].some(n => n >= 2)).toBe(true);
   });
 });

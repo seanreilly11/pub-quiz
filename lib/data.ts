@@ -145,6 +145,65 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'ended',
     verification: { source: 'pub', foundDate: '2025-10-01', emailDate: '2025-10-03', confirmedDate: '2025-11-12' },
   },
+  {
+    id: '11', slug: 'the-red-lion-hoxton', name: 'The Red Lion',
+    area: 'Hoxton', street: 'Pitfield Street', city: 'London',
+    lat: 51.5295, lng: -0.0845,
+    day: 'thu', startTime: '8:00pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
+    // Every optional field unknown: this venue exists to prove the
+    // "not confirmed" rendering, which must never be mistaken for free.
+    entryFeeRaw: null,
+    bookingRequired: null,
+    host: null,
+    generalNotes: null,
+    websiteUrl: 'https://redlionhoxton.co.uk',
+    status: 'live',
+    verification: { source: 'website', foundDate: '2026-04-18', emailDate: '2026-04-20', confirmedDate: null },
+  },
+  {
+    id: '12', slug: 'the-red-lion-bermondsey', name: 'The Red Lion',
+    area: 'Bermondsey', street: 'Tower Bridge Road', city: 'London',
+    lat: 51.4972, lng: -0.0812,
+    day: 'mon', startTime: '7:30pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
+    // 'Free entry' is a KNOWN value, not a null. Paired with venue 11 above,
+    // the two prove that unknown and free render differently.
+    entryFeeRaw: 'Free entry',
+    bookingRequired: false, host: 'In-house',
+    generalNotes: 'Small back room — twelve tables at most.',
+    websiteUrl: 'https://redlionbermondsey.co.uk',
+    status: 'live',
+    // Stale: confirmed well over six months before the 21 Jul 2026 reference.
+    verification: { source: 'pub', foundDate: '2025-11-03', emailDate: '2025-11-05', confirmedDate: '2025-12-01' },
+  },
+  {
+    id: '13', slug: 'the-crown-hoxton-pitfield-street', name: 'The Crown',
+    area: 'Hoxton', street: 'Pitfield Street', city: 'London',
+    lat: 51.5301, lng: -0.0851,
+    day: 'wed', startTime: '8:00pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
+    // bookingRequired null, not false: the scrape never said either way.
+    // Exercises the boolean three-way — unknown must not render "Not required".
+    entryFeeRaw: '£2 per person', bookingRequired: null, host: 'In-house',
+    generalNotes: 'Six rounds, cash prize.',
+    websiteUrl: 'https://crownhoxton.co.uk',
+    status: 'live',
+    // Ageing: three to six months before the 21 Jul 2026 reference.
+    verification: { source: 'pub', foundDate: '2026-02-10', emailDate: '2026-02-12', confirmedDate: '2026-03-05' },
+  },
+  {
+    id: '14', slug: 'the-crown-hoxton-shepherdess-walk', name: 'The Crown',
+    area: 'Hoxton', street: 'Shepherdess Walk', city: 'London',
+    lat: 51.5324, lng: -0.0903,
+    day: 'fri', startTime: '8:30pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
+    entryFeeRaw: '£1 per person', bookingRequired: true, host: 'QuizMasters Co.',
+    generalNotes: null,
+    websiteUrl: 'https://crownshepherdess.co.uk',
+    status: 'live',
+    verification: { source: 'pub', foundDate: '2026-05-02', emailDate: '2026-05-04', confirmedDate: '2026-06-20' },
+  },
 ];
 
 function withDistance(venues: TriviaVenue[]): VenueWithDistance[] {

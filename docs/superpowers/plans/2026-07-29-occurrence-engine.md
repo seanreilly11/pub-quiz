@@ -82,14 +82,21 @@ export interface Verification {
 }
 
 /** A one-off override to the recurrence pattern. `date` is the ISO date of the
- *  occurrence being overridden, not the replacement. */
-export interface EventException {
-  date: string;                    // ISO 'YYYY-MM-DD'
-  kind: 'cancelled' | 'moved';
-  newDate?: string;                // ISO 'YYYY-MM-DD', when kind === 'moved'
-  newTime?: string;                // '9:00pm', when kind === 'moved'
-  note?: string;                   // 'Closed for Christmas'
-}
+ *  occurrence being overridden, not the replacement. Modelled as a discriminated
+ *  union so a 'moved' exception cannot exist without somewhere to move to. */
+export type EventException =
+  | {
+      date: string;                // ISO 'YYYY-MM-DD'
+      kind: 'cancelled';
+      note?: string;               // 'Closed for Christmas'
+    }
+  | {
+      date: string;                // ISO 'YYYY-MM-DD'
+      kind: 'moved';
+      newDate: string;             // ISO 'YYYY-MM-DD' — required for a move
+      newTime?: string;            // '9:00pm'; omit to keep the venue's own time
+      note?: string;
+    };
 
 export interface TriviaVenue {
   id: string;
@@ -103,7 +110,8 @@ export interface TriviaVenue {
   startTime: string;
   frequency: string;               // display only: 'Weekly' | 'Monthly · first Thu'
   frequencyKey: FrequencyKey;
-  weekOfMonth?: number;            // 1–5, required when frequencyKey === 'monthly'
+  weekOfMonth?: number;            // 1–5. Only read for monthly patterns;
+                                   // omitted for weekly and fortnightly.
   anchorDate: string;              // ISO 'YYYY-MM-DD' — a known past occurrence.
                                    // Authoritative for weekday AND cycle phase.
   exceptions?: EventException[];
@@ -329,7 +337,9 @@ export function nthWeekdayOfMonth(
 
 Run: `npm run test:run -- lib/__tests__/dates.test.ts`
 
-Expected: PASS — `17 tests passed`
+Expected: PASS — `18 tests passed`
+
+> **Executed-build note:** code review added four more tests here (autumn DST, year boundary, `nthWeekdayOfMonth` overflowing across a year boundary, and an absolute-value assertion for `parseISODate` — the round-trip tests alone could pass with compensating bugs in both directions), plus a JSDoc precondition on every export stating that inputs must be UTC-midnight Dates. The committed suite has **22** tests.
 
 - [ ] **Step 5: Commit**
 
@@ -832,6 +842,14 @@ function exceptionFor(venue: TriviaVenue, date: Date): EventException | undefine
 
 Add `toISODate` to the `./dates` import list.
 
+Declare this immediately above the `for` loop — a skipped occurrence must be able to explain itself, or the spec's "No quiz 24 Dec — back 7 Jan" notice cannot be rendered (you need the cancelled date *and* the return date):
+
+```ts
+  // The exception that most recently caused a candidate to be skipped. Carried
+  // forward so the returned occurrence can say *why* it isn't the original date.
+  let skippedBy: EventException | undefined;
+```
+
 Replace the `for` loop body in `nextOccurrence` with:
 
 ```ts
@@ -845,16 +863,24 @@ Replace the `for` loop body in `nextOccurrence` with:
 
     const exception = exceptionFor(venue, candidate);
 
-    // Cancelled — advance to the next candidate.
-    if (exception?.kind === 'cancelled') continue;
+    // Cancelled — advance to the next candidate, remembering why.
+    if (exception?.kind === 'cancelled') {
+      skippedBy = exception;
+      continue;
+    }
 
     let date = candidate;
     let time = venue.startTime;
 
-    if (exception?.kind === 'moved' && exception.newDate) {
+    // `newDate` is guaranteed present — EventException is a discriminated union,
+    // so a 'moved' exception cannot exist without somewhere to move to.
+    if (exception?.kind === 'moved') {
       const moved = parseISODate(exception.newDate);
       // A move into the past is no use to someone looking for the next quiz.
-      if (dayDiff(start, moved) < 0) continue;
+      if (dayDiff(start, moved) < 0) {
+        skippedBy = exception;
+        continue;
+      }
       date = moved;
       if (exception.newTime) time = exception.newTime;
     }
@@ -865,7 +891,8 @@ Replace the `for` loop body in `nextOccurrence` with:
       time,
       label: labelFor(daysAway, date),
       isTonight: daysAway === 0,
-      exception,
+      // Either an exception on this very date, or the one that skipped us here.
+      exception: exception ?? skippedBy,
     };
   }
 ```
@@ -987,9 +1014,11 @@ describe('mock data — variant coverage', () => {
   });
 
   it('covers a moved exception with and without a newTime', () => {
-    const moved = all().flatMap(v => v.exceptions ?? []).filter(e => e.kind === 'moved');
-    expect(moved.some(e => e.newTime)).toBe(true);
-    expect(moved.some(e => !e.newTime)).toBe(true);
+    // Narrow inline with `&&` — EventException is a discriminated union, so a
+    // bare .filter() would not narrow the element type for the .newTime access.
+    const exceptions = all().flatMap(v => v.exceptions ?? []);
+    expect(exceptions.some(e => e.kind === 'moved' && !!e.newTime)).toBe(true);
+    expect(exceptions.some(e => e.kind === 'moved' && !e.newTime)).toBe(true);
   });
 
   it('covers both verification sources', () => {

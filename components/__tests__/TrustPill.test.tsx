@@ -41,3 +41,27 @@ describe('TrustPill — dot shape accessibility', () => {
     expect(dot2.className).not.toMatch(/rounded-full/);
   });
 });
+
+describe('TrustPill — staleness', () => {
+  it('shows a stale pub confirmation as demoted, not as a fresh seal', () => {
+    const { container } = render(
+      <TrustPill source="pub" date="12 Jun" age="stale" />
+    );
+    expect(screen.getByText(/last confirmed/i)).toBeInTheDocument();
+    // Demoted to roughly website-level trust: no solid confirmed border.
+    expect((container.firstChild as HTMLElement).className).not.toMatch(/border-confirmed/);
+  });
+
+  it('keeps the full seal when fresh', () => {
+    const { container } = render(
+      <TrustPill source="pub" date="12 Jun" age="fresh" />
+    );
+    expect(screen.getByText(/checked with pub/i)).toBeInTheDocument();
+    expect((container.firstChild as HTMLElement).className).toMatch(/border-confirmed/);
+  });
+
+  it('mutes an ageing confirmation but keeps the wording', () => {
+    render(<TrustPill source="pub" date="1 Mar" age="ageing" />);
+    expect(screen.getByText(/checked with pub/i)).toBeInTheDocument();
+  });
+});

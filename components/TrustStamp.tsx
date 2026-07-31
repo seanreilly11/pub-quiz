@@ -1,12 +1,28 @@
 import { CheckCircle, Clock } from 'lucide-react';
 import type { Verification } from '@/lib/types';
+import { formatBadgeDate } from '@/lib/trust';
+import type { ConfirmationAge } from '@/lib/trust';
 
 interface Props {
   verification: Verification;
+  age?: ConfirmationAge;
 }
 
-export default function TrustStamp({ verification }: Props) {
-  const isConfirmed = verification.source === 'pub';
+export default function TrustStamp({ verification, age = 'fresh' }: Props) {
+  // A stale pub confirmation is demoted to roughly website-level trust: the
+  // reply happened, but it is too old to still assert as current fact.
+  const stale = age === 'stale';
+  const wasConfirmedByPub = verification.source === 'pub';
+  const isConfirmed = wasConfirmedByPub && !stale;
+
+  const heading = stale && wasConfirmedByPub ? 'Checking again soon' : isConfirmed ? 'Checked with the pub' : 'From their website';
+
+  const detail =
+    stale && wasConfirmedByPub
+      ? `Last confirmed ${formatBadgeDate(verification.confirmedDate)} — checking again soon`
+      : isConfirmed
+        ? `Confirmed by reply · ${formatBadgeDate(verification.confirmedDate)}`
+        : `Awaiting pub reply · since ${formatBadgeDate(verification.foundDate)}`;
 
   return (
     <div
@@ -15,6 +31,7 @@ export default function TrustStamp({ verification }: Props) {
         isConfirmed
           ? 'bg-confirmed/8 border-confirmed/25'
           : 'bg-website/8 border-dashed border-website/40',
+        age === 'ageing' ? 'opacity-75' : '',
       ].join(' ')}
     >
       <div
@@ -38,12 +55,10 @@ export default function TrustStamp({ verification }: Props) {
             isConfirmed ? 'text-confirmed' : 'text-website',
           ].join(' ')}
         >
-          {isConfirmed ? 'Checked with the pub' : 'From their website'}
+          {heading}
         </h4>
         <p className="text-[12px] text-chalk-dim mt-0.5">
-          {isConfirmed
-            ? `Confirmed by reply · ${verification.confirmedDate}`
-            : `Awaiting pub reply · since ${verification.foundDate}`}
+          {detail}
         </p>
       </div>
     </div>

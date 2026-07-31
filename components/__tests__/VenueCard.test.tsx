@@ -5,13 +5,14 @@ import VenueCard from '../VenueCard';
 import type { VenueWithDistance } from '@/lib/data';
 
 const mockVenue: VenueWithDistance = {
-  id: '1', slug: 'foxed-badger', name: 'The Foxed Badger',
-  area: 'Shoreditch', city: 'London', lat: 51.5220, lng: -0.0780,
+  id: '1', slug: 'the-foxed-badger-shoreditch', name: 'The Foxed Badger',
+  area: 'Shoreditch', street: 'Rivington St', city: 'London', lat: 51.5220, lng: -0.0780,
   day: 'tue', startTime: '8:00pm',
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: 'Great quiz.', websiteUrl: 'https://foxedbadger.co.uk',
-  verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
+  verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },
+  status: 'live',
   _distanceMiles: 0.4,
 };
 

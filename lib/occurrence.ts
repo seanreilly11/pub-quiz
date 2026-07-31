@@ -1,4 +1,4 @@
-import type { TriviaVenue, EventException } from './types';
+import type { TriviaVenue, EventOccurrence } from './types';
 import {
   startOfLocalDay,
   parseISODate,
@@ -13,13 +13,14 @@ import {
 export interface Occurrence {
   /** UTC-midnight Date standing for the local calendar day the quiz next runs. */
   date: Date;
-  /** Display time — a 'moved' exception can override the venue's startTime. */
+  /** Display time — a 'moved' overlay can override the venue's startTime. */
   time: string;
   /** 'On tonight' | 'Tomorrow' | 'Next: Tue 28 Jul' */
   label: string;
   isTonight: boolean;
-  /** Set when an exception changed or removed a candidate date. */
-  exception?: EventException;
+  /** The per-date row for this night, if any: a theme, a special, or the
+   *  cancellation/move that pushed us here. */
+  overlay?: EventOccurrence;
 }
 
 /** How many pattern candidates to examine before giving up. Bounds the loop when
@@ -68,9 +69,9 @@ function monthlyCandidate(
   return null;
 }
 
-function exceptionFor(venue: TriviaVenue, date: Date): EventException | undefined {
+function overlayFor(venue: TriviaVenue, date: Date): EventOccurrence | undefined {
   const iso = toISODate(date);
-  return venue.exceptions?.find(e => e.date === iso);
+  return venue.occurrences?.find(o => o.date === iso);
 }
 
 /**
@@ -86,12 +87,12 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
   const anchor = parseISODate(venue.anchorDate);
   const stride = venue.frequencyKey === 'fortnightly' ? 14 : 7;
 
-  // The FIRST exception that caused a candidate to be skipped, carried forward
+  // The FIRST overlay that caused a candidate to be skipped, carried forward
   // so the returned occurrence can say *why* it isn't the date you'd expect.
   // First rather than most recent: someone checking on 20 Dec is expecting the
   // 22nd, so a run of closures should explain that date — the note on it
   // ("Closed for Christmas — back 5 Jan") describes the whole run anyway.
-  let skippedBy: EventException | undefined;
+  let skippedBy: EventOccurrence | undefined;
 
   for (let n = 0; n < MAX_CANDIDATES; n++) {
     const candidate =
@@ -101,28 +102,28 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
 
     if (!candidate) return null;
 
-    const exception = exceptionFor(venue, candidate);
+    const overlay = overlayFor(venue, candidate);
 
-    // Cancelled — advance to the next candidate.
-    if (exception?.kind === 'cancelled') {
-      skippedBy ??= exception;
+    // Only 'cancelled' removes a night.
+    if (overlay?.kind === 'cancelled') {
+      skippedBy ??= overlay;
       continue;
     }
 
     let date = candidate;
     let time = venue.startTime;
 
-    // `newDate` is guaranteed present — EventException is a discriminated union,
-    // so a 'moved' exception cannot exist without somewhere to move to.
-    if (exception?.kind === 'moved') {
-      const moved = parseISODate(exception.newDate);
+    // Only 'moved' relocates one. 'themed' and 'special' deliberately do
+    // neither — they annotate the night the pattern already produced.
+    if (overlay?.kind === 'moved') {
+      const moved = parseISODate(overlay.newDate);
       // A move into the past is no use to someone looking for the next quiz.
       if (dayDiff(start, moved) < 0) {
-        skippedBy ??= exception;
+        skippedBy ??= overlay;
         continue;
       }
       date = moved;
-      if (exception.newTime) time = exception.newTime;
+      if (overlay.newTime) time = overlay.newTime;
     }
 
     const daysAway = dayDiff(start, date);
@@ -131,7 +132,7 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
       time,
       label: labelFor(daysAway, date),
       isTonight: daysAway === 0,
-      exception: exception ?? skippedBy,
+      overlay: overlay ?? skippedBy,
     };
   }
 

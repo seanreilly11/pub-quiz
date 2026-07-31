@@ -1,18 +1,21 @@
 import { render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { getVenueBySlug } from '@/lib/data';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import ListingDetail from '../ListingDetail';
 import type { TriviaVenue } from '@/lib/types';
 
 const venue: TriviaVenue = {
-  id: '1', slug: 'foxed-badger', name: 'The Foxed Badger',
-  area: 'Shoreditch', city: 'London', lat: 51.5220, lng: -0.0780,
+  id: '1', slug: 'the-foxed-badger-shoreditch', name: 'The Foxed Badger',
+  area: 'Shoreditch', street: 'Rivington St', city: 'London', lat: 51.5220, lng: -0.0780,
   day: 'tue', startTime: '8:00pm',
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: 'Great quiz. Tables of up to 6.',
   websiteUrl: 'https://foxedbadger.co.uk',
-  verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
+  verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },
+  status: 'live',
 };
 
 describe('ListingDetail', () => {
@@ -62,13 +65,13 @@ describe('ListingDetail — occurrence', () => {
   it('shows an exception notice when one applies', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 6, 21, 9));
-    const withException = {
+    const withOccurrence = {
       ...venue,
-      exceptions: [
+      occurrences: [
         { date: '2026-07-21', kind: 'cancelled' as const, note: 'Closed for a private party' },
       ],
     };
-    render(<ListingDetail venue={withException} distanceMiles={0.4} onClose={() => {}} />);
+    render(<ListingDetail venue={withOccurrence} distanceMiles={0.4} onClose={() => {}} />);
     expect(screen.getByText(/closed for a private party/i)).toBeInTheDocument();
     vi.useRealTimers();
   });
@@ -79,5 +82,31 @@ describe('ListingDetail — occurrence', () => {
     render(<ListingDetail venue={venue} distanceMiles={0.4} onClose={() => {}} />);
     expect(screen.queryByRole('img', { name: /schedule change/i })).not.toBeInTheDocument();
     vi.useRealTimers();
+  });
+});
+
+describe('ListingDetail — staleness is in the SERVER html', () => {
+  // The bug this guards: freshness used to be computed behind useMounted, so
+  // the server fell back to 'fresh' and a sixteen-month-old confirmation was
+  // served — and, on the statically generated listing page, indexed — looking
+  // freshly checked. jsdom resolves useMounted to true immediately, so only a
+  // real server render catches a regression here.
+  const stale = getVenueBySlug('london', 'the-red-lion-bermondsey')!;
+
+  it('demotes a stale confirmation without waiting for hydration', () => {
+    const html = renderToString(
+      <ListingDetail venue={stale} distanceMiles={1.2} onClose={() => {}} />
+    );
+    expect(html).toContain('Last confirmed');
+    expect(html).not.toContain('Confirmed by reply');
+  });
+
+  it('still shows a fresh confirmation as fully checked', () => {
+    const fresh = getVenueBySlug('london', 'the-foxed-badger-shoreditch')!;
+    const html = renderToString(
+      <ListingDetail venue={fresh} distanceMiles={0.4} onClose={() => {}} />
+    );
+    expect(html).toContain('Confirmed by reply');
+    expect(html).not.toContain('Last confirmed');
   });
 });

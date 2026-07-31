@@ -1,16 +1,21 @@
 import { CalendarX } from 'lucide-react';
-import type { EventException } from '@/lib/types';
+import type { EventOccurrence } from '@/lib/types';
 
 interface Props {
-  exception: EventException;
+  occurrence: EventOccurrence;
 }
 
-const FALLBACK: Record<EventException['kind'], string> = {
+const FALLBACK: Record<Exclude<EventOccurrence['kind'], 'themed'>, string> = {
   cancelled: 'Not running on its usual date.',
   moved: 'Moved this week — check the date above.',
+  special: 'Something different tonight.',
 };
 
-export default function ExceptionNotice({ exception }: Props) {
+export default function ExceptionNotice({ occurrence }: Props) {
+  // Themes are content, surfaced elsewhere; this component is for schedule
+  // changes. Rendering nothing is correct, not a missing state.
+  if (occurrence.kind === 'themed') return null;
+
   return (
     <div className="flex items-start gap-2.5 rounded-lg border border-dashed border-website/40 bg-website/8 px-3 py-2.5">
       <CalendarX
@@ -20,7 +25,7 @@ export default function ExceptionNotice({ exception }: Props) {
         aria-label="Schedule change"
       />
       <p className="text-[12px] text-chalk leading-relaxed">
-        {exception.note ?? FALLBACK[exception.kind]}
+        {occurrence.note ?? FALLBACK[occurrence.kind]}
       </p>
     </div>
   );

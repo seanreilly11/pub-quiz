@@ -1,12 +1,23 @@
 import type { VerificationSource } from '@/lib/types';
+import type { ConfirmationAge } from '@/lib/trust';
 
 interface Props {
   source: VerificationSource;
   date: string;
+  age?: ConfirmationAge;
 }
 
-export default function TrustPill({ source, date }: Props) {
-  const isConfirmed = source === 'pub';
+export default function TrustPill({ source, date, age = 'fresh' }: Props) {
+  // A stale pub confirmation is demoted to roughly website-level trust: the
+  // reply happened, but it is too old to still assert as current fact.
+  const stale = age === 'stale';
+  const isConfirmed = source === 'pub' && !stale;
+
+  const label = stale
+    ? `Last confirmed ${date} — checking again soon`
+    : isConfirmed
+      ? `Checked with pub · ${date}`
+      : `From pub's site · ${date}`;
 
   return (
     <span
@@ -15,6 +26,7 @@ export default function TrustPill({ source, date }: Props) {
         isConfirmed
           ? 'bg-confirmed/15 border-confirmed text-confirmed'
           : 'bg-website/10 border-dashed border-website text-website',
+        age === 'ageing' ? 'opacity-75' : '',
       ].join(' ')}
     >
       <span
@@ -24,7 +36,7 @@ export default function TrustPill({ source, date }: Props) {
         ].join(' ')}
         aria-hidden="true"
       />
-      {isConfirmed ? `Checked with pub · ${date}` : `From pub's site · ${date}`}
+      {label}
     </span>
   );
 }

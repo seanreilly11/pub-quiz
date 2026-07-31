@@ -2,14 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { getVenues, getVenueBySlug } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
+import { confirmationState } from '../trust';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
 };
 
 describe('getVenues', () => {
-  it('returns all 10 venues when no filters', () => {
-    expect(getVenues()).toHaveLength(10);
+  it('returns all 15 venues when no filters', () => {
+    expect(getVenues()).toHaveLength(15);
   });
 
   it('filters by day', () => {
@@ -49,7 +50,7 @@ describe('getVenues', () => {
 
 describe('getVenueBySlug', () => {
   it('finds a venue by city and slug', () => {
-    const v = getVenueBySlug('london', 'foxed-badger');
+    const v = getVenueBySlug('london', 'the-foxed-badger-shoreditch');
     expect(v).toBeDefined();
     expect(v!.name).toBe('The Foxed Badger');
   });
@@ -86,9 +87,9 @@ describe('mock data — recurrence fields', () => {
     expect(keys).toContain('monthly');
   });
 
-  it('includes at least one venue with an exception', () => {
-    const withException = getVenues({ within: 100 }).filter(v => v.exceptions?.length);
-    expect(withException.length).toBeGreaterThan(0);
+  it('includes at least one venue with an occurrence', () => {
+    const withOccurrence = getVenues({ within: 100 }).filter(v => v.occurrences?.length);
+    expect(withOccurrence.length).toBeGreaterThan(0);
   });
 
   it('resolves a next occurrence for every venue', () => {
@@ -114,24 +115,24 @@ describe('mock data — variant coverage', () => {
     expect(monthly.some(v => (v.weekOfMonth ?? 1) > 1)).toBe(true);
   });
 
-  it('covers both exception kinds', () => {
-    const kinds = new Set(all().flatMap(v => v.exceptions ?? []).map(e => e.kind));
+  it('covers both occurrence kinds', () => {
+    const kinds = new Set(all().flatMap(v => v.occurrences ?? []).map(e => e.kind));
     expect(kinds).toContain('cancelled');
     expect(kinds).toContain('moved');
   });
 
-  it('covers exceptions both with and without a note', () => {
-    const exceptions = all().flatMap(v => v.exceptions ?? []);
-    expect(exceptions.some(e => e.note)).toBe(true);
-    expect(exceptions.some(e => !e.note)).toBe(true);
+  it('covers occurrences both with and without a note', () => {
+    const occurrences = all().flatMap(v => v.occurrences ?? []);
+    expect(occurrences.some(e => e.note)).toBe(true);
+    expect(occurrences.some(e => !e.note)).toBe(true);
   });
 
-  it('covers a moved exception with and without a newTime', () => {
-    // Narrow inline with `&&` — EventException is a discriminated union, so a
+  it('covers a moved occurrence with and without a newTime', () => {
+    // Narrow inline with `&&` — EventOccurrence is a discriminated union, so a
     // bare .filter() would not narrow the element type for the .newTime access.
-    const exceptions = all().flatMap(v => v.exceptions ?? []);
-    expect(exceptions.some(e => e.kind === 'moved' && !!e.newTime)).toBe(true);
-    expect(exceptions.some(e => e.kind === 'moved' && !e.newTime)).toBe(true);
+    const occurrences = all().flatMap(v => v.occurrences ?? []);
+    expect(occurrences.some(e => e.kind === 'moved' && !!e.newTime)).toBe(true);
+    expect(occurrences.some(e => e.kind === 'moved' && !e.newTime)).toBe(true);
   });
 
   it('covers both verification sources', () => {
@@ -151,14 +152,14 @@ describe('mock data — variant coverage', () => {
   });
 
   it('covers free and paid entry', () => {
-    expect(all().some(v => /free/i.test(v.entryFeeRaw))).toBe(true);
-    expect(all().some(v => v.entryFeeRaw.includes('£'))).toBe(true);
+    expect(all().some(v => v.entryFeeRaw !== null && /free/i.test(v.entryFeeRaw))).toBe(true);
+    expect(all().some(v => v.entryFeeRaw !== null && v.entryFeeRaw.includes('£'))).toBe(true);
   });
 
-  it('places every exception on a real occurrence of its venue', () => {
-    // An exception on a date the pattern never produces is dead data.
+  it('places every occurrence on a real date of its venue pattern', () => {
+    // An occurrence on a date the pattern never produces is dead data.
     for (const v of all()) {
-      for (const e of v.exceptions ?? []) {
+      for (const e of v.occurrences ?? []) {
         expect(weekdayIndex(parseISODate(e.date))).toBe(DAY_INDEX[v.day]);
       }
     }
@@ -184,6 +185,87 @@ describe('getVenues — tonight filter', () => {
   it('excludes a venue whose occurrence today is cancelled', () => {
     // Venue 8 is cancelled on 22 Dec 2026, a Tuesday
     const results = getVenues({ tonight: true, within: 100 }, new Date(2026, 11, 22, 9));
-    expect(results.some(v => v.slug === 'wickham-tavern')).toBe(false);
+    expect(results.some(v => v.slug === 'wickham-tavern-bethnal-green')).toBe(false);
+  });
+});
+
+describe('venue slugs', () => {
+  it('includes the area in every slug, not only duplicates', () => {
+    // Always, so a new duplicate never disturbs an existing URL and no venue
+    // wins the clean slug by scrape order. `includes` rather than `endsWith`:
+    // §7a's fallback for a name that collides *within* one area appends the
+    // street after the area, so the area is not always the final segment.
+    for (const v of getVenues({ within: 100 })) {
+      const areaSlug = v.area.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      expect(v.slug.includes(areaSlug)).toBe(true);
+    }
+  });
+
+  it('gives same-named venues in different areas distinct slugs', () => {
+    const reds = getVenues({ within: 100 }).filter(v => v.name === 'The Red Lion');
+    expect(reds.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(reds.map(v => v.slug)).size).toBe(reds.length);
+  });
+
+  it('gives same-named venues in the SAME area distinct slugs', () => {
+    // The harder case: area alone cannot separate these, so the street does.
+    const crowns = getVenues({ within: 100 }).filter(
+      v => v.name === 'The Crown' && v.area === 'Hoxton'
+    );
+    expect(crowns.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(crowns.map(v => v.slug)).size).toBe(crowns.length);
+  });
+
+  it('keeps every slug unique across the dataset', () => {
+    const slugs = getVenues({ within: 100 }).map(v => v.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+});
+
+describe('mock data — §7a required edge cases', () => {
+  const all = () => getVenues({ within: 100 });
+
+  it('includes at least two listings with a null entry fee, booking or host', () => {
+    const unknowns = all().filter(
+      v => v.entryFeeRaw === null || v.bookingRequired === null || v.host === null
+    );
+    expect(unknowns.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('distinguishes a null fee from an explicit "Free entry"', () => {
+    expect(all().some(v => v.entryFeeRaw === null)).toBe(true);
+    expect(all().some(v => v.entryFeeRaw === 'Free entry')).toBe(true);
+  });
+
+  it('includes a stale listing, confirmed more than six months ago', () => {
+    const now = new Date(2026, 6, 21);
+    expect(all().some(v => confirmationState(v.verification, now).age === 'stale')).toBe(true);
+  });
+
+  it('includes an ageing listing', () => {
+    const now = new Date(2026, 6, 21);
+    expect(all().some(v => confirmationState(v.verification, now).age === 'ageing')).toBe(true);
+  });
+
+  it('includes exactly one ended listing', () => {
+    expect(all().filter(v => v.status === 'ended')).toHaveLength(1);
+  });
+
+  it('includes two venues sharing a name in different areas', () => {
+    const byName = new Map<string, Set<string>>();
+    for (const v of all()) {
+      if (!byName.has(v.name)) byName.set(v.name, new Set());
+      byName.get(v.name)!.add(v.area);
+    }
+    expect([...byName.values()].some(areas => areas.size >= 2)).toBe(true);
+  });
+
+  it('includes two venues sharing a name in the SAME area', () => {
+    const seen = new Map<string, number>();
+    for (const v of all()) {
+      const key = `${v.name}|${v.area}`;
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+    expect([...seen.values()].some(n => n >= 2)).toBe(true);
   });
 });

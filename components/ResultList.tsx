@@ -10,6 +10,16 @@ interface Props {
 }
 
 export default function ResultList({ venues, selectedId, onSelect }: Props) {
+  // Area is shown on every card, which resolves most name collisions on its
+  // own. Only escalate to the street when two identical names are both
+  // actually visible in this rendered set — collisions elsewhere in the
+  // dataset that never share a screen need no disambiguation.
+  const duplicated = new Set(
+    venues
+      .map(v => v.name)
+      .filter((name, i, all) => all.indexOf(name) !== i)
+  );
+
   return (
     <div className="w-full md:w-[340px] bg-bottle md:border-l border-line flex flex-col overflow-hidden flex-shrink-0">
       <div className="px-4 py-3 border-b border-line text-[12px] text-chalk-dim flex-shrink-0">
@@ -31,6 +41,7 @@ export default function ResultList({ venues, selectedId, onSelect }: Props) {
               venue={v}
               selected={v.id === selectedId}
               onClick={() => onSelect(v.id)}
+              showStreet={duplicated.has(v.name)}
             />
           ))
         )}

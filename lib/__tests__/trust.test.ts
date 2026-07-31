@@ -14,3 +14,47 @@ describe('formatBadgeDate', () => {
     expect(formatBadgeDate(null)).toBeNull();
   });
 });
+
+import { confirmationState } from '../trust';
+import type { Verification } from '../types';
+
+const pub = (confirmedDate: string | null): Verification => ({
+  source: 'pub', foundDate: '2026-01-05', emailDate: '2026-01-07', confirmedDate,
+});
+const web = (foundDate: string): Verification => ({
+  source: 'website', foundDate, emailDate: foundDate, confirmedDate: null,
+});
+const now = new Date(2026, 6, 21); // 21 Jul 2026
+
+describe('confirmationState', () => {
+  it('is fresh under 3 months', () => {
+    expect(confirmationState(pub('2026-06-12'), now).age).toBe('fresh');
+  });
+
+  it('is ageing between 3 and 6 months', () => {
+    expect(confirmationState(pub('2026-03-01'), now).age).toBe('ageing');
+  });
+
+  it('is stale beyond 6 months', () => {
+    expect(confirmationState(pub('2025-09-01'), now).age).toBe('stale');
+  });
+
+  it('ages a website listing from its scrape date', () => {
+    expect(confirmationState(web('2025-08-01'), now).age).toBe('stale');
+  });
+
+  it('reports the date it derived the age from', () => {
+    expect(confirmationState(pub('2026-06-12'), now).date).toBe('2026-06-12');
+    expect(confirmationState(web('2026-06-12'), now).date).toBe('2026-06-12');
+  });
+
+  it('treats an unconfirmed pub listing as website-sourced for ageing', () => {
+    // No reply yet, so the only date we have is the scrape.
+    const v: Verification = { ...pub(null), foundDate: '2025-08-01' };
+    expect(confirmationState(v, now).date).toBe('2025-08-01');
+  });
+
+  it('is exactly on the boundary at 3 months', () => {
+    expect(confirmationState(pub('2026-04-21'), now).age).toBe('ageing');
+  });
+});

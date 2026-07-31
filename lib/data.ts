@@ -7,7 +7,7 @@ export type VenueWithDistance = TriviaVenue & { _distanceMiles: number };
 const RAW_VENUES: TriviaVenue[] = [
   {
     id: '1', slug: 'the-foxed-badger-shoreditch', name: 'The Foxed Badger',
-    area: 'Shoreditch', street: 'Rivington St', city: 'London', lat: 51.5220, lng: -0.0780,
+    area: 'Shoreditch', street: 'Rivington St', houseNumber: '62', postcode: 'EC2A 3AY', city: 'London', lat: 51.5220, lng: -0.0780,
     day: 'tue', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
@@ -18,7 +18,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '2', slug: 'anchor-compass-london-bridge', name: 'Anchor & Compass',
-    area: 'London Bridge', street: 'Tooley St', city: 'London', lat: 51.5045, lng: -0.0865,
+    area: 'London Bridge', street: 'Tooley St', houseNumber: '114', postcode: 'SE1 2TF', city: 'London', lat: 51.5045, lng: -0.0865,
     day: 'wed', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
@@ -29,7 +29,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '3', slug: 'the-tipsy-vicar-clerkenwell', name: 'The Tipsy Vicar',
-    area: 'Clerkenwell', street: 'Exmouth Market', city: 'London', lat: 51.5220, lng: -0.1050,
+    area: 'Clerkenwell', street: 'Exmouth Market', houseNumber: '28', postcode: 'EC1R 4QE', city: 'London', lat: 51.5220, lng: -0.1050,
     day: 'mon', startTime: '8:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
     entryFeeRaw: 'Free entry', bookingRequired: true, host: 'QuizMasters Co.',
@@ -40,7 +40,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '4', slug: 'brunels-arms-bermondsey', name: "Brunel's Arms",
-    area: 'Bermondsey', street: 'Bermondsey St', city: 'London', lat: 51.4985, lng: -0.0807,
+    area: 'Bermondsey', street: 'Bermondsey St', houseNumber: '77', postcode: 'SE1 3XB', city: 'London', lat: 51.4985, lng: -0.0807,
     day: 'thu', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
@@ -51,7 +51,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '5', slug: 'the-hopful-islington', name: 'The Hopful',
-    area: 'Islington', street: 'Upper St', city: 'London', lat: 51.5362, lng: -0.1033,
+    area: 'Islington', street: 'Upper St', houseNumber: '203', postcode: 'N1 1RQ', city: 'London', lat: 51.5362, lng: -0.1033,
     day: 'sun', startTime: '7:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-05',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
@@ -63,7 +63,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '6', slug: 'quill-quaver-city-of-london', name: 'Quill & Quaver',
-    area: 'City of London', street: 'Cheapside', city: 'London', lat: 51.5160, lng: -0.0930,
+    area: 'City of London', street: 'Cheapside', houseNumber: '9', postcode: 'EC2V 6AA', city: 'London', lat: 51.5160, lng: -0.0930,
     day: 'wed', startTime: '8:00pm',
     frequency: 'Monthly · first Wed', frequencyKey: 'monthly',
     weekOfMonth: 1, anchorDate: '2026-07-01',
@@ -75,7 +75,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '7', slug: 'salty-parrot-southwark', name: 'The Salty Parrot',
-    area: 'Southwark', street: 'Borough High St', city: 'London', lat: 51.5025, lng: -0.1020,
+    area: 'Southwark', street: 'Borough High St', houseNumber: '146', postcode: 'SE1 1LB', city: 'London', lat: 51.5025, lng: -0.1020,
     day: 'thu', startTime: '9:00pm',
     frequency: 'Fortnightly', frequencyKey: 'fortnightly', anchorDate: '2026-07-02',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'QuizMasters Co.',
@@ -86,7 +86,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '8', slug: 'wickham-tavern-bethnal-green', name: 'Wickham Tavern',
-    area: 'Bethnal Green', street: 'Cambridge Heath Rd', city: 'London', lat: 51.5268, lng: -0.0563,
+    area: 'Bethnal Green', street: 'Cambridge Heath Rd', houseNumber: '310', postcode: 'E2 9DA', city: 'London', lat: 51.5268, lng: -0.0563,
     day: 'tue', startTime: '7:45pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     occurrences: [
@@ -105,7 +105,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '9', slug: 'bell-whistle-hoxton', name: 'The Bell & Whistle',
-    area: 'Hoxton', street: 'Hoxton St', city: 'London', lat: 51.5311, lng: -0.0817,
+    area: 'Hoxton', street: 'Hoxton St', houseNumber: '55', postcode: 'N1 6SH', city: 'London', lat: 51.5311, lng: -0.0817,
     day: 'fri', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
@@ -116,7 +116,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '10', slug: 'crooked-anchor-whitechapel', name: 'The Crooked Anchor',
-    area: 'Whitechapel', street: 'Whitechapel Rd', city: 'London', lat: 51.5190, lng: -0.0590,
+    area: 'Whitechapel', street: 'Whitechapel Rd', houseNumber: '188', postcode: 'E1 1DB', city: 'London', lat: 51.5190, lng: -0.0590,
     day: 'sat', startTime: '7:30pm',
     frequency: 'Monthly · third Sat', frequencyKey: 'monthly',
     weekOfMonth: 3, anchorDate: '2026-07-18',
@@ -135,7 +135,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '15', slug: 'the-old-forge-peckham', name: 'The Old Forge',
-    area: 'Peckham', street: 'Rye Lane', city: 'London',
+    area: 'Peckham', street: 'Rye Lane', houseNumber: '41', postcode: 'SE15 4ST', city: 'London',
     lat: 51.4700, lng: -0.0690,
     day: 'tue', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
@@ -147,7 +147,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '11', slug: 'the-red-lion-hoxton', name: 'The Red Lion',
-    area: 'Hoxton', street: 'Pitfield Street', city: 'London',
+    area: 'Hoxton', street: 'Pitfield Street', houseNumber: '124', postcode: 'N1 6EY', city: 'London',
     lat: 51.5295, lng: -0.0845,
     day: 'thu', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
@@ -163,7 +163,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '12', slug: 'the-red-lion-bermondsey', name: 'The Red Lion',
-    area: 'Bermondsey', street: 'Tower Bridge Road', city: 'London',
+    area: 'Bermondsey', street: 'Tower Bridge Road', houseNumber: '86', postcode: 'SE1 3LX', city: 'London',
     lat: 51.4972, lng: -0.0812,
     day: 'mon', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
@@ -179,7 +179,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '13', slug: 'the-crown-hoxton-pitfield-street', name: 'The Crown',
-    area: 'Hoxton', street: 'Pitfield Street', city: 'London',
+    area: 'Hoxton', street: 'Pitfield Street', houseNumber: '47', postcode: 'N1 6HD', city: 'London',
     lat: 51.5301, lng: -0.0851,
     day: 'wed', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
@@ -194,7 +194,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '14', slug: 'the-crown-hoxton-shepherdess-walk', name: 'The Crown',
-    area: 'Hoxton', street: 'Shepherdess Walk', city: 'London',
+    area: 'Hoxton', street: 'Shepherdess Walk', houseNumber: '12', postcode: 'N1 7QX', city: 'London',
     lat: 51.5324, lng: -0.0903,
     day: 'fri', startTime: '8:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',

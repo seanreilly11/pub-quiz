@@ -28,10 +28,16 @@ export interface TriviaVenue {
   slug: string;
   name: string;
   area: string;
-  /** Street name only, e.g. 'Pitfield St' — combined with `area` for display
-   *  when two identical names collide on screen, and always shown in full
-   *  on the detail page and share links (see §7a). */
+  /** Street name only, e.g. 'Pitfield St'. The short form, used to separate
+   *  two identical names colliding on screen (§7a). */
   street: string;
+  /** House/building number. Kept apart from `street` rather than duplicating
+   *  it, so the short card form and the postal line cannot drift. With
+   *  `street` it composes `address_line1`. */
+  houseNumber?: string;
+  /** Maps to `venues.postcode`. The part people paste into a maps app, and
+   *  what `PostalAddress.postalCode` needs for the §4 JSON-LD. */
+  postcode?: string;
   city: string;
   lat: number;
   lng: number;

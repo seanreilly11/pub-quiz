@@ -8,6 +8,7 @@ import FactValue from './FactValue';
 import { nextOccurrence } from '@/lib/occurrence';
 import { useMounted } from '@/lib/useMounted';
 import { formatShort } from '@/lib/dates';
+import { formatAddress } from '@/lib/address';
 import { confirmationState } from '@/lib/trust';
 import type { TriviaVenue } from '@/lib/types';
 import { DAY_FULL } from '@/lib/days';
@@ -59,8 +60,11 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
         <h1 className="font-display text-[22px] font-semibold text-chalk pr-8 mb-1">
           {venue.name}
         </h1>
+        {/* Full address, not street + area: §7a requires a shared link to be
+            unambiguous, and two same-named pubs in one area are only really
+            separated by the postcode. */}
         <p className="text-[12px] text-chalk-dim mb-4">
-          {venue.street}, {venue.area} · {distanceMiles.toFixed(1)} miles away
+          {formatAddress(venue)} · {distanceMiles.toFixed(1)} miles away
         </p>
 
         {occurrence && (

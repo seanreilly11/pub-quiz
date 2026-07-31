@@ -13,6 +13,7 @@ const venue: TriviaVenue = {
   generalNotes: 'Great quiz. Tables of up to 6.',
   websiteUrl: 'https://foxedbadger.co.uk',
   verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },
+  status: 'live',
 };
 
 describe('ListingDetail', () => {

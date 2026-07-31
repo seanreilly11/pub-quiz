@@ -8,8 +8,8 @@ const DAY_INDEX: Record<string, number> = {
 };
 
 describe('getVenues', () => {
-  it('returns all 10 venues when no filters', () => {
-    expect(getVenues()).toHaveLength(10);
+  it('returns all 11 venues when no filters', () => {
+    expect(getVenues()).toHaveLength(11);
   });
 
   it('filters by day', () => {

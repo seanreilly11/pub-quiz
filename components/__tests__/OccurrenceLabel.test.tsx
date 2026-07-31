@@ -11,6 +11,7 @@ const venue: TriviaVenue = {
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: '', websiteUrl: 'https://foxedbadger.co.uk',
   verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
+  status: 'live',
 };
 
 describe('OccurrenceLabel', () => {

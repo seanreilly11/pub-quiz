@@ -12,6 +12,7 @@ const mockVenue: VenueWithDistance = {
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: 'Great quiz.', websiteUrl: 'https://foxedbadger.co.uk',
   verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },
+  status: 'live',
   _distanceMiles: 0.4,
 };
 

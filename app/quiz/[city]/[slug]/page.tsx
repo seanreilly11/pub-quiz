@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import ListingDetailStatic from '@/components/ListingDetailStatic';
+import EndedNotice from '@/components/EndedNotice';
 import { getVenueBySlug, getVenues } from '@/lib/data';
 import { distanceMilesFromUser } from '@/lib/geo';
 
@@ -26,6 +27,20 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   const { city, slug } = await params;
   const venue = getVenueBySlug(city, slug);
   if (!venue) notFound();
+
+  if (venue.status === 'ended') {
+    return (
+      <div className="flex flex-col min-h-screen">
+        <Header />
+        <main className="flex-1 max-w-xl mx-auto w-full px-4 py-6">
+          <Link href="/" className="text-[12px] text-chalk-dim hover:text-chalk mb-4 inline-block transition-colors">
+            ← All quizzes
+          </Link>
+          <EndedNotice venue={venue} />
+        </main>
+      </div>
+    );
+  }
 
   const distanceMiles = distanceMilesFromUser(venue.lat, venue.lng);
 

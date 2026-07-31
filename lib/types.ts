@@ -52,6 +52,8 @@ export interface TriviaVenue {
   foodDrinkDeals?: string;
   websiteUrl: string;
   verification: Verification;
+  /** 'ended' serves the ended-quiz page rather than a 404 — see §7a. */
+  status: 'live' | 'ended';
 }
 
 export interface FilterState {

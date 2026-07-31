@@ -14,6 +14,7 @@ function venue(overrides: Partial<TriviaVenue> = {}): TriviaVenue {
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: '', websiteUrl: 'https://x.co',
     verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
+    status: 'live',
     ...overrides,
   };
 }

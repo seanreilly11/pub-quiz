@@ -4,7 +4,8 @@ import TrustPill from './TrustPill';
 import OccurrenceLabel from './OccurrenceLabel';
 import type { VenueWithDistance } from '@/lib/data';
 import { DAY_LABELS } from '@/lib/days';
-import { formatBadgeDate } from '@/lib/trust';
+import { formatBadgeDate, confirmationState } from '@/lib/trust';
+import { useMounted } from '@/lib/useMounted';
 
 interface Props {
   venue: VenueWithDistance;
@@ -13,6 +14,11 @@ interface Props {
 }
 
 export default function VenueCard({ venue, selected, onClick }: Props) {
+  // Freshness is time-dependent, exactly like OccurrenceLabel's occurrence —
+  // compute it only after mount so a static render never bakes in an age.
+  const mounted = useMounted();
+  const trust = mounted ? confirmationState(venue.verification, new Date()) : null;
+
   return (
     <button
       onClick={onClick}
@@ -37,6 +43,7 @@ export default function VenueCard({ venue, selected, onClick }: Props) {
                 : venue.verification.foundDate
             )!
           }
+          age={trust?.age}
         />
       </div>
       <div className="flex items-center gap-1.5 text-[11px] text-chalk-dim flex-wrap">

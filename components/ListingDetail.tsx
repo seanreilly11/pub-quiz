@@ -7,6 +7,7 @@ import ExceptionNotice from './ExceptionNotice';
 import { nextOccurrence } from '@/lib/occurrence';
 import { useMounted } from '@/lib/useMounted';
 import { formatShort } from '@/lib/dates';
+import { confirmationState } from '@/lib/trust';
 import type { TriviaVenue } from '@/lib/types';
 import { DAY_FULL } from '@/lib/days';
 
@@ -21,6 +22,7 @@ interface Props {
 export default function ListingDetail({ venue, distanceMiles, onClose }: Props) {
   const mounted = useMounted();
   const occurrence = mounted ? nextOccurrence(venue, new Date()) : null;
+  const trust = mounted ? confirmationState(venue.verification, new Date()) : null;
 
   const domain = new URL(venue.websiteUrl).hostname.replace('www.', '');
 
@@ -81,7 +83,7 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           </div>
         )}
 
-        <TrustStamp verification={venue.verification} />
+        <TrustStamp verification={venue.verification} age={trust?.age} />
 
         <div className="mt-5 mb-4">
           <VerificationTrail verification={venue.verification} domain={domain} />

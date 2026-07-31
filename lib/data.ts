@@ -83,7 +83,10 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'tue', startTime: '7:45pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     exceptions: [
+      // Both Tuesdays of the Christmas run are off, so "back 5 Jan" is literally
+      // true: 5 Jan 2027 is the next Tuesday the quiz actually happens.
       { date: '2026-12-22', kind: 'cancelled', note: 'Closed for Christmas — back 5 Jan' },
+      { date: '2026-12-29', kind: 'cancelled' },
       { date: '2026-08-04', kind: 'moved', newDate: '2026-08-05', newTime: '8:30pm',
         note: 'Moved for the bank holiday' },
     ],

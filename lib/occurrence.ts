@@ -86,8 +86,11 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
   const anchor = parseISODate(venue.anchorDate);
   const stride = venue.frequencyKey === 'fortnightly' ? 14 : 7;
 
-  // The exception that most recently caused a candidate to be skipped. Carried
-  // forward so the returned occurrence can say *why* it isn't the original date.
+  // The FIRST exception that caused a candidate to be skipped, carried forward
+  // so the returned occurrence can say *why* it isn't the date you'd expect.
+  // First rather than most recent: someone checking on 20 Dec is expecting the
+  // 22nd, so a run of closures should explain that date — the note on it
+  // ("Closed for Christmas — back 5 Jan") describes the whole run anyway.
   let skippedBy: EventException | undefined;
 
   for (let n = 0; n < MAX_CANDIDATES; n++) {
@@ -102,7 +105,7 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
 
     // Cancelled — advance to the next candidate.
     if (exception?.kind === 'cancelled') {
-      skippedBy = exception;
+      skippedBy ??= exception;
       continue;
     }
 
@@ -115,7 +118,7 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
       const moved = parseISODate(exception.newDate);
       // A move into the past is no use to someone looking for the next quiz.
       if (dayDiff(start, moved) < 0) {
-        skippedBy = exception;
+        skippedBy ??= exception;
         continue;
       }
       date = moved;

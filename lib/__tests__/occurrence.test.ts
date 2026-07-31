@@ -231,3 +231,40 @@ describe('nextOccurrence — exceptions', () => {
     expect(nextOccurrence(venue({ exceptions }), at('2026-07-21'))).toBeNull();
   });
 });
+
+describe('nextOccurrence — a run of cancellations explains itself', () => {
+  it('keeps the FIRST skip\'s note, not the last', () => {
+    // Someone checking on 20 Dec expects the 22nd. The note on the 22nd
+    // describes the whole closure, so it is the one worth surfacing.
+    const v = venue({
+      exceptions: [
+        { date: '2026-12-22', kind: 'cancelled', note: 'Closed for Christmas — back 5 Jan' },
+        { date: '2026-12-29', kind: 'cancelled' },
+      ],
+    });
+    const occ = nextOccurrence(v, at('2026-12-20'))!;
+    expect(toISODate(occ.date)).toBe('2027-01-05');
+    expect(occ.exception?.note).toBe('Closed for Christmas — back 5 Jan');
+  });
+});
+
+describe('mock data — exception notes tell the truth', () => {
+  it('never promises a return date the engine disagrees with', async () => {
+    // A notice saying "back 5 Jan" beside "Next quiz: 29 Dec" is exactly the
+    // contradiction this product exists to prevent. Parse any date out of a
+    // note and require the computed next occurrence to match it.
+    const { getVenues } = await import('../data');
+    const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+
+    for (const v of getVenues({ within: 100 })) {
+      for (const e of v.exceptions ?? []) {
+        const m = e.note?.match(/back (\d{1,2}) (\w{3})/i);
+        if (!m) continue;
+        const occ = nextOccurrence(v, at(e.date))!;
+        expect(occ).not.toBeNull();
+        expect(occ.date.getUTCDate()).toBe(Number(m[1]));
+        expect(occ.date.getUTCMonth()).toBe(MONTHS.indexOf(m[2]!.toLowerCase()));
+      }
+    }
+  });
+});

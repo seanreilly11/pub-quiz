@@ -1,5 +1,6 @@
 import { CheckCircle, Clock } from 'lucide-react';
 import type { Verification } from '@/lib/types';
+import { formatBadgeDate } from '@/lib/trust';
 
 interface Props {
   verification: Verification;
@@ -42,8 +43,8 @@ export default function TrustStamp({ verification }: Props) {
         </h4>
         <p className="text-[12px] text-chalk-dim mt-0.5">
           {isConfirmed
-            ? `Confirmed by reply · ${verification.confirmedDate}`
-            : `Awaiting pub reply · since ${verification.foundDate}`}
+            ? `Confirmed by reply · ${formatBadgeDate(verification.confirmedDate)}`
+            : `Awaiting pub reply · since ${formatBadgeDate(verification.foundDate)}`}
         </p>
       </div>
     </div>

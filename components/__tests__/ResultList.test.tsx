@@ -9,7 +9,7 @@ const makeVenue = (id: string, name: string): VenueWithDistance => ({
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
   entryFeeRaw: 'Free', bookingRequired: false,
   host: 'In-house', generalNotes: '', websiteUrl: 'https://x.co',
-  verification: { source: 'pub', foundDate: '1 Jan', emailDate: '2 Jan', confirmedDate: '3 Jan' },
+  verification: { source: 'pub', foundDate: '2026-01-01', emailDate: '2026-01-02', confirmedDate: '2026-01-03' },
   _distanceMiles: 0.5,
 });
 

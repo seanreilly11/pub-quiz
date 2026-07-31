@@ -4,10 +4,10 @@ import VerificationTrail from '../VerificationTrail';
 import type { Verification } from '@/lib/types';
 
 const pubVerification: Verification = {
-  source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun',
+  source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12',
 };
 const websiteVerification: Verification = {
-  source: 'website', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '',
+  source: 'website', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: null,
 };
 
 describe('VerificationTrail', () => {

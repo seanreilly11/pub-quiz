@@ -1,4 +1,5 @@
 import type { Verification } from '@/lib/types';
+import { formatBadgeDate } from '@/lib/trust';
 
 interface Step {
   title: string;
@@ -17,18 +18,18 @@ export default function VerificationTrail({ verification, domain }: Props) {
   const steps: Step[] = [
     {
       title: 'Found on their website',
-      sub: `${verification.foundDate} · scraped from ${domain}`,
+      sub: `${formatBadgeDate(verification.foundDate)} · scraped from ${domain}`,
       done: true,
     },
     {
       title: 'Emailed the pub',
-      sub: `${verification.emailDate} · asked to confirm details`,
+      sub: `${formatBadgeDate(verification.emailDate)} · asked to confirm details`,
       done: true,
     },
     {
       title: isConfirmed ? 'Pub confirmed by reply' : 'Reply pending',
       sub: isConfirmed
-        ? `${verification.confirmedDate} · details verified`
+        ? `${formatBadgeDate(verification.confirmedDate)} · details verified`
         : 'Awaiting confirmation from the pub',
       done: isConfirmed,
     },

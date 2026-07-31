@@ -11,7 +11,7 @@ const mockVenue: VenueWithDistance = {
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: 'Great quiz.', websiteUrl: 'https://foxedbadger.co.uk',
-  verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
+  verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },
   _distanceMiles: 0.4,
 };
 

@@ -4,6 +4,7 @@ import TrustPill from './TrustPill';
 import OccurrenceLabel from './OccurrenceLabel';
 import type { VenueWithDistance } from '@/lib/data';
 import { DAY_LABELS } from '@/lib/days';
+import { formatBadgeDate } from '@/lib/trust';
 
 interface Props {
   venue: VenueWithDistance;
@@ -29,9 +30,13 @@ export default function VenueCard({ venue, selected, onClick }: Props) {
         </div>
         <TrustPill
           source={venue.verification.source}
-          date={venue.verification.source === 'pub'
-            ? venue.verification.confirmedDate
-            : venue.verification.foundDate}
+          date={
+            formatBadgeDate(
+              venue.verification.source === 'pub'
+                ? venue.verification.confirmedDate
+                : venue.verification.foundDate
+            )!
+          }
         />
       </div>
       <div className="flex items-center gap-1.5 text-[11px] text-chalk-dim flex-wrap">

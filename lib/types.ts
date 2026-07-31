@@ -4,9 +4,14 @@ export type FrequencyKey = 'weekly' | 'fortnightly' | 'monthly';
 
 export interface Verification {
   source: VerificationSource;
+  /** ISO 'YYYY-MM-DD'. Maps to `last_scraped_at`. */
   foundDate: string;
+  /** ISO 'YYYY-MM-DD'. Date the pub was emailed. */
   emailDate: string;
-  confirmedDate: string;
+  /** ISO 'YYYY-MM-DD', or null when never confirmed by reply.
+   *  Maps to `last_confirmed_at`. Stored as a date, never as a
+   *  precomputed freshness flag — see lib/trust.ts. */
+  confirmedDate: string | null;
 }
 
 /** A one-off override to the recurrence pattern. `date` is the ISO date of the

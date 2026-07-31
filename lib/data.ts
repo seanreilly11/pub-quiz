@@ -13,7 +13,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'Classic 6-round format — picture, music, general knowledge. Prize is a tab. Tables of up to 6.',
     websiteUrl: 'https://foxedbadger.co.uk',
-    verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
+    verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },
   },
   {
     id: '2', slug: 'anchor-compass', name: 'Anchor & Compass',
@@ -23,7 +23,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Waterfront quiz with Thames views. 5 rounds, team of up to 8.',
     websiteUrl: 'https://anchorcompass.co.uk',
-    verification: { source: 'website', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '' },
+    verification: { source: 'website', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: null },
   },
   {
     id: '3', slug: 'tipsy-vicar', name: 'The Tipsy Vicar',
@@ -33,7 +33,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: 'Free entry', bookingRequired: true, host: 'QuizMasters Co.',
     generalNotes: 'Clerkenwell institution. Booking recommended — fills fast.',
     websiteUrl: 'https://tipsyvicar.co.uk',
-    verification: { source: 'pub', foundDate: '10 Mar', emailDate: '12 Mar', confirmedDate: '1 Jun' },
+    verification: { source: 'pub', foundDate: '2026-03-10', emailDate: '2026-03-12', confirmedDate: '2026-06-01' },
   },
   {
     id: '4', slug: 'brunels-arms', name: "Brunel's Arms",
@@ -43,7 +43,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'South London staple. 7 rounds, picture round included.',
     websiteUrl: 'https://brunelsarms.co.uk',
-    verification: { source: 'pub', foundDate: '1 Mar', emailDate: '3 Mar', confirmedDate: '15 May' },
+    verification: { source: 'pub', foundDate: '2026-03-01', emailDate: '2026-03-03', confirmedDate: '2026-05-15' },
   },
   {
     id: '5', slug: 'the-hopful', name: 'The Hopful',
@@ -54,7 +54,7 @@ const RAW_VENUES: TriviaVenue[] = [
     generalNotes: 'Sunday session on Upper Street. Craft beer and tough questions.',
     foodDrinkDeals: 'Burger + pint deal available before the quiz.',
     websiteUrl: 'https://thehopful.co.uk',
-    verification: { source: 'website', foundDate: '10 Mar', emailDate: '12 Mar', confirmedDate: '' },
+    verification: { source: 'website', foundDate: '2026-03-10', emailDate: '2026-03-12', confirmedDate: null },
   },
   {
     id: '6', slug: 'quill-quaver', name: 'Quill & Quaver',
@@ -65,7 +65,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Historic City pub. Music round is legendary.',
     websiteUrl: 'https://quillandquaver.co.uk',
-    verification: { source: 'pub', foundDate: '15 Mar', emailDate: '17 Mar', confirmedDate: '8 Jun' },
+    verification: { source: 'pub', foundDate: '2026-03-15', emailDate: '2026-03-17', confirmedDate: '2026-06-08' },
   },
   {
     id: '7', slug: 'salty-parrot', name: 'The Salty Parrot',
@@ -75,7 +75,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'QuizMasters Co.',
     generalNotes: 'Late-night fortnightly in Southwark.',
     websiteUrl: 'https://saltypubs.co.uk/parrot',
-    verification: { source: 'website', foundDate: '20 Mar', emailDate: '22 Mar', confirmedDate: '' },
+    verification: { source: 'website', foundDate: '2026-03-20', emailDate: '2026-03-22', confirmedDate: null },
   },
   {
     id: '8', slug: 'wickham-tavern', name: 'Wickham Tavern',
@@ -93,7 +93,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'East London community quiz. Great atmosphere.',
     websiteUrl: 'https://wickhamtavern.co.uk',
-    verification: { source: 'pub', foundDate: '5 Apr', emailDate: '7 Apr', confirmedDate: '20 May' },
+    verification: { source: 'pub', foundDate: '2026-04-05', emailDate: '2026-04-07', confirmedDate: '2026-05-20' },
   },
   {
     id: '9', slug: 'bell-whistle', name: 'The Bell & Whistle',
@@ -103,7 +103,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Friday night favourite in Hoxton. Teams of up to 6.',
     websiteUrl: 'https://bellandwhistle.co.uk',
-    verification: { source: 'website', foundDate: '12 Apr', emailDate: '14 Apr', confirmedDate: '' },
+    verification: { source: 'website', foundDate: '2026-04-12', emailDate: '2026-04-14', confirmedDate: null },
   },
   {
     id: '10', slug: 'crooked-anchor', name: 'The Crooked Anchor',
@@ -121,7 +121,7 @@ const RAW_VENUES: TriviaVenue[] = [
     generalNotes: 'Monthly big-format quiz — eight rounds and a cash prize. Teams of up to 6.',
     foodDrinkDeals: 'Two-for-one on house pints until the first round.',
     websiteUrl: 'https://crookedanchor.co.uk',
-    verification: { source: 'website', foundDate: '18 Apr', emailDate: '20 Apr', confirmedDate: '' },
+    verification: { source: 'website', foundDate: '2026-04-18', emailDate: '2026-04-20', confirmedDate: null },
   },
 ];
 

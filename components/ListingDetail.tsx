@@ -3,6 +3,10 @@
 import { X, Globe } from 'lucide-react';
 import TrustStamp from './TrustStamp';
 import VerificationTrail from './VerificationTrail';
+import ExceptionNotice from './ExceptionNotice';
+import { nextOccurrence } from '@/lib/occurrence';
+import { useMounted } from '@/lib/useMounted';
+import { formatShort } from '@/lib/dates';
 import type { TriviaVenue } from '@/lib/types';
 import { DAY_FULL } from '@/lib/days';
 
@@ -15,6 +19,9 @@ interface Props {
 }
 
 export default function ListingDetail({ venue, distanceMiles, onClose }: Props) {
+  const mounted = useMounted();
+  const occurrence = mounted ? nextOccurrence(venue, new Date()) : null;
+
   const domain = new URL(venue.websiteUrl).hostname.replace('www.', '');
 
   const fields: Field[] = [
@@ -43,6 +50,17 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
         <p className="text-[12px] text-chalk-dim mb-4">
           {venue.area} · {distanceMiles.toFixed(1)} miles away
         </p>
+
+        {occurrence && (
+          <div className="mb-4 flex flex-col gap-2">
+            <p className="text-[13px] font-semibold text-brass">
+              {occurrence.isTonight
+                ? `On tonight · ${occurrence.time}`
+                : `Next quiz: ${formatShort(occurrence.date)}, ${occurrence.time}`}
+            </p>
+            {occurrence.exception && <ExceptionNotice exception={occurrence.exception} />}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2.5 mb-4">
           {fields.map(f => (

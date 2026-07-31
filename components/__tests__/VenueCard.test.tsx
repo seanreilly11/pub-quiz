@@ -7,7 +7,8 @@ import type { VenueWithDistance } from '@/lib/data';
 const mockVenue: VenueWithDistance = {
   id: '1', slug: 'foxed-badger', name: 'The Foxed Badger',
   area: 'Shoreditch', city: 'London', lat: 51.5220, lng: -0.0780,
-  day: 'tue', startTime: '8:00pm', frequency: 'Weekly',
+  day: 'tue', startTime: '8:00pm',
+  frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: 'Great quiz.', websiteUrl: 'https://foxedbadger.co.uk',
   verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
@@ -19,8 +20,7 @@ describe('VenueCard', () => {
     render(<VenueCard venue={mockVenue} selected={false} onClick={() => {}} />);
     expect(screen.getByText('The Foxed Badger')).toBeInTheDocument();
     expect(screen.getByText('Shoreditch')).toBeInTheDocument();
-    expect(screen.getByText(/tue/i)).toBeInTheDocument();
-    expect(screen.getByText(/8:00pm/)).toBeInTheDocument();
+    expect(screen.getByText('Tue 8:00pm')).toBeInTheDocument();
     expect(screen.getByText(/0\.4 mi/)).toBeInTheDocument();
     expect(screen.getByText('£2 per person')).toBeInTheDocument();
   });
@@ -37,5 +37,15 @@ describe('VenueCard', () => {
       <VenueCard venue={mockVenue} selected={true} onClick={() => {}} />
     );
     expect(container.firstChild as HTMLElement).toHaveClass('border-confirmed');
+  });
+});
+
+describe('VenueCard — occurrence', () => {
+  it('shows the next-date label', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 21, 9));
+    render(<VenueCard venue={mockVenue} selected={false} onClick={() => {}} />);
+    expect(screen.getByText('On tonight')).toBeInTheDocument();
+    vi.useRealTimers();
   });
 });

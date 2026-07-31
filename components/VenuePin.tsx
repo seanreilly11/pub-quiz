@@ -21,7 +21,7 @@ export default function VenuePin({ venue, selected, onClick }: Props) {
         isConfirmed ? 'bg-confirmed' : 'bg-website',
         selected
           ? 'w-9 h-9 shadow-[0_0_0_4px_rgba(111,190,142,0.3),0_4px_12px_rgba(0,0,0,0.6)]'
-          : 'w-7 h-7 shadow-[0_2px_8px_rgba(0,0,0,0.5)] hover:scale-110',
+          : 'w-7 h-7 shadow-[0_2px_8px_rgba(0,0,0,0.5)] motion-safe:hover:scale-110',
       ].join(' ')}
     />
   );

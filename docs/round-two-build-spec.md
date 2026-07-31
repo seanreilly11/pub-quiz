@@ -1,6 +1,6 @@
 # Round Two — Build Spec (Phase 1: UI)
 
-*Hand-off brief for Claude Code · v1.0 · 28 June 2026*
+_Hand-off brief for Claude Code · v1.0 · 28 June 2026_
 
 > **Read this first.** Phase 1 builds the **consumer-facing UI only**, front-end, on **mock data** shaped to the real schema. No database, no scraping, no email, no auth in this phase. Later phases (§12) wire up Supabase, the verification bot, and the admin app. Build so those slot in later without rework — i.e. type your data to the schema and keep data access behind a thin module you can swap from "mock" to "Supabase" later.
 
@@ -8,7 +8,7 @@
 
 ## 1. Product in one paragraph
 
-Round Two is a website for finding pub trivia (quiz) nights, launching in a single UK city (Bristol). The one differentiator is **accuracy** — most listings elsewhere are stale, and turning up to a quiz that no longer runs is the core frustration we kill. Accuracy is maintained (in later phases) by a bot that scrapes pub websites for a baseline, then emails pubs to confirm, with every change passing human review. The UI's job in Phase 1 is to make that trustworthiness *visible* and make finding a quiz fast.
+Round Two is a website for finding pub trivia (quiz) nights, launching in a single UK city (Bristol). The one differentiator is **accuracy** — most listings elsewhere are stale, and turning up to a quiz that no longer runs is the core frustration we kill. Accuracy is maintained (in later phases) by a bot that scrapes pub websites for a baseline, then emails pubs to confirm, with every change passing human review. The UI's job in Phase 1 is to make that trustworthiness _visible_ and make finding a quiz fast.
 
 ---
 
@@ -22,20 +22,20 @@ Round Two is a website for finding pub trivia (quiz) nights, launching in a sing
 
 ## 3. Tech stack (with reasons)
 
-| Layer | Choice | Why | Phase |
-|---|---|---|---|
-| Framework | **Next.js (App Router) + React + TypeScript** | SSR/SSG for the SEO a discovery site lives on; App Router for clean route-level rendering | 1 |
-| Styling | **Tailwind CSS** + design tokens (§5) | Fast, consistent; tokens keep the established look | 1 |
-| Fonts | **next/font** — Oswald (display) + Inter (body) | Oswald reads like painted pub signage; Inter is clean for data | 1 |
-| Map | **Mapbox GL JS** via `react-map-gl` | Custom dark styling fits the brand; cost-friendly on OSM data; same map serves meet-in-the-middle later. Token via `NEXT_PUBLIC_MAPBOX_TOKEN` | 1 |
-| Icons | **lucide-react** | Clean, consistent line icons | 1 |
-| State / filters | React state + **URL search params** | Encoding day/distance/search in the URL gives shareable filtered links — important since there are no accounts | 1 |
-| Data access | Thin **`lib/data.ts`** module returning typed data from a local mock | Lets us swap mock → Supabase later with no UI changes | 1 |
-| Database | **PostgreSQL + PostGIS** on **Supabase** | PostGIS powers "within X miles" now and the midpoint maths later; Supabase bundles managed Postgres + auth for when accounts arrive | later |
-| Hosting | **Vercel** | First-class Next.js hosting | later |
-| Bot pipeline | **Playwright** (scrape) + **Claude API** (extract & parse replies) + cron (quarterly sweep) | Playwright handles JS-heavy pub sites; Claude parses messy pages and free-text email replies | later |
-| Email | **Postmark** | Deliverability + inbound-parse webhook + built-in unsubscribe handling for compliance | later |
-| Admin auth | **Supabase Auth**, per-admin logins + roles | Per-person sign-in makes the audit trail attributable (a shared password can't) | later |
+| Layer           | Choice                                                                                      | Why                                                                                                                                           | Phase |
+| --------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Framework       | **Next.js (App Router) + React + TypeScript**                                               | SSR/SSG for the SEO a discovery site lives on; App Router for clean route-level rendering                                                     | 1     |
+| Styling         | **Tailwind CSS** + design tokens (§5)                                                       | Fast, consistent; tokens keep the established look                                                                                            | 1     |
+| Fonts           | **next/font** — Oswald (display) + Inter (body)                                             | Oswald reads like painted pub signage; Inter is clean for data                                                                                | 1     |
+| Map             | **Mapbox GL JS** via `react-map-gl`                                                         | Custom dark styling fits the brand; cost-friendly on OSM data; same map serves meet-in-the-middle later. Token via `NEXT_PUBLIC_MAPBOX_TOKEN` | 1     |
+| Icons           | **lucide-react**                                                                            | Clean, consistent line icons                                                                                                                  | 1     |
+| State / filters | React state + **URL search params**                                                         | Encoding day/distance/search in the URL gives shareable filtered links — important since there are no accounts                                | 1     |
+| Data access     | Thin **`lib/data.ts`** module returning typed data from a local mock                        | Lets us swap mock → Supabase later with no UI changes                                                                                         | 1     |
+| Database        | **PostgreSQL + PostGIS** on **Supabase**                                                    | PostGIS powers "within X miles" now and the midpoint maths later; Supabase bundles managed Postgres + auth for when accounts arrive           | later |
+| Hosting         | **Vercel**                                                                                  | First-class Next.js hosting                                                                                                                   | later |
+| Bot pipeline    | **Playwright** (scrape) + **Claude API** (extract & parse replies) + cron (quarterly sweep) | Playwright handles JS-heavy pub sites; Claude parses messy pages and free-text email replies                                                  | later |
+| Email           | **Postmark**                                                                                | Deliverability + inbound-parse webhook + built-in unsubscribe handling for compliance                                                         | later |
+| Admin auth      | **Supabase Auth**, per-admin logins + roles                                                 | Per-person sign-in makes the audit trail attributable (a shared password can't)                                                               | later |
 
 The full data model is in the companion `schema.sql` / `schema-design.md`. Phase-1 mock data must mirror those field names.
 
@@ -44,11 +44,19 @@ The full data model is in the companion `schema.sql` / `schema-design.md`. Phase
 ## 4. Routes (consumer)
 
 - `/` — **map-first home**: map + filter rail + result list; listing detail opens as an overlay/drawer.
-- `/quiz/[city]/[slug]` — **server-rendered listing page** (same detail component) for SEO and direct/shareable links.
+- `/quiz/[city]/[venue]/[event]` — **server-rendered listing page** (same detail component) for SEO and direct/shareable links. Three segments because a venue can host more than one quiz (e.g. a music quiz Monday and a general quiz Thursday) — venue slug and event slug are separate in the schema, so the URL must carry both. Venue slugs always include the area (see §7a): `/quiz/bristol/the-hopful-gloucester-road/thursday-quiz`. Retired slugs 301 rather than 404.
 - `/meet` — **meet in the middle** preview.
 - `/admin` — placeholder only in Phase 1 (built later).
+- `/privacy`, `/cookies`, `/terms` — stub pages. Mapbox plus any analytics triggers UK cookie-consent obligations, and the outreach loop needs a public privacy policy to point pubs at (UK GDPR). Cheaper to stub now than retrofit.
 
-Filters (`day`, `within`, `q`) are reflected in the URL on `/`.
+**SEO requirements.** Discovery carries this product, so treat these as first-class, not polish:
+
+- **JSON-LD `Event` structured data** on every listing page (name, startDate from the computed next occurrence, location, offers/price, url, eventStatus). This is the single highest-leverage cheap SEO win available and makes listings eligible for rich results.
+- Per-page `<title>` and meta descriptions built from real data ("Tuesday pub quiz at The Foxed Badger, Stokes Croft — 8pm, £2").
+- `sitemap.xml` and `robots.txt` generated from the dataset.
+- Canonical URLs; the overlay on `/` must not duplicate listing content at a second indexable URL.
+
+Filters (`day`, `within`, `q`, `view`) are reflected in the URL on `/`.
 
 ---
 
@@ -57,6 +65,7 @@ Filters (`day`, `within`, `q`) are reflected in the URL on `/`.
 The look is "after-dark pub" — keep it; do not drift to a generic template.
 
 **Palette**
+
 ```
 ink        #13201B   app background (dark green-black)
 bottle     #1C3328   panels / cards
@@ -73,11 +82,13 @@ line       rgba(241,234,217,0.12)  hairlines
 **Type:** Oswald for wordmark, headers, and small tracked-out eyebrow labels; Inter for body, controls, and data.
 
 **Signature element — the verification stamp.** Trust is shown like a landlord stamping a night as correct:
+
 - **Pub-confirmed:** solid green seal, slightly rotated, "Checked with the pub", presses in on detail open.
 - **From website:** dashed amber outline, "From their website", "awaiting pub reply".
-Differentiate the two states by **shape/treatment as well as colour** (solid vs dashed) so it survives a colourblind check.
+  Differentiate the two states by **shape/treatment as well as colour** (solid vs dashed) so it survives a colourblind check.
 
 **Trust badge copy (exact):**
+
 - Pill (cards/list): `Checked with the pub · {date}` / `From the pub's site · {date}`
 - Stamp (detail): `CHECKED WITH THE PUB` + `confirmed by reply · {date}` / `FROM THEIR WEBSITE` + `awaiting pub reply · since {date}`
 
@@ -91,38 +102,122 @@ Differentiate the two states by **shape/treatment as well as colour** (solid vs 
 
 A **map-first home** where browse, search, and map coexist (all three weighted equally — that was a deliberate decision):
 
+- **View modes — Map / List / Split.** The map answers _where_; the list answers _what_. **Split is the desktop default** (map + filter rail + results, as now), but **List must be a first-class full-width view**, not just a mobile fallback — it's the right tool when someone is comparing five pubs on detail rather than on location. Mobile keeps the Map/List toggle. The chosen mode persists in the URL.
 - **Map** (Mapbox, dark style) with a pin per venue. Pins are colour/shape-coded by trust state. Selecting a pin or a list card cross-highlights the other and opens detail.
 - **Filter rail:** night-of-week chips (Any + Mon–Sun), a distance slider ("within N miles"), and a free-text search (pub or area). Filters update the map, the list, and the URL together.
-- **Result list:** venue cards (name, area, distance, night, time, fee, trust pill). Clicking opens detail.
+- **Result list:** venue cards (name, area, distance, night, time, fee, trust pill) **plus a single-line headline note** — the one thing a stranger most needs to know ("Booking essential on Fridays", "No quiz 26 Dec", "Arrive by 7:45, it fills up"). Always exactly one line, truncated with ellipsis if needed, so cards stay uniform and scannable however much a given pub has going on. In full List view cards are wider and may carry one extra line (deals or host).
+- **Occurrence labels:** every card and pin tooltip shows a computed _actual next date_ — `On tonight`, `Tomorrow`, or `Next: Tue 21 Jul` — not just "Tuesdays". This is what makes fortnightly/monthly quizzes honest ("weekly on Tuesday" isn't a date). Powered by `lib/occurrence.ts` (§9); an `On tonight` filter chip sits first in the filter rail.
 - **Empty state:** "No quizzes match. Try another night or widen the distance."
 - **Responsive:** on mobile, a Map/List toggle; detail becomes a full-screen sheet.
 
-*Reason:* discovery and SEO carry the product because there are no accounts, so the home must be fast, filterable, and shareable via URL.
+_Reason:_ discovery and SEO carry the product because there are no accounts, so the home must be fast, filterable, and shareable via URL.
 
 ---
 
 ## 7. Feature: listing detail
 
-Opens as an overlay on `/` and is also the body of `/quiz/[city]/[slug]`. Shows every MVP field:
+Opens as an overlay on `/` and is also the body of `/quiz/[city]/[venue]/[event]`.
 
-- Night + frequency, start time, entry fee (raw string as captured), booking required, host.
-- **General notes** (short, curated) and **food & drink deals** (nice-to-have).
-- **Website link** (prominent CTA) — doubles as transparency to the source.
-- **Trust stamp** (§5).
-- **"How we know" trail** — a 3-step timeline (Found on website → Emailed the pub → Confirmed / Reply pending) that makes the accuracy engine tangible. In Phase 1 this is rendered from the mock verification data.
+**Content hierarchy — build in this fixed order.** Listing content varies enormously (one pub has a single note; another has a holiday closure _plus_ booking _plus_ a deal _plus_ a host). A fixed order with sections that simply don't render when empty is what stops variable content becoming a layout problem. Never reorder per listing.
 
-*Reason:* the listing page is where the accuracy promise is felt; the badge + trail are the differentiator made visible.
+**1. Header** — pub name, area, distance.
+
+**2. Status strip** _(only renders if something applies)_ — the time-sensitive states that change whether you should go **tonight**, sitting above the facts because they must never be buried below the entry fee:
+
+- Next occurrence: "Next quiz: Tue 21 Jul, 8:00pm" / "On tonight"
+- Holiday state: _On as normal_ · _Off this week_ · _Moved to {day}_ · _Not confirmed for this date_
+- Exception notice: "No quiz 24 Dec — back 7 Jan"
+- Booking required flag
+
+**3. Trust stamp** (§5) — solid seal or dashed outline.
+
+**4. The facts** — night + frequency, start time, entry fee (raw string as captured), booking, host. Fixed rows, consistent every time.
+
+**5. Good to know** — `general_notes`, short and curated.
+
+**6. Food & drink deals** — nice-to-have; hidden entirely when absent.
+
+**7. "How we know" trail** — a 3-step timeline (Found on website → Emailed the pub → Confirmed / Reply pending) making the accuracy engine tangible. Phase 1 renders it from mock verification data.
+
+**8. Website link** (prominent CTA) — doubles as transparency to the source.
+
+**9. "Spot something wrong?"** — a small report link opening a lightweight form (not running / details wrong / venue closed / other + optional comment). **Phase 1: UI only, submission stubbed** with a thank-you state; later it posts a `user_report` to the review queue. This is the crowd signal that fills the gap between quarterly sweeps.
+
+Mock data must include at least one listing with an exception and two different holiday states, so those layouts are actually designed rather than assumed. A site-wide **holiday banner** on `/` ("Bank holiday Monday — 6 of 9 Monday quizzes confirmed on") is the most visible proof of the accuracy claim; build it as a dismissible strip from mock data.
+
+_Reason:_ the listing page is where the accuracy promise is felt; the badge + trail are the differentiator made visible.
+
+---
+
+## 7a. Accuracy rules (don't be confidently wrong)
+
+This product's entire claim is that it doesn't state things it can't back up. These four rules exist because the natural implementation of each is subtly dishonest.
+
+### Day rollover: midnight
+
+The day rolls at **midnight local time**. A Tuesday 8pm quiz is "On tonight" from 00:00 Tuesday until 23:59 Tuesday, then becomes past. Simple, predictable, matches how people read a calendar.
+
+_Consequence to handle:_ at 11pm the label still says "On tonight" for a quiz that started three hours ago. Soften it rather than lie — once the start time has passed, switch the label to **"Started 8:00pm"** so it's clearly still today but no longer an invitation to set off.
+
+### Unknown ≠ absent ≠ free
+
+Every optional field has **three** states, and they must render differently:
+
+| State             | Meaning           | Renders as                                                          |
+| ----------------- | ----------------- | ------------------------------------------------------------------- |
+| Value present     | We know it        | The value: "£2 per person"                                          |
+| Explicit negative | We know it's none | "Free entry", "No booking needed"                                   |
+| Null / unknown    | **We don't know** | "Entry fee not confirmed" — never omitted silently, never defaulted |
+
+Rendering a null fee as "Free entry" is precisely the confident-but-wrong data this product exists to eliminate — and it's the most likely accidental bug in the build. The same applies to booking, host, deals, and notes. Where a field is unknown, say so plainly; an honest gap is worth more than a confident guess.
+
+### Confirmations go stale
+
+A badge reading "Checked with the pub · 12 Jun" looks equally authoritative whether that was six weeks or sixteen months ago. It shouldn't. Confirmation strength **decays with age**:
+
+| Age of last confirmation | State  | Treatment                                                                                      |
+| ------------------------ | ------ | ---------------------------------------------------------------------------------------------- |
+| < 3 months               | Fresh  | Full solid stamp — "Checked with the pub · {date}"                                             |
+| 3–6 months               | Ageing | Same stamp, muted; date carries more emphasis                                                  |
+| > 6 months               | Stale  | Visually demoted to roughly website-level trust: "Last confirmed {date} — checking again soon" |
+
+Website-sourced listings age the same way from `last_scraped_at`. Derive the state in `lib/trust.ts` from the date — never store "fresh" as a field, or it'll rot. Mock at least one stale listing so the state is actually designed.
+
+### Ended quizzes keep their page
+
+When a quiz is archived, `/quiz/[city]/[venue]/[event]` must **not** 404. A 404 throws away accumulated SEO equity and gives someone searching the pub's quiz a dead end — the exact experience we exist to prevent. Serve a clear ended state instead:
+
+> **This quiz has ended.** {Pub name} stopped running their {day} quiz. Last confirmed {date}.
+> **Here's what's nearby:** [3–5 closest live quizzes, ordered by distance]
+
+Keep the page indexed with the ended state visible, so search results that still point here convert into a useful onward journey rather than a bounce. Mock one ended listing to build this.
+
+### Duplicate pub names
+
+UK pub names repeat heavily — expect several Red Lions, Crowns and Albions per city. Handle it in three places:
+
+- **Slugs — the area is always included, for every venue**, not only duplicates: `the-red-lion-bedminster`, `the-hopful-gloucester-road`. Fallbacks if that still collides: `+street`, then `+street number`.
+
+  _Why always, rather than only on collision:_ a first-come-first-served scheme makes the URL depend on scrape order — whichever Red Lion is found first arbitrarily wins the clean slug, and a duplicate appearing later either forces a rename (needing redirects) or leaves the asymmetry permanently. Always including the area means **a new duplicate never disturbs an existing URL**, no venue wins by accident, and the area is a genuine local-SEO signal ("red lion bedminster" is a real query). Slugs are generated once and stored — never derived at read time.
+
+- **Cards and results:** area is always shown, which resolves most cases. When a _visible result set_ contains two identical names, escalate both to show street as well. Ambiguity only needs solving when the collision is actually on screen.
+- **Detail and share links:** the full address always appears, so a shared link is never ambiguous.
+
+**Never reuse a retired slug**, even for a closed pub — old links would silently resolve to a different venue. If a slug ever does change, the old value goes in `venue_slug_aliases` and the route 301s.
+
+Include **two same-named venues in different areas** in the mock data (and ideally two in the _same_ area) so this is built rather than assumed.
 
 ---
 
 ## 8. Feature: meet in the middle (preview `/meet`)
 
 Headline social feature, shipped as a clearly-labelled **preview** (it's a fast-follow that lands with geographic expansion):
+
 - User drops a pin per mate on the map (up to ~4).
 - Compute the centroid; show a "fair midpoint" marker; rank venues by distance to it; highlight the best as "fairest for everyone" plus runners-up.
 - Works with no login (later: shareable links).
 
-*Reason:* meet-in-the-middle's value scales with distance, so it's a fast-follow, but a working preview demonstrates the vision and is a strong group hook.
+_Reason:_ meet-in-the-middle's value scales with distance, so it's a fast-follow, but a working preview demonstrates the vision and is a strong group hook.
 
 ---
 
@@ -131,55 +226,86 @@ Headline social feature, shipped as a clearly-labelled **preview** (it's a fast-
 Type the mock to the schema so the swap to Supabase is mechanical. Field names map to `schema.sql` (`entry_fee_raw`, `booking_required`, `general_notes`, `food_drink_deals`, `website_url`, `verification_source`, `last_confirmed_at`, `last_scraped_at`, `day_of_week`, `start_time`, `frequency`).
 
 ```ts
-type VerificationSource = 'pub' | 'website';   // 'pub' = confirmed by reply
-type DayKey = 'mon'|'tue'|'wed'|'thu'|'fri'|'sat'|'sun';
+type VerificationSource = "pub" | "website"; // 'pub' = confirmed by reply
+type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 
 interface TriviaVenue {
   id: string;
-  slug: string;
+  slug: string; // venue slug — ALWAYS includes area:
+  // 'the-hopful-gloucester-road'
+  eventSlug: string; // e.g. 'thursday-quiz' (unique per venue)
   name: string;
-  area: string;            // e.g. 'Stokes Croft'
-  city: string;            // 'Bristol'
-  lat: number; lng: number;
+  area: string; // e.g. 'Stokes Croft'
+  city: string; // 'Bristol'
+  lat: number;
+  lng: number;
   day: DayKey;
-  startTime: string;       // '8:00pm'
-  frequency: string;       // 'Weekly' | 'Fortnightly' | 'Monthly · first Thu'
-  entryFeeRaw: string;     // '£2 per person' | 'Free entry'
-  bookingRequired: boolean;
-  host: string;            // 'In-house' | 'QuizMasters Co.'
-  generalNotes: string;
+  startTime: string; // '8:00pm'
+  frequency: string; // display: 'Weekly' | 'Fortnightly' | 'Monthly · first Thu'
+  frequencyKey: "weekly" | "fortnightly" | "monthly";
+  weekOfMonth?: number; // 1–5, for monthly patterns ('first Thu' = 1)
+  anchorDate: string; // ISO date of a known past occurrence — lets
+  // lib/occurrence.ts compute the next actual date
+  // for fortnightly cycles
+  exceptions?: {
+    // one-off overrides to the pattern
+    date: string; // ISO date of the skipped/changed occurrence
+    kind: "cancelled" | "moved";
+    newDate?: string;
+    newTime?: string;
+    note?: string; // 'Closed for Christmas'
+  }[];
+  entryFeeRaw: string | null; // null = UNKNOWN, render "not confirmed".
+  // 'Free entry' is a known value, not a null.
+  bookingRequired: boolean | null; // null = unknown
+  host: string | null;
+  headlineNote: string; // ONE short line for the card — the single most useful
+  // thing a stranger should know. Keep under ~60 chars.
+  generalNotes: string | null;
   foodDrinkDeals?: string;
   websiteUrl: string;
+  status: "live" | "ended"; // 'ended' renders the ended-quiz page (§7a)
   verification: {
     source: VerificationSource;
-    foundDate: string;     // scrape date, e.g. '2 Apr'
-    emailDate: string;     // date pub was emailed, e.g. '5 Apr'
-    confirmedDate: string; // badge date (populated for source='pub'), e.g. '12 Jun'
+    confirmedDate: string; // badge date, e.g. '12 Jun'
+    foundDate: string; // scrape date, e.g. '2 Apr'
   };
 }
 ```
 
-**Sample dataset:** ~9 fictional Bristol pubs across different nights and both trust states, e.g.:
+**Sample dataset:** **~50 fictional Bristol pubs** — enough to expose real density problems in the list and pin-clustering on the map, which a handful of venues won't reveal. Spread across all seven nights and both trust states. The table below is a starting seed; generate the rest in the same shape.
 
-| Name | Area | lat, lng | Night | Source |
-|---|---|---|---|---|
-| The Foxed Badger | Stokes Croft | 51.4625, -2.5895 | Tue 8:00pm | pub |
-| Anchor & Compass | Harbourside | 51.4490, -2.5990 | Wed 7:30pm | website |
-| The Tipsy Vicar | Clifton | 51.4570, -2.6170 | Mon 8:30pm | pub |
-| Brunel's Arms | Bedminster | 51.4400, -2.5970 | Thu 8:00pm | pub |
-| The Hopful | Gloucester Rd | 51.4720, -2.5870 | Sun 7:00pm | website |
-| Quill & Quaver | Old City | 51.4540, -2.5945 | Wed 8:00pm | pub |
-| The Salty Parrot | Harbourside | 51.4475, -2.6010 | Thu 9:00pm | website |
-| Wickham Tavern | Easton | 51.4640, -2.5640 | Tue 7:45pm | pub |
-| The Bell & Whistle | Southville | 51.4430, -2.6060 | Fri 8:00pm | website |
+**Required edge cases in the mock data** (each exists so its layout gets designed rather than assumed):
+
+- One venue hosting **two different quizzes** (proves the `/quiz/[city]/[venue]/[event]` route)
+- **Two venues sharing a name** in different areas, and ideally two in the same area (slug + display disambiguation)
+- At least two listings with **null** entry fee / booking / host (unknown-state rendering)
+- One listing with a **holiday exception**, and two different **holiday states**
+- One **stale** listing (confirmed >6 months ago)
+- One **ended** listing (drives the ended-quiz page)
+- One **fortnightly** and one **monthly** quiz (occurrence engine)
+
+| Name               | Area          | lat, lng         | Night      | Source  |
+| ------------------ | ------------- | ---------------- | ---------- | ------- |
+| The Foxed Badger   | Stokes Croft  | 51.4625, -2.5895 | Tue 8:00pm | pub     |
+| Anchor & Compass   | Harbourside   | 51.4490, -2.5990 | Wed 7:30pm | website |
+| The Tipsy Vicar    | Clifton       | 51.4570, -2.6170 | Mon 8:30pm | pub     |
+| Brunel's Arms      | Bedminster    | 51.4400, -2.5970 | Thu 8:00pm | pub     |
+| The Hopful         | Gloucester Rd | 51.4720, -2.5870 | Sun 7:00pm | website |
+| Quill & Quaver     | Old City      | 51.4540, -2.5945 | Wed 8:00pm | pub     |
+| The Salty Parrot   | Harbourside   | 51.4475, -2.6010 | Thu 9:00pm | website |
+| Wickham Tavern     | Easton        | 51.4640, -2.5640 | Tue 7:45pm | pub     |
+| The Bell & Whistle | Southville    | 51.4430, -2.6060 | Fri 8:00pm | website |
 
 (All fictional; for the demo only.) Distance is computed from a fixed "you are here" point near the city centre (51.4545, -2.5879).
+
+**`lib/occurrence.ts`** is a pure module: `nextOccurrence(venue, from: Date)` → the next actual date after applying the pattern and any exceptions, plus a display label (`On tonight` / `Tomorrow` / `Next: Tue 21 Jul`). Keep it pure and unit-tested — it later runs against `trivia_events` + `event_exceptions` in the schema unchanged. Give at least one mock venue a fortnightly cycle and one an exception so both render.
 
 ---
 
 ## 10. Suggested components
 
-`MapView`, `VenuePin`, `FilterRail` (DayChips, DistanceSlider, SearchBox), `VenueCard`, `ResultList`, `TrustPill`, `TrustStamp`, `VerificationTrail`, `ListingDetail`, `MeetMode` (FriendPins, MidpointMarker, RankedResults), `Header`, `MobileViewToggle`, `Legend`.
+`MapView`, `VenuePin`, `ViewModeToggle` (Map/List/Split), `FilterRail` (DayChips, DistanceSlider, SearchBox, TonightChip), `VenueCard`, `HeadlineNote`, `ResultList`, `StatusStrip`, `TrustPill`, `TrustStamp`, `VerificationTrail`, `OccurrenceLabel`, `ExceptionNotice`, `HolidayBanner`, `ReportIssueForm`, `ListingDetail`, `MeetMode` (FriendPins, MidpointMarker, RankedResults), `Header`, `MobileViewToggle`, `Legend`.
 
 Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the brand's signature and appear in cards, detail, and (later) admin.
 
@@ -189,8 +315,18 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 
 - [ ] Map-first home renders all sample venues as trust-coded pins; pin ↔ card cross-highlight works.
 - [ ] Night, distance, and search filters update map + list + URL together; empty state shows when nothing matches.
+- [ ] Map/List/Split view modes all work on desktop and persist in the URL; List is full-width and usable as a primary browse mode.
+- [ ] Every card shows exactly one headline-note line, truncated if long — cards stay uniform across listings with very different amounts of content.
+- [ ] Listing detail follows the fixed §7 order; empty sections don't render; status strip appears above the facts when it applies.
 - [ ] Listing detail shows all MVP fields, the trust stamp (correct state + copy), and the "how we know" trail.
-- [ ] `/quiz/[city]/[slug]` is server-rendered and directly linkable.
+- [ ] Occurrence labels correct across weekly / fortnightly / monthly mocks; `On tonight` chip filters correctly; the exception mock displays its notice; `lib/occurrence.ts` unit-tested.
+- [ ] "Spot something wrong?" opens the report form and shows the stubbed thank-you state.
+- [ ] `/quiz/[city]/[venue]/[event]` is server-rendered and directly linkable; the two-quiz venue resolves correctly at both URLs.
+- [ ] Unknown fields render as "not confirmed", never as free/absent; null and "Free entry" are visibly different.
+- [ ] Trust staleness derives from date in `lib/trust.ts`: fresh / ageing / stale all render distinctly.
+- [ ] Ended listing serves the ended-quiz page with nearby alternatives, not a 404.
+- [ ] After a quiz's start time has passed, the label reads "Started 8:00pm" rather than "On tonight"; day rolls at midnight.
+- [ ] JSON-LD `Event` validates on listing pages; sitemap and robots generated; canonicals correct.
 - [ ] `/meet` preview: drop pins → midpoint + ranked nearest venues; labelled "preview".
 - [ ] Fully responsive; mobile Map/List toggle; detail as full-screen sheet on mobile.
 - [ ] Trust states distinguishable without colour; keyboard-navigable; `prefers-reduced-motion` respected; AA contrast.
@@ -201,7 +337,8 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 ## 12. Later phases (context, do not build now)
 
 1. **Backend wiring** — Supabase (Postgres + PostGIS); swap `lib/data.ts` from mock to live queries; distance via `ST_DWithin`.
-2. **Verification bot** — Playwright scrape → Claude extraction → listing goes live as `live_unverified`; Postmark email loop, **quarterly** re-confirmation, **2 follow-ups (3 emails)** before "no reply"; every change recorded with proof.
+2. **Verification bot** — Playwright scrape → Claude extraction → listing goes live as `live_unverified`; Postmark email loop, **quarterly** re-confirmation, **2 follow-ups (3 emails)** before "no reply"; every change recorded with proof. Includes **quiz-company scraping**: companies running quizzes across many venues have a venues page — one scrape confirms many listings at once (`quiz_companies.venues_page_url`, company-level `scrape_snapshots`); high-leverage relative to pub-by-pub.
+   2b. **User reports wired** — the report form posts to `user_reports`; reports surface in the admin review queue for triage into a `change_proposal` (source `user_report`, the report as proof) or dismissal. Rate-limit via hashed client fingerprint; a report can also trigger an off-cycle confirmation email to the pub.
 3. **Admin app** (`/admin`) — per-admin auth + roles; review queue with field-diff + proof; **review mode per city** (calibration "review all" → "auto-approve majority", with closures and low-confidence parses always reviewed); city + radius → discover → approve list → scrape; full audit trail.
 4. **Meet in the middle, full** — shareable links, no login.
 5. **Accounts** — saved favourites, notifications.
@@ -210,26 +347,35 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 
 ## 13. Decisions & reasons (consolidated log)
 
-| Decision | Choice | Reason |
-|---|---|---|
-| Launch geography | Single city (Bristol, UK) | Dense local launch seeds a discovery product best |
-| Accounts | None at MVP (open browse) | Lean; discovery + SEO carry it; filters shareable via URL instead |
-| Discovery model | Map-first + night filter + distance, weighted equally | One screen serves browse, search, and map |
-| Listing fields (core) | Day, time, frequency, entry fee, booking required, website link, general notes | The facts users act on; website link doubles as transparency |
-| Listing fields (nice-to-have) | Food & drink deals | Changes often; lower priority |
-| Trust badge | Date **+ source label**; two states | Showcases when a real pub reply backs the data — the thing competitors can't show |
-| Accuracy baseline | Pub website scraped, listing goes live immediately | Fast coverage, no cold-start gate |
-| Email loop | Reply-based; **quarterly**; **2 follow-ups** then flag | Simpler to build than a portal; the reply itself is the proof |
-| Change review | Human reviews everything at first → **auto-approve majority** once trusted | Earn trust during a calibration period, then cut review load |
-| Always-review (even in auto) | Closures + low-confidence parses | Highest-risk signals stay in front of a person; low-confidence is the safety net for day/time/fee |
-| Audit trail | Every change logged with proof, auto or manual | Provenance promise; powers a future public "verification history" |
-| New-city seeding | City **+ radius** → discover → **approve the list** → scrape | Radius bounds cost/coverage; human approval keeps the quality bar |
-| Admin auth | Per-admin logins + roles | Attribution for the audit trail; GDPR accountability |
-| Meet in the middle | Fast-follow; preview now | Value scales with distance; preview shows the vision |
-| Jurisdiction / compliance | UK; PECR + UK GDPR; legitimate interest, opt-outs, suppression list | Confirming listings is data-accuracy, not marketing, but the rules still apply |
-| Monetization | Parked | Decide later; doesn't shape the MVP |
-| Tech stack | Next.js/Vercel · Mapbox · Supabase Postgres+PostGIS · Playwright + Claude API · Postmark | SEO, geospatial, deliverability, and messy-data parsing each drove a choice (see §3) |
+| Decision                      | Choice                                                                                                                                                                               | Reason                                                                                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Launch geography              | Single city (Bristol, UK)                                                                                                                                                            | Dense local launch seeds a discovery product best                                                                                                                                                                                                            |
+| Accounts                      | None at MVP (open browse)                                                                                                                                                            | Lean; discovery + SEO carry it; filters shareable via URL instead                                                                                                                                                                                            |
+| Discovery model               | Map-first + night filter + distance, weighted equally                                                                                                                                | One screen serves browse, search, and map                                                                                                                                                                                                                    |
+| Listing fields (core)         | Day, time, frequency, entry fee, booking required, website link, general notes                                                                                                       | The facts users act on; website link doubles as transparency                                                                                                                                                                                                 |
+| Listing fields (nice-to-have) | Food & drink deals                                                                                                                                                                   | Changes often; lower priority                                                                                                                                                                                                                                |
+| Trust badge                   | Date **+ source label**; two states                                                                                                                                                  | Showcases when a real pub reply backs the data — the thing competitors can't show                                                                                                                                                                            |
+| Accuracy baseline             | Pub website scraped, listing goes live immediately                                                                                                                                   | Fast coverage, no cold-start gate                                                                                                                                                                                                                            |
+| Email loop                    | Reply-based; **quarterly**; **2 follow-ups** then flag                                                                                                                               | Simpler to build than a portal; the reply itself is the proof                                                                                                                                                                                                |
+| Change review                 | Human reviews everything at first → **auto-approve majority** once trusted                                                                                                           | Earn trust during a calibration period, then cut review load                                                                                                                                                                                                 |
+| Always-review (even in auto)  | Closures + low-confidence parses                                                                                                                                                     | Highest-risk signals stay in front of a person; low-confidence is the safety net for day/time/fee                                                                                                                                                            |
+| Audit trail                   | Every change logged with proof, auto or manual                                                                                                                                       | Provenance promise; powers a future public "verification history"                                                                                                                                                                                            |
+| New-city seeding              | City **+ radius** → discover → **approve the list** → scrape                                                                                                                         | Radius bounds cost/coverage; human approval keeps the quality bar                                                                                                                                                                                            |
+| Admin auth                    | Per-admin logins + roles                                                                                                                                                             | Attribution for the audit trail; GDPR accountability                                                                                                                                                                                                         |
+| Meet in the middle            | Fast-follow; preview now                                                                                                                                                             | Value scales with distance; preview shows the vision                                                                                                                                                                                                         |
+| Jurisdiction / compliance     | UK; PECR + UK GDPR; legitimate interest, opt-outs, suppression list                                                                                                                  | Confirming listings is data-accuracy, not marketing, but the rules still apply                                                                                                                                                                               |
+| Occurrence engine             | Compute actual next dates + exception overrides; show "On tonight / Next: date"                                                                                                      | "Weekly on Tuesday" isn't a date — fortnightly/monthly and holiday skips break accuracy exactly when users check                                                                                                                                             |
+| Content hierarchy             | Fixed section order + status strip above the facts; one headline note per card; Map/List/Split views                                                                                 | Listing content varies hugely per pub — a fixed order with empty sections hidden is what stops that becoming a layout problem. Time-sensitive states must sit above the entry fee. The map answers _where_, but not _what_, so List has to be first-class    |
+| Accuracy rules                | Midnight rollover ("Started 8pm" once passed); null = "not confirmed", never defaulted; confirmations decay after 3/6 months; ended quizzes keep their page with nearby alternatives | Each is a case where the natural implementation is quietly dishonest — a 16-month-old badge that looks fresh, or an unknown fee shown as free, undermines the one thing we sell                                                                              |
+| Listing route                 | `/quiz/[city]/[venue]/[event]`                                                                                                                                                       | A venue can host multiple quizzes; venue and event slugs are separate in the schema                                                                                                                                                                          |
+| Venue slugs                   | Area always included, for every venue (`the-red-lion-bedminster`); fallbacks street, then street number; retired slugs 301 and are never reused                                      | First-come-first-served would make URLs depend on scrape order — one pub arbitrarily wins the clean slug and later duplicates force renames. Always including area means a new duplicate never disturbs an existing URL, and area is a real local-SEO signal |
+| Holiday sweep                 | Pre-emptively email affected pubs 3–5 weeks before public holidays; show per-listing holiday states + a site banner                                                                  | UK bank holidays are mostly Mondays, so Monday quizzes are hit repeatedly. It's also the most useful email we send — obviously for the pub's benefit, not ours — so expect a better reply rate than routine checks                                           |
+| User reports                  | "Spot something wrong?" on every listing → admin triage queue                                                                                                                        | Cheapest, fastest accuracy signal; fills the gap between quarterly email sweeps; anonymous (no accounts)                                                                                                                                                     |
+| Quiz-company scraping         | Scrape company venues pages, not just pubs                                                                                                                                           | One scrape/relationship confirms many listings — far better leverage than pub-by-pub                                                                                                                                                                         |
+| GTM framing (pub-facing)      | Lead with quiz-night economics: fills a dead night, recurring/predictable, quizzers become weekend regulars                                                                          | Revenue framing, not admin framing — an accurate listing is the top of the pub's funnel. Claims stay qualitative until we have real data                                                                                                                     |
+| Monetization                  | Parked for MVP. When it comes: **sell prominence and presentation, never verification**                                                                                              | Paid verification would destroy the differentiator — it creates an incentive not to verify non-payers, and makes the badge mean "paid" not "checked". Promoted placement is fine if clearly labelled and never overriding a relevance filter                 |
+| Tech stack                    | Next.js/Vercel · Mapbox · Supabase Postgres+PostGIS · Playwright + Claude API · Postmark                                                                                             | SEO, geospatial, deliverability, and messy-data parsing each drove a choice (see §3)                                                                                                                                                                         |
 
 ---
 
-*Companion docs: `mvp-spec`, `schema.sql`, `schema-design`, `admin-app-spec`. This brief is self-contained for Phase 1; the companions add depth for later phases.*
+_Companion docs: `mvp-spec`, `schema.sql`, `schema-design`, `admin-app-spec`. This brief is self-contained for Phase 1; the companions add depth for later phases._

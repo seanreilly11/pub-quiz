@@ -7,7 +7,8 @@ import type { TriviaVenue } from '@/lib/types';
 const venue: TriviaVenue = {
   id: '1', slug: 'foxed-badger', name: 'The Foxed Badger',
   area: 'Shoreditch', city: 'London', lat: 51.5220, lng: -0.0780,
-  day: 'tue', startTime: '8:00pm', frequency: 'Weekly',
+  day: 'tue', startTime: '8:00pm',
+  frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: 'Great quiz. Tables of up to 6.',
   websiteUrl: 'https://foxedbadger.co.uk',
@@ -46,5 +47,37 @@ describe('ListingDetail', () => {
     render(<ListingDetail venue={venue} distanceMiles={0.4} onClose={onClose} />);
     await userEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('ListingDetail — occurrence', () => {
+  it('shows the next quiz date prominently', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 22, 9));
+    render(<ListingDetail venue={venue} distanceMiles={0.4} onClose={() => {}} />);
+    expect(screen.getByText(/next quiz: tue 28 jul/i)).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('shows an exception notice when one applies', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 21, 9));
+    const withException = {
+      ...venue,
+      exceptions: [
+        { date: '2026-07-21', kind: 'cancelled' as const, note: 'Closed for a private party' },
+      ],
+    };
+    render(<ListingDetail venue={withException} distanceMiles={0.4} onClose={() => {}} />);
+    expect(screen.getByText(/closed for a private party/i)).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('shows no exception notice when none applies', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 21, 9));
+    render(<ListingDetail venue={venue} distanceMiles={0.4} onClose={() => {}} />);
+    expect(screen.queryByRole('img', { name: /schedule change/i })).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 });

@@ -1,9 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { getVenues, getVenueBySlug } from '../data';
+import { parseISODate, weekdayIndex } from '../dates';
+import { nextOccurrence } from '../occurrence';
+
+const DAY_INDEX: Record<string, number> = {
+  sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
+};
 
 describe('getVenues', () => {
-  it('returns all 9 venues when no filters', () => {
-    expect(getVenues()).toHaveLength(9);
+  it('returns all 10 venues when no filters', () => {
+    expect(getVenues()).toHaveLength(10);
   });
 
   it('filters by day', () => {
@@ -50,5 +56,134 @@ describe('getVenueBySlug', () => {
 
   it('returns undefined for unknown slug', () => {
     expect(getVenueBySlug('london', 'nope')).toBeUndefined();
+  });
+});
+
+describe('mock data — recurrence fields', () => {
+  it('gives every venue a frequencyKey and an anchorDate', () => {
+    for (const v of getVenues({ within: 100 })) {
+      expect(v.frequencyKey).toBeDefined();
+      expect(v.anchorDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('keeps anchorDate\'s weekday consistent with the `day` field', () => {
+    for (const v of getVenues({ within: 100 })) {
+      expect(weekdayIndex(parseISODate(v.anchorDate))).toBe(DAY_INDEX[v.day]);
+    }
+  });
+
+  it('gives every monthly venue a weekOfMonth', () => {
+    for (const v of getVenues({ within: 100 })) {
+      if (v.frequencyKey === 'monthly') expect(v.weekOfMonth).toBeGreaterThan(0);
+    }
+  });
+
+  it('covers all three frequency patterns', () => {
+    const keys = new Set(getVenues({ within: 100 }).map(v => v.frequencyKey));
+    expect(keys).toContain('weekly');
+    expect(keys).toContain('fortnightly');
+    expect(keys).toContain('monthly');
+  });
+
+  it('includes at least one venue with an exception', () => {
+    const withException = getVenues({ within: 100 }).filter(v => v.exceptions?.length);
+    expect(withException.length).toBeGreaterThan(0);
+  });
+
+  it('resolves a next occurrence for every venue', () => {
+    for (const v of getVenues({ within: 100 })) {
+      expect(nextOccurrence(v, new Date(2026, 6, 21))).not.toBeNull();
+    }
+  });
+});
+
+describe('mock data — variant coverage', () => {
+  const all = () => getVenues({ within: 100 });
+
+  it('covers every day of the week, so no day chip is a dead end', () => {
+    const days = new Set(all().map(v => v.day));
+    for (const d of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) {
+      expect(days).toContain(d);
+    }
+  });
+
+  it('covers a weekOfMonth other than the first', () => {
+    const monthly = all().filter(v => v.frequencyKey === 'monthly');
+    expect(monthly.some(v => v.weekOfMonth === 1)).toBe(true);
+    expect(monthly.some(v => (v.weekOfMonth ?? 1) > 1)).toBe(true);
+  });
+
+  it('covers both exception kinds', () => {
+    const kinds = new Set(all().flatMap(v => v.exceptions ?? []).map(e => e.kind));
+    expect(kinds).toContain('cancelled');
+    expect(kinds).toContain('moved');
+  });
+
+  it('covers exceptions both with and without a note', () => {
+    const exceptions = all().flatMap(v => v.exceptions ?? []);
+    expect(exceptions.some(e => e.note)).toBe(true);
+    expect(exceptions.some(e => !e.note)).toBe(true);
+  });
+
+  it('covers a moved exception with and without a newTime', () => {
+    // Narrow inline with `&&` — EventException is a discriminated union, so a
+    // bare .filter() would not narrow the element type for the .newTime access.
+    const exceptions = all().flatMap(v => v.exceptions ?? []);
+    expect(exceptions.some(e => e.kind === 'moved' && !!e.newTime)).toBe(true);
+    expect(exceptions.some(e => e.kind === 'moved' && !e.newTime)).toBe(true);
+  });
+
+  it('covers both verification sources', () => {
+    const sources = new Set(all().map(v => v.verification.source));
+    expect(sources).toContain('pub');
+    expect(sources).toContain('website');
+  });
+
+  it('covers booking required and not required', () => {
+    expect(all().some(v => v.bookingRequired)).toBe(true);
+    expect(all().some(v => !v.bookingRequired)).toBe(true);
+  });
+
+  it('covers venues with and without food & drink deals', () => {
+    expect(all().some(v => v.foodDrinkDeals)).toBe(true);
+    expect(all().some(v => !v.foodDrinkDeals)).toBe(true);
+  });
+
+  it('covers free and paid entry', () => {
+    expect(all().some(v => /free/i.test(v.entryFeeRaw))).toBe(true);
+    expect(all().some(v => v.entryFeeRaw.includes('£'))).toBe(true);
+  });
+
+  it('places every exception on a real occurrence of its venue', () => {
+    // An exception on a date the pattern never produces is dead data.
+    for (const v of all()) {
+      for (const e of v.exceptions ?? []) {
+        expect(weekdayIndex(parseISODate(e.date))).toBe(DAY_INDEX[v.day]);
+      }
+    }
+  });
+});
+
+describe('getVenues — tonight filter', () => {
+  // 21 Jul 2026 is a Tuesday; venues 1 and 8 are weekly Tuesday quizzes.
+  const tuesday = new Date(2026, 6, 21, 9);
+
+  it('returns only venues running today', () => {
+    const results = getVenues({ tonight: true, within: 100 }, tuesday);
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every(v => v.day === 'tue')).toBe(true);
+  });
+
+  it('returns everything when tonight is off', () => {
+    const all = getVenues({ within: 100 }, tuesday);
+    const tonight = getVenues({ tonight: true, within: 100 }, tuesday);
+    expect(tonight.length).toBeLessThan(all.length);
+  });
+
+  it('excludes a venue whose occurrence today is cancelled', () => {
+    // Venue 8 is cancelled on 22 Dec 2026, a Tuesday
+    const results = getVenues({ tonight: true, within: 100 }, new Date(2026, 11, 22, 9));
+    expect(results.some(v => v.slug === 'wickham-tavern')).toBe(false);
   });
 });

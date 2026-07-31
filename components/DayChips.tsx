@@ -1,5 +1,6 @@
 'use client';
 
+import TonightChip from './TonightChip';
 import type { DayKey } from '@/lib/types';
 
 const DAYS: { key: DayKey; label: string }[] = [
@@ -11,10 +12,24 @@ const DAYS: { key: DayKey; label: string }[] = [
 
 interface Props {
   value: DayKey | 'any';
+  tonight: boolean;
   onChange: (day: DayKey | 'any') => void;
+  onTonightChange: (tonight: boolean) => void;
 }
 
-export default function DayChips({ value, onChange }: Props) {
+export default function DayChips({ value, tonight, onChange, onTonightChange }: Props) {
+  // Tonight and a specific day are mutually exclusive — selecting either clears
+  // the other, so the row always shows exactly one active chip.
+  const selectDay = (day: DayKey | 'any') => {
+    onChange(day);
+    if (tonight) onTonightChange(false);
+  };
+
+  const selectTonight = (next: boolean) => {
+    onTonightChange(next);
+    if (next && value !== 'any') onChange('any');
+  };
+
   const chipCls = (active: boolean) =>
     [
       'px-2.5 py-1 rounded-full border text-xs transition-colors cursor-pointer whitespace-nowrap',
@@ -25,11 +40,16 @@ export default function DayChips({ value, onChange }: Props) {
 
   return (
     <div className="flex gap-1 overflow-x-auto scrollbar-hide">
-      <button className={chipCls(value === 'any')} onClick={() => onChange('any')}>
+      <TonightChip active={tonight} onChange={selectTonight} />
+      <button className={chipCls(!tonight && value === 'any')} onClick={() => selectDay('any')}>
         Any
       </button>
       {DAYS.map(({ key, label }) => (
-        <button key={key} className={chipCls(value === key)} onClick={() => onChange(key)}>
+        <button
+          key={key}
+          className={chipCls(!tonight && value === key)}
+          onClick={() => selectDay(key)}
+        >
           {label}
         </button>
       ))}

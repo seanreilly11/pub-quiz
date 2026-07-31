@@ -7,15 +7,18 @@ interface SearchParams {
   day?: string;
   within?: string;
   q?: string;
+  tonight?: string;
 }
 
 const VALID_DAYS = new Set(['mon','tue','wed','thu','fri','sat','sun']);
 
 function parseFilters(params: SearchParams): FilterState {
-  const day = VALID_DAYS.has(params.day ?? '') ? (params.day as DayKey) : 'any';
+  const tonight = params.tonight === '1';
+  // Tonight and a day filter are mutually exclusive; tonight wins if both appear.
+  const day = !tonight && VALID_DAYS.has(params.day ?? '') ? (params.day as DayKey) : 'any';
   const within = Math.min(5, Math.max(0.5, Number(params.within) || 3));
   const q = typeof params.q === 'string' ? params.q : '';
-  return { day, within, q };
+  return { day, within, q, tonight };
 }
 
 export default async function HomePage({
@@ -26,11 +29,17 @@ export default async function HomePage({
   const params = await searchParams;
   const initialFilters = parseFilters(params);
 
+  // This route is dynamic, so server time is current. Handing it to the client
+  // lets `?tonight=1` be filtered correctly in the server HTML — a shared link
+  // must not load showing every venue and then snap to the filtered set — while
+  // still giving the first client render an identical value to hydrate against.
+  const serverNow = new Date().toISOString();
+
   return (
     <div className="flex flex-col h-screen overflow-hidden">
       <Header />
       <Suspense>
-        <HomeClient initialFilters={initialFilters} />
+        <HomeClient initialFilters={initialFilters} serverNow={serverNow} />
       </Suspense>
     </div>
   );

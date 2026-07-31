@@ -1,5 +1,6 @@
 import type { TriviaVenue, FilterState } from './types';
 import { distanceMilesFromUser } from './geo';
+import { nextOccurrence } from './occurrence';
 
 export type VenueWithDistance = TriviaVenue & { _distanceMiles: number };
 
@@ -7,7 +8,8 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '1', slug: 'foxed-badger', name: 'The Foxed Badger',
     area: 'Shoreditch', city: 'London', lat: 51.5220, lng: -0.0780,
-    day: 'tue', startTime: '8:00pm', frequency: 'Weekly',
+    day: 'tue', startTime: '8:00pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'Classic 6-round format — picture, music, general knowledge. Prize is a tab. Tables of up to 6.',
     websiteUrl: 'https://foxedbadger.co.uk',
@@ -16,7 +18,8 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '2', slug: 'anchor-compass', name: 'Anchor & Compass',
     area: 'London Bridge', city: 'London', lat: 51.5045, lng: -0.0865,
-    day: 'wed', startTime: '7:30pm', frequency: 'Weekly',
+    day: 'wed', startTime: '7:30pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Waterfront quiz with Thames views. 5 rounds, team of up to 8.',
     websiteUrl: 'https://anchorcompass.co.uk',
@@ -25,7 +28,8 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '3', slug: 'tipsy-vicar', name: 'The Tipsy Vicar',
     area: 'Clerkenwell', city: 'London', lat: 51.5220, lng: -0.1050,
-    day: 'mon', startTime: '8:30pm', frequency: 'Weekly',
+    day: 'mon', startTime: '8:30pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
     entryFeeRaw: 'Free entry', bookingRequired: true, host: 'QuizMasters Co.',
     generalNotes: 'Clerkenwell institution. Booking recommended — fills fast.',
     websiteUrl: 'https://tipsyvicar.co.uk',
@@ -34,7 +38,8 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '4', slug: 'brunels-arms', name: "Brunel's Arms",
     area: 'Bermondsey', city: 'London', lat: 51.4985, lng: -0.0807,
-    day: 'thu', startTime: '8:00pm', frequency: 'Weekly',
+    day: 'thu', startTime: '8:00pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'South London staple. 7 rounds, picture round included.',
     websiteUrl: 'https://brunelsarms.co.uk',
@@ -43,7 +48,8 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '5', slug: 'the-hopful', name: 'The Hopful',
     area: 'Islington', city: 'London', lat: 51.5362, lng: -0.1033,
-    day: 'sun', startTime: '7:00pm', frequency: 'Weekly',
+    day: 'sun', startTime: '7:00pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-05',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Sunday session on Upper Street. Craft beer and tough questions.',
     foodDrinkDeals: 'Burger + pint deal available before the quiz.',
@@ -53,7 +59,9 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '6', slug: 'quill-quaver', name: 'Quill & Quaver',
     area: 'City of London', city: 'London', lat: 51.5160, lng: -0.0930,
-    day: 'wed', startTime: '8:00pm', frequency: 'Weekly',
+    day: 'wed', startTime: '8:00pm',
+    frequency: 'Monthly · first Wed', frequencyKey: 'monthly',
+    weekOfMonth: 1, anchorDate: '2026-07-01',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Historic City pub. Music round is legendary.',
     websiteUrl: 'https://quillandquaver.co.uk',
@@ -62,7 +70,8 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '7', slug: 'salty-parrot', name: 'The Salty Parrot',
     area: 'Southwark', city: 'London', lat: 51.5025, lng: -0.1020,
-    day: 'thu', startTime: '9:00pm', frequency: 'Fortnightly',
+    day: 'thu', startTime: '9:00pm',
+    frequency: 'Fortnightly', frequencyKey: 'fortnightly', anchorDate: '2026-07-02',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'QuizMasters Co.',
     generalNotes: 'Late-night fortnightly in Southwark.',
     websiteUrl: 'https://saltypubs.co.uk/parrot',
@@ -71,7 +80,16 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '8', slug: 'wickham-tavern', name: 'Wickham Tavern',
     area: 'Bethnal Green', city: 'London', lat: 51.5268, lng: -0.0563,
-    day: 'tue', startTime: '7:45pm', frequency: 'Weekly',
+    day: 'tue', startTime: '7:45pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
+    exceptions: [
+      // Both Tuesdays of the Christmas run are off, so "back 5 Jan" is literally
+      // true: 5 Jan 2027 is the next Tuesday the quiz actually happens.
+      { date: '2026-12-22', kind: 'cancelled', note: 'Closed for Christmas — back 5 Jan' },
+      { date: '2026-12-29', kind: 'cancelled' },
+      { date: '2026-08-04', kind: 'moved', newDate: '2026-08-05', newTime: '8:30pm',
+        note: 'Moved for the bank holiday' },
+    ],
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'East London community quiz. Great atmosphere.',
     websiteUrl: 'https://wickhamtavern.co.uk',
@@ -80,11 +98,30 @@ const RAW_VENUES: TriviaVenue[] = [
   {
     id: '9', slug: 'bell-whistle', name: 'The Bell & Whistle',
     area: 'Hoxton', city: 'London', lat: 51.5311, lng: -0.0817,
-    day: 'fri', startTime: '8:00pm', frequency: 'Weekly',
+    day: 'fri', startTime: '8:00pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Friday night favourite in Hoxton. Teams of up to 6.',
     websiteUrl: 'https://bellandwhistle.co.uk',
     verification: { source: 'website', foundDate: '12 Apr', emailDate: '14 Apr', confirmedDate: '' },
+  },
+  {
+    id: '10', slug: 'crooked-anchor', name: 'The Crooked Anchor',
+    area: 'Whitechapel', city: 'London', lat: 51.5190, lng: -0.0590,
+    day: 'sat', startTime: '7:30pm',
+    frequency: 'Monthly · third Sat', frequencyKey: 'monthly',
+    weekOfMonth: 3, anchorDate: '2026-07-18',
+    exceptions: [
+      // No note — exercises ExceptionNotice's fallback copy.
+      { date: '2026-09-19', kind: 'cancelled' },
+      // No newTime — the occurrence keeps the venue's own 7:30pm.
+      { date: '2026-10-17', kind: 'moved', newDate: '2026-10-24' },
+    ],
+    entryFeeRaw: '£3 per team', bookingRequired: true, host: 'QuizMasters Co.',
+    generalNotes: 'Monthly big-format quiz — eight rounds and a cash prize. Teams of up to 6.',
+    foodDrinkDeals: 'Two-for-one on house pints until the first round.',
+    websiteUrl: 'https://crookedanchor.co.uk',
+    verification: { source: 'website', foundDate: '18 Apr', emailDate: '20 Apr', confirmedDate: '' },
   },
 ];
 
@@ -94,14 +131,19 @@ function withDistance(venues: TriviaVenue[]): VenueWithDistance[] {
     .sort((a, b) => a._distanceMiles - b._distanceMiles);
 }
 
-export function getVenues(filters: Partial<FilterState> = {}): VenueWithDistance[] {
-  const { day = 'any', within = 3, q = '' } = filters;
+export function getVenues(
+  filters: Partial<FilterState> = {},
+  now: Date = new Date()
+): VenueWithDistance[] {
+  const { day = 'any', within = 5, q = '', tonight = false } = filters;
   const lower = q.toLowerCase();
 
   return withDistance(
     RAW_VENUES.filter(v => {
-      if (day !== 'any' && v.day !== day) return false;
-      if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower)) return false;
+      if (tonight && !nextOccurrence(v, now)?.isTonight) return false;
+      if (!tonight && day !== 'any' && v.day !== day) return false;
+      if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower))
+        return false;
       return true;
     })
   ).filter(v => v._distanceMiles <= within);

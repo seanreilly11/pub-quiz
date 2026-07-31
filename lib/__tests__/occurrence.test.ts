@@ -6,7 +6,7 @@ import type { TriviaVenue } from '../types';
 /** Minimal venue builder — only the fields nextOccurrence reads. */
 function venue(overrides: Partial<TriviaVenue> = {}): TriviaVenue {
   return {
-    id: 'x', slug: 'x', name: 'X', area: 'A', city: 'London',
+    id: 'x', slug: 'x', name: 'X', area: 'A', street: 'A St', city: 'London',
     lat: 51.5, lng: -0.09,
     day: 'tue', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly',

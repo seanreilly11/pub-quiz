@@ -53,7 +53,7 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           {venue.name}
         </h1>
         <p className="text-[12px] text-chalk-dim mb-4">
-          {venue.area} · {distanceMiles.toFixed(1)} miles away
+          {venue.street}, {venue.area} · {distanceMiles.toFixed(1)} miles away
         </p>
 
         {occurrence && (

@@ -28,6 +28,10 @@ export interface TriviaVenue {
   slug: string;
   name: string;
   area: string;
+  /** Street name only, e.g. 'Pitfield St' — combined with `area` for display
+   *  when two identical names collide on screen, and always shown in full
+   *  on the detail page and share links (see §7a). */
+  street: string;
   city: string;
   lat: number;
   lng: number;

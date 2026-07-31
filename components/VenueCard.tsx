@@ -11,9 +11,12 @@ interface Props {
   venue: VenueWithDistance;
   selected: boolean;
   onClick: () => void;
+  /** Escalate to street + area when this venue's name collides with another
+   *  name visible in the same result set — see ResultList. */
+  showStreet?: boolean;
 }
 
-export default function VenueCard({ venue, selected, onClick }: Props) {
+export default function VenueCard({ venue, selected, onClick, showStreet = false }: Props) {
   // Freshness is time-dependent, exactly like OccurrenceLabel's occurrence —
   // compute it only after mount so a static render never bakes in an age.
   const mounted = useMounted();
@@ -32,7 +35,9 @@ export default function VenueCard({ venue, selected, onClick }: Props) {
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
           <div className="text-sm font-semibold text-chalk leading-snug">{venue.name}</div>
-          <div className="text-[11px] text-chalk-dim mt-0.5">{venue.area}</div>
+          <div className="text-[11px] text-chalk-dim mt-0.5">
+            {showStreet ? `${venue.street}, ${venue.area}` : venue.area}
+          </div>
         </div>
         <TrustPill
           source={venue.verification.source}

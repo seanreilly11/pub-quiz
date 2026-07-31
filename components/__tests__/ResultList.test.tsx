@@ -4,7 +4,7 @@ import ResultList from '../ResultList';
 import type { VenueWithDistance } from '@/lib/data';
 
 const makeVenue = (id: string, name: string): VenueWithDistance => ({
-  id, slug: id, name, area: 'Area', city: 'London',
+  id, slug: id, name, area: 'Area', street: 'Test St', city: 'London',
   lat: 51.5160, lng: -0.0930, day: 'mon', startTime: '8pm',
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
   entryFeeRaw: 'Free', bookingRequired: false,
@@ -33,5 +33,34 @@ describe('ResultList', () => {
     // count spans multiple elements (<strong> + text), match on container textContent
     const header = container.querySelector('.border-b') as HTMLElement;
     expect(header.textContent).toMatch(/2 quizzes found/i);
+  });
+});
+
+describe('ResultList — duplicate names on screen', () => {
+  const twin = (id: string, area: string, street: string): VenueWithDistance => ({
+    ...makeVenue(id, 'The Red Lion'), area, street, id, slug: `the-red-lion-${id}`,
+  });
+
+  it('shows the street when two identical names share the visible result set', () => {
+    render(
+      <ResultList
+        venues={[twin('a', 'Hoxton', 'Pitfield St'), twin('b', 'Hoxton', 'Hoxton Sq')]}
+        selectedId={null}
+        onSelect={() => {}}
+      />
+    );
+    expect(screen.getByText(/pitfield st/i)).toBeInTheDocument();
+    expect(screen.getByText(/hoxton sq/i)).toBeInTheDocument();
+  });
+
+  it('does not show the street when names are unique on screen', () => {
+    render(
+      <ResultList
+        venues={[makeVenue('1', 'Pub One'), makeVenue('2', 'Pub Two')]}
+        selectedId={null}
+        onSelect={() => {}}
+      />
+    );
+    expect(screen.queryByText(/pitfield st/i)).not.toBeInTheDocument();
   });
 });

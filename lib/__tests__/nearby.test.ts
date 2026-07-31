@@ -4,19 +4,19 @@ import { getVenueBySlug } from '../data';
 
 describe('nearestLive', () => {
   it('returns the closest live venues to the given one', () => {
-    const from = getVenueBySlug('london', 'foxed-badger')!;
+    const from = getVenueBySlug('london', 'the-foxed-badger-shoreditch')!;
     const results = nearestLive(from, 3);
     expect(results).toHaveLength(3);
     expect(results.every(v => v.status === 'live')).toBe(true);
   });
 
   it('never includes the venue itself', () => {
-    const from = getVenueBySlug('london', 'foxed-badger')!;
+    const from = getVenueBySlug('london', 'the-foxed-badger-shoreditch')!;
     expect(nearestLive(from, 5).some(v => v.id === from.id)).toBe(false);
   });
 
   it('orders by ascending distance', () => {
-    const from = getVenueBySlug('london', 'foxed-badger')!;
+    const from = getVenueBySlug('london', 'the-foxed-badger-shoreditch')!;
     const d = nearestLive(from, 5).map(v => v._distanceMiles);
     for (let i = 1; i < d.length; i++) expect(d[i]).toBeGreaterThanOrEqual(d[i - 1]!);
   });

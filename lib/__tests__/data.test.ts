@@ -49,7 +49,7 @@ describe('getVenues', () => {
 
 describe('getVenueBySlug', () => {
   it('finds a venue by city and slug', () => {
-    const v = getVenueBySlug('london', 'foxed-badger');
+    const v = getVenueBySlug('london', 'the-foxed-badger-shoreditch');
     expect(v).toBeDefined();
     expect(v!.name).toBe('The Foxed Badger');
   });
@@ -184,6 +184,28 @@ describe('getVenues — tonight filter', () => {
   it('excludes a venue whose occurrence today is cancelled', () => {
     // Venue 8 is cancelled on 22 Dec 2026, a Tuesday
     const results = getVenues({ tonight: true, within: 100 }, new Date(2026, 11, 22, 9));
-    expect(results.some(v => v.slug === 'wickham-tavern')).toBe(false);
+    expect(results.some(v => v.slug === 'wickham-tavern-bethnal-green')).toBe(false);
+  });
+});
+
+describe('venue slugs', () => {
+  it('includes the area in every slug, not only duplicates', () => {
+    // Always, so a new duplicate never disturbs an existing URL and no venue
+    // wins the clean slug by scrape order.
+    for (const v of getVenues({ within: 100 })) {
+      const areaSlug = v.area.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      expect(v.slug.endsWith(areaSlug)).toBe(true);
+    }
+  });
+
+  // The dataset does not yet contain two venues named "The Red Lion" — that
+  // duplicate pair arrives in the next task (§7a scenario data). This test
+  // documents the requirement now so it starts passing the moment that data
+  // lands, without needing to touch this file again.
+  it.todo('gives same-named venues in different areas distinct slugs — lands with the duplicate-name fixtures in the next task');
+
+  it('keeps every slug unique across the dataset', () => {
+    const slugs = getVenues({ within: 100 }).map(v => v.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
   });
 });

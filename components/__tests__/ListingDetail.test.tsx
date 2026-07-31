@@ -110,3 +110,31 @@ describe('ListingDetail — staleness is in the SERVER html', () => {
     expect(html).not.toContain('Last confirmed');
   });
 });
+
+describe('ListingDetail — §7 content hierarchy', () => {
+  const venue = getVenueBySlug('london', 'the-hopful-islington')!; // has foodDrinkDeals
+
+  it('renders the food & drink deals section', () => {
+    render(<ListingDetail venue={venue} distanceMiles={1} onClose={() => {}} />);
+    expect(screen.getByText(/burger \+ pint/i)).toBeInTheDocument();
+  });
+
+  it('hides the deals section entirely when absent', () => {
+    render(
+      <ListingDetail venue={{ ...venue, foodDrinkDeals: undefined }} distanceMiles={1} onClose={() => {}} />
+    );
+    expect(screen.queryByText(/food & drink/i)).not.toBeInTheDocument();
+  });
+
+  it('puts the trust stamp above the facts', () => {
+    const { container } = render(<ListingDetail venue={venue} distanceMiles={1} onClose={() => {}} />);
+    const html = container.innerHTML;
+    // §7 order: status strip -> trust stamp -> the facts.
+    expect(html.indexOf('From their website')).toBeLessThan(html.indexOf('Frequency'));
+  });
+
+  it('offers the report form', () => {
+    render(<ListingDetail venue={venue} distanceMiles={1} onClose={() => {}} />);
+    expect(screen.getByRole('button', { name: /spot something wrong/i })).toBeInTheDocument();
+  });
+});

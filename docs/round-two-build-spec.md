@@ -45,6 +45,9 @@ The full data model is in the companion `schema.sql` / `schema-design.md`. Phase
 
 - `/` — **map-first home**: map + filter rail + result list; listing detail opens as an overlay/drawer.
 - `/quiz/[city]/[venue]/[event]` — **server-rendered listing page** (same detail component) for SEO and direct/shareable links. Three segments because a venue can host more than one quiz (e.g. a music quiz Monday and a general quiz Thursday) — venue slug and event slug are separate in the schema, so the URL must carry both. Venue slugs always include the area (see §7a): `/quiz/london/the-hopful-islington/thursday-quiz`. Retired slugs 301 rather than 404.
+- `/quiz/[city]/[venue]` — **convenience redirect, not a page.** Most pubs run a single quiz, so the two-segment form is the one people will type and share. When the venue has exactly one quiz it **301s to the three-segment URL**; when it has several it renders a short venue index linking to each.
+
+  _Why the long form stays canonical:_ this is the same trap as first-come-first-served slugs (§7a). If the short URL served the quiz directly, a pub adding a second quiz would force that already-indexed URL to change meaning, and the original quiz would need a new address. Redirecting instead means **a second quiz appearing never disturbs an existing URL** — while the short, memorable form still works everywhere it gets typed or shared.
 - `/meet` — **meet in the middle** preview.
 - `/admin` — placeholder only in Phase 1 (built later).
 - `/privacy`, `/cookies`, `/terms` — stub pages. Mapbox plus any analytics triggers UK cookie-consent obligations, and the outreach loop needs a public privacy policy to point pubs at (UK GDPR). Cheaper to stub now than retrofit.

@@ -44,6 +44,9 @@ const RAW_VENUES: TriviaVenue[] = [
       // Confirmed running on the summer bank holiday — 'special' is exactly
       // "runs as normal, other one-off note".
       { date: '2026-08-31', kind: 'special', note: 'Bank holiday — on as normal' },
+      // Boxing Day substitute falls on this Monday quiz, shunted a day later.
+      // Gives the 'moved' holiday state a home in real data.
+      { date: '2026-12-28', kind: 'moved', newDate: '2026-12-29', note: 'Moved for the bank holiday' },
     ],
     entryFeeRaw: 'Free entry', bookingRequired: true, host: 'QuizMasters Co.',
     generalNotes: 'Clerkenwell institution. Booking recommended — fills fast.',
@@ -122,6 +125,12 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Hoxton', street: 'Hoxton St', houseNumber: '55', postcode: 'N1 6SH', city: 'London', lat: 51.5311, lng: -0.0817,
     day: 'fri', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
+    occurrences: [
+      // Christmas Day 2026 falls on this Friday quiz. Closed — the 'off'
+      // holiday state. No theme here, so this venue still covers the
+      // "absence renders as nothing" case.
+      { date: '2026-12-25', kind: 'cancelled', note: 'Closed Christmas Day — back 1 Jan' },
+    ],
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Friday night favourite in Hoxton. Teams of up to 6.',
     websiteUrl: 'https://bellandwhistle.co.uk',

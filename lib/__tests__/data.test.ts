@@ -274,6 +274,25 @@ describe('mock data — §7a required edge cases', () => {
 describe('mock data — §7 status and theme cases', () => {
   const all = () => getVenues({ within: 100 });
 
+  it('covers ALL FOUR holiday states somewhere in the dataset', () => {
+    // 7 wants these designed rather than assumed, and 'off'/'moved' are the
+    // two that actually change whether you should set off. Probing several
+    // dates because each state only surfaces near its own holiday.
+    const seen = new Set<string>();
+    for (const probe of [
+      new Date(2026, 7, 25),  // before the Aug bank holiday
+      new Date(2026, 11, 20), // before Christmas
+      new Date(2026, 11, 27), // before the Boxing Day substitute
+    ]) {
+      for (const v of all()) {
+        const occ = nextOccurrence(v, probe);
+        const s = occ ? holidayState(v, occ) : null;
+        if (s) seen.add(s.kind);
+      }
+    }
+    expect(seen).toEqual(new Set(['on', 'off', 'moved', 'unconfirmed']));
+  });
+
   it('covers at least two different holiday states', () => {
     const states = new Set(
       all().flatMap(v => {

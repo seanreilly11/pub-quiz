@@ -18,7 +18,9 @@
 | City | **London.** Spec realigned to the code in `99c9ac4`. |
 | Sequence | §7a first, so the ~50-venue dataset is authored once against the final shape. |
 
-**Out of scope, deliberately:** the `/quiz/[city]/[venue]/[event]` route restructure, `eventSlug`, `venue_slug_aliases` + 301s, `headlineNote`, view modes, `StatusStrip`, `HolidayBanner`, `ReportIssueForm`, JSON-LD/sitemap/robots, and growing the dataset to ~50. Task 7 lands the *slug rule* (area always included) because the data model needs it, but the 301 alias behaviour needs the route and belongs with it.
+**Out of scope, deliberately:** the `/quiz/[city]/[venue]/[event]` route restructure, `eventSlug`, `venue_slug_aliases` + redirects, `headlineNote`, view modes, `StatusStrip`, `HolidayBanner`, `ReportIssueForm`, JSON-LD/sitemap/robots, and growing the dataset to ~50. Task 7 lands the *slug rule* (area always included) because the data model needs it, but the redirect behaviour needs the route and belongs with it.
+
+**Themes: model now, render later.** Task 1b migrates `exceptions[]` to `occurrences[]` with all four kinds, because it rewrites the same types, mock data and tests as the rest of this plan — splitting it would mean migrating the dataset twice. But themes *surface* in the status strip and the upcoming-themes list, which are §7 content-hierarchy work explicitly excluded here. So this plan makes `themed` and `special` rows exist, be type-safe, and correctly not affect scheduling or trust; displaying them is the next plan's job.
 
 ---
 
@@ -207,6 +209,175 @@ All must pass. Note: run tests via PowerShell — the Bash shell intermittently 
 ```bash
 git add lib/types.ts lib/trust.ts lib/data.ts lib/__tests__/trust.test.ts components app
 git commit -m "refactor: store verification dates as ISO, format at render"
+```
+
+---
+
+## Task 1b: `exceptions[]` → `occurrences[]`
+
+`schema.sql` now defines **`event_occurrences`** — one optional row per specific date answering "is there anything to say about this particular night?", keyed `unique (event_id, occurrence_date)`. **One table, not two**, because cancellations, moves and rotating themes share that access pattern exactly; splitting them would duplicate it.
+
+The distinction that matters in code: `cancelled` and `moved` change **when the quiz runs**. `themed` and `special` change **what there is to say about it** and must not touch scheduling at all.
+
+`schema.sql:313-316` is emphatic that a theme is low-stakes content, not a verification signal — themed rows must never decay the trust badge, trigger a confirmation cycle, or make a listing look stale, and **absence of a theme is not "unknown"**. That last point is the one likely to be got wrong here, because Task 4 is simultaneously teaching the codebase to render absence as "not confirmed". Themes are the exception to that rule.
+
+**Files:**
+- Modify: `lib/types.ts`, `lib/occurrence.ts`, `lib/data.ts`
+- Modify: `lib/__tests__/occurrence.test.ts`, `lib/__tests__/data.test.ts`
+- Modify: `components/ExceptionNotice.tsx` + its test
+
+- [ ] **Step 1: Replace the type**
+
+In `lib/types.ts`, rename `EventException` to `EventOccurrence` and widen it. Keep it a discriminated union, mirroring which columns the SQL actually populates per kind — a `moved` row cannot exist without a `newDate`, and a `themed` row must carry a theme:
+
+```ts
+/** A per-date overlay on the recurring pattern — mirrors `event_occurrences`.
+ *  `cancelled` and `moved` change WHEN the quiz runs; `themed` and `special`
+ *  only change what there is to say about it. */
+export type EventOccurrence =
+  | { date: string; kind: 'cancelled'; note?: string }
+  | { date: string; kind: 'moved'; newDate: string; newTime?: string; note?: string }
+  | { date: string; kind: 'themed'; theme: string; note?: string }
+  | { date: string; kind: 'special'; note: string; theme?: string };
+```
+
+On `TriviaVenue`, rename the field and add the published cycle:
+
+```ts
+  occurrences?: EventOccurrence[];
+  /** Published rotation, e.g. 'Rotates: music, film, general'. Maps to
+   *  `trivia_events.theme_rotation`. Distinct from dated themes: this is the
+   *  pattern, those are specific nights. */
+  themeRotation?: string;
+```
+
+- [ ] **Step 2: Write the failing engine tests**
+
+Append to `lib/__tests__/occurrence.test.ts`:
+
+```ts
+describe('nextOccurrence — themed and special do not affect scheduling', () => {
+  it('returns the themed night itself, not the one after', () => {
+    const v = venue({
+      occurrences: [{ date: '2026-07-21', kind: 'themed', theme: '90s music' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-21');
+    expect(occ.isTonight).toBe(true);
+  });
+
+  it('attaches the theme as an overlay', () => {
+    const v = venue({
+      occurrences: [{ date: '2026-07-21', kind: 'themed', theme: '90s music' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(occ.overlay?.kind).toBe('themed');
+    expect(occ.overlay?.kind === 'themed' && occ.overlay.theme).toBe('90s music');
+  });
+
+  it('does not move a special night', () => {
+    const v = venue({
+      occurrences: [{ date: '2026-07-21', kind: 'special', note: 'Charity night' }],
+    });
+    const occ = nextOccurrence(v, at('2026-07-21'))!;
+    expect(toISODate(occ.date)).toBe('2026-07-21');
+    expect(occ.overlay?.note).toBe('Charity night');
+  });
+
+  it('keeps the venue start time for a themed night', () => {
+    const v = venue({
+      occurrences: [{ date: '2026-07-21', kind: 'themed', theme: 'Film' }],
+    });
+    expect(nextOccurrence(v, at('2026-07-21'))!.time).toBe('8:00pm');
+  });
+
+  it('drops a past-dated theme silently', () => {
+    // The engine only looks forward, so yesterday's theme can never surface.
+    const v = venue({
+      occurrences: [{ date: '2026-07-14', kind: 'themed', theme: 'Old news' }],
+    });
+    expect(nextOccurrence(v, at('2026-07-21'))!.overlay).toBeUndefined();
+  });
+
+  it('still cancels and still moves', () => {
+    const cancelled = venue({ occurrences: [{ date: '2026-07-21', kind: 'cancelled' }] });
+    expect(toISODate(nextOccurrence(cancelled, at('2026-07-21'))!.date)).toBe('2026-07-28');
+
+    const moved = venue({
+      occurrences: [{ date: '2026-07-21', kind: 'moved', newDate: '2026-07-23' }],
+    });
+    expect(toISODate(nextOccurrence(moved, at('2026-07-21'))!.date)).toBe('2026-07-23');
+  });
+});
+```
+
+- [ ] **Step 3: Run — expect FAIL** (`occurrences` is not a property of `TriviaVenue`; `overlay` is not on `Occurrence`)
+
+- [ ] **Step 4: Update `lib/occurrence.ts`**
+
+Rename the `Occurrence.exception` field to `overlay` — it is no longer only exceptional:
+
+```ts
+  /** The per-date row for this night, if any: a theme, a special, or the
+   *  cancellation/move that pushed us here. */
+  overlay?: EventOccurrence;
+```
+
+Rename `exceptionFor` to `overlayFor` and read `venue.occurrences`. In the loop, only the scheduling kinds branch — `themed` and `special` fall straight through to the return, which is the whole point:
+
+```ts
+    const overlay = overlayFor(venue, candidate);
+
+    // Only 'cancelled' removes a night.
+    if (overlay?.kind === 'cancelled') {
+      skippedBy ??= overlay;
+      continue;
+    }
+
+    let date = candidate;
+    let time = venue.startTime;
+
+    // Only 'moved' relocates one. 'themed' and 'special' deliberately do
+    // neither — they annotate the night the pattern already produced.
+    if (overlay?.kind === 'moved') {
+      const moved = parseISODate(overlay.newDate);
+      if (dayDiff(start, moved) < 0) {
+        skippedBy ??= overlay;
+        continue;
+      }
+      date = moved;
+      if (overlay.newTime) time = overlay.newTime;
+    }
+```
+
+and return `overlay: overlay ?? skippedBy`.
+
+- [ ] **Step 5: Run — expect PASS**
+
+- [ ] **Step 6: Update `ExceptionNotice` for the wider type**
+
+It renders schedule changes only. Give it an `EventOccurrence` prop and render nothing for a theme — a theme is not a schedule change, and per `schema.sql:316` its absence is not "unknown":
+
+```tsx
+export default function ExceptionNotice({ occurrence }: Props) {
+  // Themes are content, surfaced elsewhere; this component is for schedule
+  // changes. Rendering nothing is correct, not a missing state.
+  if (occurrence.kind === 'themed') return null;
+  // ...existing cancelled/moved rendering, with `special` using its note
+}
+```
+
+Update its test for the renamed prop and add a case asserting `themed` renders nothing.
+
+- [ ] **Step 7: Rename the field across the data and tests**
+
+`exceptions:` becomes `occurrences:` on every venue in `lib/data.ts`, and in the `lib/__tests__/data.test.ts` coverage tests that read `v.exceptions`.
+
+- [ ] **Step 8: Full suite, typecheck, lint. Commit**
+
+```bash
+git add lib components
+git commit -m "refactor: unify schedule changes and themes as per-date occurrences"
 ```
 
 ---
@@ -1030,8 +1201,12 @@ git commit -m "feat: add §7a edge cases to the mock dataset"
 | Street escalation on visible collision | 6 |
 | Full address on detail | 6 |
 | Required edge cases in mock data | 7 |
+| `event_occurrences` model: 4 kinds, themes never affect scheduling or trust | 1b |
+| `theme_rotation` on the event | 1b |
 
 **Prerequisite not in §7a but required by it:** ISO verification dates (Task 1) — staleness cannot be derived from `'12 Jun'`.
+
+**The trap in this plan:** Task 4 teaches the codebase that an absent value renders as "not confirmed", while Task 1b requires that an absent *theme* renders as nothing at all (`schema.sql:316`). These are opposite rules landing in adjacent tasks. The distinction is that a missing fee is missing *data* we should have, whereas a night with no theme simply has no theme — there is nothing unknown about it.
 
 **Type consistency:** `ConfirmationState`/`ConfirmationAge` defined in Task 2, consumed in Tasks 3 and 7. `FactValue` defined in Task 4, used in Task 4's `ListingDetail` change. `NearbyVenue` defined in Task 5, used by `EndedNotice`. `street` added in Task 6 and populated for the Task 7 venues.
 

@@ -151,8 +151,8 @@ describe('mock data — variant coverage', () => {
   });
 
   it('covers free and paid entry', () => {
-    expect(all().some(v => /free/i.test(v.entryFeeRaw))).toBe(true);
-    expect(all().some(v => v.entryFeeRaw.includes('£'))).toBe(true);
+    expect(all().some(v => v.entryFeeRaw !== null && /free/i.test(v.entryFeeRaw))).toBe(true);
+    expect(all().some(v => v.entryFeeRaw !== null && v.entryFeeRaw.includes('£'))).toBe(true);
   });
 
   it('places every occurrence on a real date of its venue pattern', () => {

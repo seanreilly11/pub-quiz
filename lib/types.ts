@@ -44,10 +44,11 @@ export interface TriviaVenue {
    *  `trivia_events.theme_rotation`. Distinct from dated themes: this is the
    *  pattern, those are specific nights. */
   themeRotation?: string;
-  entryFeeRaw: string;
-  bookingRequired: boolean;
-  host: string;
-  generalNotes: string;
+  entryFeeRaw: string | null;      // null = UNKNOWN. 'Free entry' is a known
+                                    // value, not a null.
+  bookingRequired: boolean | null; // null = unknown
+  host: string | null;             // null = unknown
+  generalNotes: string | null;     // null = unknown
   foodDrinkDeals?: string;
   websiteUrl: string;
   verification: Verification;

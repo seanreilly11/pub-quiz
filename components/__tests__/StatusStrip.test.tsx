@@ -46,7 +46,13 @@ describe('StatusStrip', () => {
   });
 
   it('shows nothing about themes when there is none', () => {
-    render(<StatusStrip venue={venue} occurrence={occ(new Date(2026, 6, 22))} />);
+    // A venue with no occurrences at all — the-foxed-badger-shoreditch (used
+    // as `venue` above) picked up a themed run in §7's mock data, so it no
+    // longer proves absence.
+    const themeless = getVenueBySlug('london', 'bell-whistle-hoxton')!;
+    render(
+      <StatusStrip venue={themeless} occurrence={nextOccurrence(themeless, new Date(2026, 6, 22))!} />
+    );
     expect(screen.queryByText(/this week:/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/not confirmed/i)).not.toBeInTheDocument();
   });

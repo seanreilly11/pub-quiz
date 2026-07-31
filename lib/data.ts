@@ -10,6 +10,13 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Shoreditch', street: 'Rivington St', houseNumber: '62', postcode: 'EC2A 3AY', city: 'London', lat: 51.5220, lng: -0.0780,
     day: 'tue', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
+    themeRotation: 'Rotates: music, film, general',
+    occurrences: [
+      { date: '2026-07-21', kind: 'themed', theme: '90s music' },
+      { date: '2026-07-28', kind: 'themed', theme: 'Film' },
+      { date: '2026-08-04', kind: 'themed', theme: 'General knowledge' },
+      { date: '2026-08-11', kind: 'themed', theme: 'Sport' },
+    ],
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'Classic 6-round format — picture, music, general knowledge. Prize is a tab. Tables of up to 6.',
     websiteUrl: 'https://foxedbadger.co.uk',
@@ -21,6 +28,7 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'London Bridge', street: 'Tooley St', houseNumber: '114', postcode: 'SE1 2TF', city: 'London', lat: 51.5045, lng: -0.0865,
     day: 'wed', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
+    occurrences: [{ date: '2026-07-22', kind: 'themed', theme: 'Christmas in July' }],
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Waterfront quiz with Thames views. 5 rounds, team of up to 8.',
     websiteUrl: 'https://anchorcompass.co.uk',
@@ -32,6 +40,11 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Clerkenwell', street: 'Exmouth Market', houseNumber: '28', postcode: 'EC1R 4QE', city: 'London', lat: 51.5220, lng: -0.1050,
     day: 'mon', startTime: '8:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
+    occurrences: [
+      // Confirmed running on the summer bank holiday — 'special' is exactly
+      // "runs as normal, other one-off note".
+      { date: '2026-08-31', kind: 'special', note: 'Bank holiday — on as normal' },
+    ],
     entryFeeRaw: 'Free entry', bookingRequired: true, host: 'QuizMasters Co.',
     generalNotes: 'Clerkenwell institution. Booking recommended — fills fast.',
     websiteUrl: 'https://tipsyvicar.co.uk',
@@ -43,6 +56,7 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Bermondsey', street: 'Bermondsey St', houseNumber: '77', postcode: 'SE1 3XB', city: 'London', lat: 51.4985, lng: -0.0807,
     day: 'thu', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
+    occurrences: [{ date: '2026-07-23', kind: 'special', note: 'Charity night — £5 entry' }],
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'South London staple. 7 rounds, picture round included.',
     websiteUrl: 'https://brunelsarms.co.uk',
@@ -198,6 +212,15 @@ const RAW_VENUES: TriviaVenue[] = [
     lat: 51.5324, lng: -0.0903,
     day: 'fri', startTime: '8:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
+    // Confirmed running on Christmas Day — a second holiday-state kind ('on')
+    // alongside the Bell & Whistle / this pub's own Pitfield Street sibling's
+    // 'unconfirmed' on the same date. Added because wickham-tavern's Christmas
+    // cancellations (22/29 Dec) land the week BEFORE Christmas, not ON a
+    // listed public holiday, so they never actually produce an 'off' state —
+    // see the final task report for detail.
+    occurrences: [
+      { date: '2026-12-25', kind: 'special', note: 'Running over Christmas — quiz as normal' },
+    ],
     entryFeeRaw: '£1 per person', bookingRequired: true, host: 'QuizMasters Co.',
     generalNotes: null,
     websiteUrl: 'https://crownshepherdess.co.uk',

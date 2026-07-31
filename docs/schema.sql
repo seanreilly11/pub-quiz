@@ -62,7 +62,13 @@ create type proposal_kind as enum
 create type proposal_status as enum
   ('pending','approved','rejected','superseded');
 
-create type exception_kind as enum ('cancelled','moved','special'); -- one-off schedule overrides
+-- Per-occurrence overlays: what's different (or notable) about ONE date
+create type occurrence_kind as enum (
+  'cancelled',  -- no quiz that night
+  'moved',      -- different date/time that week
+  'themed',     -- runs as normal, but with a specific theme
+  'special'     -- runs as normal, other one-off note (charity night, finals)
+);
 create type report_kind    as enum ('confirmed_running','not_running','details_wrong','venue_closed','other');
 create type report_status  as enum ('new','linked_to_proposal','dismissed');
 
@@ -131,8 +137,8 @@ create table venues (
   city_id       uuid not null references cities(id),
   -- Slug must be unique per city. UK pub names collide constantly (multiple
   -- Red Lions / Crowns / Albions per city), so the AREA IS ALWAYS INCLUDED —
-  -- for every venue, not just duplicates: 'the-red-lion-bedminster',
-  -- 'the-hopful-gloucester-road'. This means a new duplicate never forces a
+  -- for every venue, not just duplicates: 'the-red-lion-peckham',
+  -- 'the-hopful-stoke-newington'. This means a new duplicate never forces a
   -- rename of an existing venue, no pub arbitrarily "wins" the clean URL by
   -- being scraped first, and the area is a real local-SEO signal.
   -- Collision fallbacks: +street, then +street number.
@@ -243,6 +249,9 @@ create table trivia_events (
   host_name        text,             -- free-text quizmaster / one-off host
 
   -- public content fields
+  theme_rotation   text,              -- for pubs running a PUBLISHED cycle, e.g.
+                                      -- 'Rotates: music, film, general, sport'.
+                                      -- Per-date themes live in event_occurrences.
   headline_note    text,             -- ONE short line: the single most useful thing
                                      -- a stranger should know. Surfaces on the card.
                                      -- Keep under ~60 chars so cards stay uniform.
@@ -294,28 +303,35 @@ create table venue_tags (
 );
 
 -- =============================================================
--- Occurrence engine: schedule exceptions
+-- Occurrence engine: per-date overlays
 -- The recurring pattern lives on trivia_events (frequency, week_of_month,
 -- starts_on). "Next actual date" is COMPUTED at read time from that
--- pattern, then overridden by rows here (holiday skips, one-off moves).
--- Exceptions ride through change_proposals like any other change.
+-- pattern, then overlaid with rows here — one optional row per specific
+-- date answering "is there anything to say about this particular night?"
+-- Covers cancellations, moves, AND rotating themes.
+--
+-- IMPORTANT: a theme is low-stakes content, not a verification signal.
+-- A wrong theme is a mild surprise; a wrong date is a wasted journey.
+-- Themed rows must never decay the trust badge, trigger a confirmation
+-- cycle, or make a listing look stale. Absence of a theme is not "unknown".
 -- =============================================================
 
-create table event_exceptions (
+create table event_occurrences (
   id             uuid primary key default gen_random_uuid(),
   event_id       uuid not null references trivia_events(id) on delete cascade,
-  exception_date date not null,          -- the occurrence being overridden
-  kind           exception_kind not null,
+  occurrence_date date not null,         -- the specific night
+  kind           occurrence_kind not null,
+  theme          text,                   -- '90s music', 'Christmas special'
   new_start_time time,                   -- for 'moved'
   new_date       date,                   -- for 'moved'
-  note           text,                   -- "Closed for Christmas"
+  note           text,                   -- 'Closed for Christmas', 'charity night'
   source         verification_source,
   proposal_id    uuid,                   -- FK to change_proposals added below (defined later)
   created_at     timestamptz not null default now(),
-  unique (event_id, exception_date)
+  unique (event_id, occurrence_date)
 );
-create index event_exceptions_upcoming_idx
-  on event_exceptions(event_id, exception_date);
+create index event_occurrences_upcoming_idx
+  on event_occurrences(event_id, occurrence_date);
 
 -- =============================================================
 -- User reports: the crowd accuracy signal between email sweeps.
@@ -513,8 +529,8 @@ create table change_items (
 create index change_items_proposal_idx on change_items(proposal_id);
 
 -- Deferred FKs (change_proposals is defined above these tables' creators)
-alter table event_exceptions
-  add constraint event_exceptions_proposal_fk
+alter table event_occurrences
+  add constraint event_occurrences_proposal_fk
   foreign key (proposal_id) references change_proposals(id);
 alter table user_reports
   add constraint user_reports_proposal_fk

@@ -58,3 +58,25 @@ export function nthWeekdayOfMonth(
   const candidate = new Date(Date.UTC(year, month, 1 + offset + (nth - 1) * 7));
   return candidate.getUTCMonth() === month ? candidate : null;
 }
+
+/**
+ * A display time like '8:00pm' as 24-hour 'HH:mm'.
+ *
+ * Returns null when the string is not a clock time. JSON-LD `startDate` is
+ * machine-read, so an unparseable time must drop the field rather than guess —
+ * a wrong startDate is worse for rich results than a missing one.
+ */
+export function to24Hour(display: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})\s*(am|pm)$/i.exec(display.trim());
+  if (!m) return null;
+
+  const minutes = m[2];
+  const meridiem = m[3].toLowerCase();
+  let hours = Number(m[1]);
+  if (hours < 1 || hours > 12) return null;
+
+  if (meridiem === 'pm' && hours !== 12) hours += 12;
+  if (meridiem === 'am' && hours === 12) hours = 0;
+
+  return `${String(hours).padStart(2, '0')}:${minutes}`;
+}

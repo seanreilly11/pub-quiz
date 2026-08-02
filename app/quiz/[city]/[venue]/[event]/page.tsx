@@ -4,13 +4,22 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import ListingDetailStatic from '@/components/ListingDetailStatic';
 import EndedNotice from '@/components/EndedNotice';
+import JsonLd from '@/components/JsonLd';
 import { getEventBySlug, allVenues } from '@/lib/data';
 import { distanceMilesFromUser } from '@/lib/geo';
 import { eventPath } from '@/lib/urls';
 import { resolveVenueAlias } from '@/lib/aliases';
 import { listingTitle, listingDescription } from '@/lib/listingMeta';
+import { eventJsonLd } from '@/lib/jsonld';
+import { nextOccurrence } from '@/lib/occurrence';
 
 interface Params { city: string; venue: string; event: string }
+
+// nextOccurrence(venue, new Date()) is only ever fresh if this route actually
+// renders per request. Without this, Next prerenders once at build time and
+// bakes in that day's date — the JSON-LD startDate goes stale the next day.
+// generateStaticParams below still governs which paths exist.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { city, venue: venueSlug, event } = await params;
@@ -47,10 +56,13 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
     notFound();
   }
 
+  const ld = eventJsonLd(venue, nextOccurrence(venue, new Date()));
+
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
       <main className="flex-1 max-w-xl mx-auto w-full px-4 py-6">
+        {ld && <JsonLd data={ld} />}
         <Link href="/" className="text-[12px] text-chalk-dim hover:text-chalk mb-4 inline-block transition-colors">
           ← All quizzes
         </Link>

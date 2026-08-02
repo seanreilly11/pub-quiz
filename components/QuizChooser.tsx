@@ -2,18 +2,11 @@ import Link from 'next/link';
 import { DAY_FULL } from '@/lib/days';
 import { eventPath } from '@/lib/urls';
 import { formatAddress } from '@/lib/address';
+import { numberWord } from '@/lib/numberWord';
 import type { TriviaVenue } from '@/lib/types';
 
 interface Props {
   quizzes: TriviaVenue[];
-}
-
-const WORDS = ['no', 'one', 'two', 'three', 'four'];
-
-/** 'two' reads better than '2' in a sentence, but only while the number is
- *  small enough to have a familiar word. Beyond that, digits. */
-function count(n: number): string {
-  return WORDS[n] ?? String(n);
 }
 
 /**
@@ -28,7 +21,7 @@ export default function QuizChooser({ quizzes }: Props) {
   return (
     <section className="rounded-xl border border-line bg-bottle p-5">
       <h1 className="font-display text-[15px] tracking-[1px] uppercase text-chalk mb-1">
-        {pub.name} runs {count(quizzes.length)} quizzes
+        {pub.name} runs {numberWord(quizzes.length)} quizzes
       </h1>
       <p className="text-[12px] text-chalk-dim mb-5">{formatAddress(pub)}</p>
 

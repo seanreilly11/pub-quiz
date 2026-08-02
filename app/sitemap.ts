@@ -3,6 +3,7 @@ import { allVenues } from '@/lib/data';
 import { eventPath, venuePath, absoluteUrl } from '@/lib/urls';
 import { parseISODate } from '@/lib/dates';
 import { chooserVenues } from '@/lib/chooserVenues';
+import { lastCheckedDate } from '@/lib/trust';
 
 const STATIC_PATHS = ['/meet', '/privacy', '/cookies', '/terms'];
 
@@ -16,7 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // that happen to share a slug are never merged into a false multi-quiz venue.
   const choosers = chooserVenues(venues).map(v => ({
     url: absoluteUrl(venuePath(v)),
-    lastModified: lastChecked(v.verification.confirmedDate ?? v.verification.foundDate),
+    lastModified: lastChecked(lastCheckedDate(v.verification)),
     changeFrequency: 'monthly' as const,
     priority: 0.5,
   }));
@@ -33,7 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // still points here converts into an onward journey rather than a bounce.
     ...venues.map(v => ({
       url: absoluteUrl(eventPath(v)),
-      lastModified: lastChecked(v.verification.confirmedDate ?? v.verification.foundDate),
+      lastModified: lastChecked(lastCheckedDate(v.verification)),
       changeFrequency: 'weekly' as const,
       priority: v.status === 'live' ? 0.8 : 0.4,
     })),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatBadgeDate } from '../trust';
+import { formatBadgeDate, lastCheckedDate } from '../trust';
 
 describe('formatBadgeDate', () => {
   it('formats an ISO date as a short badge date', () => {
@@ -56,5 +56,18 @@ describe('confirmationState', () => {
 
   it('is exactly on the boundary at 3 months', () => {
     expect(confirmationState(pub('2026-04-21'), now).age).toBe('ageing');
+  });
+});
+
+describe('lastCheckedDate', () => {
+  it('prefers the pub-confirmed date when one exists', () => {
+    expect(lastCheckedDate(pub('2026-06-12'))).toBe('2026-06-12');
+  });
+
+  it('falls back to the scrape date when there is no confirmation', () => {
+    // A website-sourced listing, or a pub row still awaiting reply, has only
+    // ever been "checked" by way of the scrape that found it.
+    expect(lastCheckedDate(web('2026-05-01'))).toBe('2026-05-01');
+    expect(lastCheckedDate(pub(null))).toBe('2026-01-05');
   });
 });

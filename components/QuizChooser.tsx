@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import QuizLinkRow from './QuizLinkRow';
 import { DAY_FULL } from '@/lib/days';
 import { eventPath } from '@/lib/urls';
 import { formatAddress } from '@/lib/address';
@@ -28,13 +28,7 @@ export default function QuizChooser({ quizzes }: Props) {
       <ul className="flex flex-col gap-1.5">
         {quizzes.map(q => (
           <li key={q.id}>
-            <Link
-              href={eventPath(q)}
-              className="flex items-baseline justify-between gap-3 rounded-lg bg-ink px-3 py-2 hover:bg-bottle2 transition-colors"
-            >
-              <span className="text-[13px] text-chalk">{DAY_FULL[q.day]}</span>
-              <span className="text-[11px] text-chalk-dim">{q.startTime}</span>
-            </Link>
+            <QuizLinkRow href={eventPath(q)} primary={DAY_FULL[q.day]} detail={q.startTime} />
           </li>
         ))}
       </ul>

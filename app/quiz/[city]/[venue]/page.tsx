@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect, permanentRedirect, notFound } from 'next/navigation';
-import Link from 'next/link';
-import Header from '@/components/Header';
+import PageShell from '@/components/PageShell';
 import QuizChooser from '@/components/QuizChooser';
 import { getVenueQuizzes } from '@/lib/data';
 import { eventPath, venuePath } from '@/lib/urls';
@@ -60,14 +59,8 @@ export default async function VenuePage({ params }: { params: Promise<Params> })
   if (live.length === 0) redirect(eventPath(ended[0]));
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-1 max-w-xl mx-auto w-full px-4 py-6">
-        <Link href="/" className="text-[12px] text-chalk-dim hover:text-chalk mb-4 inline-block transition-colors">
-          ← All quizzes
-        </Link>
-        <QuizChooser quizzes={live} />
-      </main>
-    </div>
+    <PageShell>
+      <QuizChooser quizzes={live} />
+    </PageShell>
   );
 }

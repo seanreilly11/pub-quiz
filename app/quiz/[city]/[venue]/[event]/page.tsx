@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import Link from 'next/link';
-import Header from '@/components/Header';
+import PageShell from '@/components/PageShell';
 import ListingDetailStatic from '@/components/ListingDetailStatic';
 import EndedNotice from '@/components/EndedNotice';
 import JsonLd from '@/components/JsonLd';
@@ -73,23 +72,17 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   const ld = eventJsonLd(venue, nextOccurrence(venue, now));
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-1 max-w-xl mx-auto w-full px-4 py-6">
-        {ld && <JsonLd data={ld} />}
-        <Link href="/" className="text-[12px] text-chalk-dim hover:text-chalk mb-4 inline-block transition-colors">
-          ← All quizzes
-        </Link>
-        {venue.status === 'ended' ? (
-          <EndedNotice venue={venue} />
-        ) : (
-          <ListingDetailStatic
-            venue={venue}
-            distanceMiles={distanceMilesFromUser(venue.lat, venue.lng)}
-            now={now}
-          />
-        )}
-      </main>
-    </div>
+    <PageShell>
+      {ld && <JsonLd data={ld} />}
+      {venue.status === 'ended' ? (
+        <EndedNotice venue={venue} />
+      ) : (
+        <ListingDetailStatic
+          venue={venue}
+          distanceMiles={distanceMilesFromUser(venue.lat, venue.lng)}
+          now={now}
+        />
+      )}
+    </PageShell>
   );
 }

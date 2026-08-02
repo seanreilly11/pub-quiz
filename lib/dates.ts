@@ -85,6 +85,7 @@ export function to24Hour(display: string): string | null {
   const meridiem = m[3].toLowerCase();
   let hours = Number(m[1]);
   if (hours < 1 || hours > 12) return null;
+  if (Number(minutes) > 59) return null;
 
   if (meridiem === 'pm' && hours !== 12) hours += 12;
   if (meridiem === 'am' && hours === 12) hours = 0;

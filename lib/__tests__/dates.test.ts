@@ -145,4 +145,15 @@ describe('to24Hour', () => {
     // Better to omit startDate from the JSON-LD than to publish a wrong one.
     expect(to24Hour('evenings')).toBeNull();
   });
+
+  it('rejects an out-of-range minute rather than publishing an invalid ISO time', () => {
+    // '8:75pm' would otherwise become '20:75' — a wrong startDate published
+    // to third parties is exactly what this function's doc comment exists
+    // to prevent.
+    expect(to24Hour('8:75pm')).toBeNull();
+  });
+
+  it('accepts the top of the valid minute range', () => {
+    expect(to24Hour('8:59pm')).toBe('20:59');
+  });
 });

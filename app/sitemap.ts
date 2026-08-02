@@ -23,7 +23,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   return [
-    { url: absoluteUrl(''), lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    {
+      url: absoluteUrl(''),
+      // Not build time: that bumps on every deploy whether or not any listing
+      // actually changed — the exact thing lastChecked's own comment says
+      // trains crawlers to ignore the field. The home page aggregates every
+      // listing, so the freshest confirmation in the dataset is the honest
+      // answer to "when did this page's content last change".
+      lastModified: lastChecked(freshestCheck(venues)),
+      changeFrequency: 'daily',
+      priority: 1,
+    },
     ...STATIC_PATHS.map(path => ({
       url: absoluteUrl(path),
       changeFrequency: 'yearly' as const,
@@ -35,7 +45,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...venues.map(v => ({
       url: absoluteUrl(eventPath(v)),
       lastModified: lastChecked(lastCheckedDate(v.verification)),
-      changeFrequency: 'weekly' as const,
+      // An ended quiz does not change weekly — short of the pub reopening it
+      // never changes again, so reusing a live listing's cadence overstates it.
+      changeFrequency: v.status === 'live' ? ('weekly' as const) : ('yearly' as const),
       priority: v.status === 'live' ? 0.8 : 0.4,
     })),
   ];
@@ -46,4 +58,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
  *  deploy trains crawlers to ignore the field. */
 function lastChecked(iso: string): Date {
   return parseISODate(iso);
+}
+
+/** The most recent "last checked" date across every venue — used for the
+ *  home page, which aggregates all of them. */
+function freshestCheck(venues: ReturnType<typeof allVenues>): string {
+  return venues.map(v => lastCheckedDate(v.verification)).sort().at(-1)!;
 }

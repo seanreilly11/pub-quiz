@@ -142,6 +142,24 @@ describe('ListingDetail — staleness is in the SERVER html', () => {
     expect(html).toContain('Confirmed by reply');
     expect(html).not.toContain('Last confirmed');
   });
+
+  it('derives the trust stamp age from the same instant as everything else on the page', () => {
+    // The bug: the trust stamp used a fresh `new Date()` rather than `at`, so
+    // it could disagree with the occurrence/status strip about what "today"
+    // is. Faking the real clock to nearly a year after confirmedDate while
+    // passing a `now` prop close to it: the fresh-vs-stale verdict flips
+    // depending on which instant actually gets used.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 5, 1)); // ~1 year after confirmedDate: stale
+    const fresh = getEventBySlug('london', 'the-foxed-badger-shoreditch', 'tuesday-quiz')!;
+    const html = renderToString(
+      <ListingDetail venue={fresh} distanceMiles={0.4} onClose={() => {}} now={new Date(2026, 6, 21)} />
+    );
+    // `at` (the `now` prop, ~39 days after confirmedDate 2026-06-12) says fresh.
+    expect(html).toContain('Confirmed by reply');
+    expect(html).not.toContain('Last confirmed');
+    vi.useRealTimers();
+  });
 });
 
 describe('ListingDetail — §7 content hierarchy', () => {

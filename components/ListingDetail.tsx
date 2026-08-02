@@ -52,11 +52,13 @@ export default function ListingDetail({
   const at = mounted ? new Date() : (now ?? null);
   const occurrence = at ? nextOccurrence(venue, at) : null;
 
-  // Freshness does not. Deferring it meant the server HTML fell back to
-  // 'fresh', serving — and indexing — a sixteen-month-old confirmation as
-  // freshly checked. It only needs month-level accuracy, so a build-time
-  // value stays right far longer than the rebuild cadence.
-  const trust = confirmationState(venue.verification, new Date());
+  // Freshness does not defer to `mounted` — a build-time value stays right
+  // far longer than the rebuild cadence, and deferring it meant the server
+  // HTML fell back to 'fresh', serving — and indexing — a sixteen-month-old
+  // confirmation as freshly checked. But it must still use the same instant
+  // as the rest of the page (`at`, not a fresh `new Date()`): this component's
+  // whole premise is that its parts never disagree about what day it is.
+  const trust = confirmationState(venue.verification, at ?? new Date());
 
   const domain = new URL(venue.websiteUrl).hostname.replace('www.', '');
 

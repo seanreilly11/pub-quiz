@@ -22,7 +22,11 @@ interface Field { label: string; value: string | null; accent?: boolean }
 interface Props {
   venue: TriviaVenue;
   distanceMiles: number;
-  onClose: () => void;
+  /** Renders the close button when supplied — the overlay on `/` passes a
+   *  real handler; the standalone listing page has nothing to close, so it
+   *  omits this rather than passing a no-op that leaves a focusable but
+   *  functionless "Close" button in the page. */
+  onClose?: () => void;
   /** Whether to show the "View full listing" permalink. Defaults to true for
    *  the overlay; the listing page itself passes false since a link to the
    *  page you're already on is a self-link, not an internal link. */
@@ -70,13 +74,15 @@ export default function ListingDetail({
   return (
     <div className="relative flex flex-col h-full bg-bottle">
       <div className="flex-1 overflow-y-auto p-5 scrollbar-green">
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-3 right-3 w-7 h-7 rounded-full bg-bottle2 border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
-        >
-          <X size={12} />
-        </button>
+        {onClose && (
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-3 right-3 w-7 h-7 rounded-full bg-bottle2 border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
+          >
+            <X size={12} />
+          </button>
+        )}
 
         <h1 className="font-display text-[22px] font-semibold text-chalk pr-8 mb-1">
           {venue.name}

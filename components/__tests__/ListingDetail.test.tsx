@@ -52,6 +52,20 @@ describe('ListingDetail', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('shows the close button when onClose is supplied', () => {
+    render(<ListingDetail venue={venue} distanceMiles={0.4} onClose={() => {}} />);
+    expect(screen.getByRole('button', { name: /close/i })).toBeInTheDocument();
+  });
+
+  it('hides the close button when onClose is not supplied, since it would do nothing', () => {
+    // The bug: ListingDetailStatic (the standalone /quiz/.../[event] page)
+    // used to pass a no-op onClose, shipping a focusable but functionless
+    // "Close" button on the canonical, sitemapped listing page — a
+    // screen-reader user tabs to it and nothing happens.
+    render(<ListingDetail venue={venue} distanceMiles={0.4} />);
+    expect(screen.queryByRole('button', { name: /close/i })).not.toBeInTheDocument();
+  });
+
   it('links to the listing page, so the overlay is not a dead end for crawlers', () => {
     // The overlay does not change the URL, so without this link the listing
     // page has no inbound internal link at all.

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { SITE_URL } from '../site';
 import { eventPath, venuePath, absoluteUrl } from '../urls';
 
@@ -29,7 +29,20 @@ describe('absoluteUrl', () => {
     // SITE_URL is normalised at source, so this pins the normalisation rather
     // than the current literal value.
     expect(absoluteUrl('/')).toBe(`${SITE_URL}/`);
-    expect(absoluteUrl('/')).not.toContain('//quiz');
     expect(SITE_URL.endsWith('/')).toBe(false);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('strips a trailing slash off NEXT_PUBLIC_SITE_URL', async () => {
+    // site.ts reads process.env at module-import time, so exercising the
+    // `.replace(/\/+$/, '')` normalisation needs a fresh module instance —
+    // importing the already-loaded module would just see the cached constant.
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://x.com/');
+    vi.resetModules();
+    const { SITE_URL: stubbed } = await import('../site');
+    expect(stubbed).toBe('https://x.com');
   });
 });

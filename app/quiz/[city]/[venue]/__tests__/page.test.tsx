@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderToString } from 'react-dom/server';
 
 const redirect = vi.fn((path: string) => { throw new Error(`REDIRECT:${path}`); });
 const permanentRedirect = vi.fn((path: string) => { throw new Error(`PERMANENT:${path}`); });
@@ -35,7 +36,9 @@ describe('/quiz/[city]/[venue]', () => {
     const el = await VenuePage({
       params: Promise.resolve({ city: 'london', venue: 'the-brass-monkey-deptford' }),
     });
-    expect(el).toBeTruthy();
+    const html = renderToString(el);
+    expect(html).toContain('href="/quiz/london/the-brass-monkey-deptford/monday-music-quiz"');
+    expect(html).toContain('href="/quiz/london/the-brass-monkey-deptford/thursday-quiz"');
     expect(redirect).not.toHaveBeenCalled();
   });
 

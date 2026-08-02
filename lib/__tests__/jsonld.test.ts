@@ -81,6 +81,17 @@ describe('eventJsonLd', () => {
     expect(ld('the-foxed-badger-shoreditch', 'tuesday-quiz')!.description).toContain('90s music');
   });
 
+  it('is EventRescheduled with previousStartDate when the occurrence engine moved the night', () => {
+    // The Tipsy Vicar's Boxing Day substitute: the Mon 28 Dec 2026 quiz is
+    // moved to Tue 29 Dec (lib/data.ts). Checked with a scratch run of
+    // nextOccurrence before writing this — from 22 Dec, the engine returns
+    // the moved date (29th) with the venue's ordinary 8:30pm start time.
+    const j = ld('the-tipsy-vicar-clerkenwell', 'monday-quiz', new Date(2026, 11, 22));
+    expect(j!.eventStatus).toBe('https://schema.org/EventRescheduled');
+    expect(j!.previousStartDate).toBe('2026-12-28');
+    expect(j!.startDate).toBe('2026-12-29T20:30');
+  });
+
   it('returns null for an ended quiz', () => {
     // There is no next occurrence, so there is no Event to describe. The page
     // still exists and is still indexed — it just is not an event any more.

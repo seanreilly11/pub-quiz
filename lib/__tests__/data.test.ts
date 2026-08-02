@@ -4,6 +4,7 @@ import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
 import { confirmationState } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
+import { DAY_FULL } from '../days';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
@@ -144,7 +145,10 @@ describe('mock data — recurrence fields', () => {
 });
 
 describe('mock data — variant coverage', () => {
-  const all = () => getVenues({ within: 100 });
+  // allVenues(), not getVenues({ within: 100 }): the latter filters out
+  // status !== 'live', which dropped the ended listing's day/address/note
+  // invariants out of this suite's coverage without changing the test count.
+  const all = () => allVenues();
 
   it('covers every day of the week, so no day chip is a dead end', () => {
     const days = new Set(all().map(v => v.day));
@@ -234,26 +238,29 @@ describe('getVenues — tonight filter', () => {
 });
 
 describe('venue slugs', () => {
+  // allVenues(), not getVenues({ within: 100 }): the latter now filters out
+  // status !== 'live', which silently dropped the ended listing's slug from
+  // every invariant below.
   it('includes the area in every slug, not only duplicates', () => {
     // Always, so a new duplicate never disturbs an existing URL and no venue
     // wins the clean slug by scrape order. `includes` rather than `endsWith`:
     // §7a's fallback for a name that collides *within* one area appends the
     // street after the area, so the area is not always the final segment.
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of allVenues()) {
       const areaSlug = v.area.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       expect(v.slug.includes(areaSlug)).toBe(true);
     }
   });
 
   it('gives same-named venues in different areas distinct slugs', () => {
-    const reds = getVenues({ within: 100 }).filter(v => v.name === 'The Red Lion');
+    const reds = allVenues().filter(v => v.name === 'The Red Lion');
     expect(reds.length).toBeGreaterThanOrEqual(2);
     expect(new Set(reds.map(v => v.slug)).size).toBe(reds.length);
   });
 
   it('gives same-named venues in the SAME area distinct slugs', () => {
     // The harder case: area alone cannot separate these, so the street does.
-    const crowns = getVenues({ within: 100 }).filter(
+    const crowns = allVenues().filter(
       v => v.name === 'The Crown' && v.area === 'Hoxton'
     );
     expect(crowns.length).toBeGreaterThanOrEqual(2);
@@ -265,7 +272,7 @@ describe('venue slugs', () => {
     // they are genuinely the same pub — otherwise the venue-level route would
     // list quizzes from two different places.
     const byVenueSlug = new Map<string, Set<string>>();
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of allVenues()) {
       if (!byVenueSlug.has(v.slug)) byVenueSlug.set(v.slug, new Set());
       byVenueSlug.get(v.slug)!.add(`${v.name}|${v.postcode}`);
     }
@@ -296,6 +303,13 @@ describe('event slugs', () => {
     // must be unique.
     const keys = all().map(v => `${v.slug}/${v.eventSlug}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('names the event slug after the day the quiz runs', () => {
+    // The plan makes this an explicit invariant: a URL that names one day
+    // while the row's `<title>` names another is a self-contradiction, and
+    // eventSlug is generated data that nothing else re-derives or checks.
+    for (const v of all()) expect(v.eventSlug, v.slug).toContain(DAY_FULL[v.day].toLowerCase());
   });
 
   it('includes one pub running two quizzes', () => {
@@ -357,7 +371,8 @@ describe('mock data — §7a required edge cases', () => {
 });
 
 describe('mock data — §7 status and theme cases', () => {
-  const all = () => getVenues({ within: 100 });
+  // allVenues(), not getVenues({ within: 100 }) — see the note above.
+  const all = () => allVenues();
 
   it('covers ALL FOUR holiday states somewhere in the dataset', () => {
     // 7 wants these designed rather than assumed, and 'off'/'moved' are the

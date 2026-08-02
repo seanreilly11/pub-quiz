@@ -1767,7 +1767,23 @@ and as the first child of `<main>`:
         {ld && <JsonLd data={ld} />}
 ```
 
-`nextOccurrence` is called during render here, which makes this route dynamic rather than static. That is correct: `startDate` must be the *next* occurrence, and a statically-baked one goes stale the day after the build. The `generateStaticParams` list still governs which paths exist.
+`nextOccurrence` is called during render here. **Correction — an earlier draft of this plan claimed that alone makes the route dynamic. It does not.** With `cacheComponents` off (this repo's config), a bare `new Date()` is not a request-time API, so Next prerenders once at build and bakes that day's date in — precisely the staleness this was meant to avoid. Verified from the build's route marker, not assumed.
+
+Add a revalidation window to the same file:
+
+```tsx
+// nextOccurrence(venue, new Date()) is read during render, so without a
+// revalidation window Next would prerender once at build time and bake in that
+// day's date — the JSON-LD startDate would go stale the next morning.
+//
+// An hour, not force-dynamic: these are the pages we most want a crawler to get
+// from cache, and the value only moves when a calendar day turns over, so
+// per-request rendering would buy nothing. generateStaticParams still governs
+// which paths exist.
+export const revalidate = 3600;
+```
+
+Confirm in `npm run build` that the route reads `● /quiz/[city]/[venue]/[event]` with `Revalidate 1h` — SSG *and* fresh. `force-dynamic` also fixes the staleness but gives up caching on the pages that most need it.
 
 - [ ] **Step 11: Test the escaping**
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Header from './Header';
-import { formatBadgeDate } from '@/lib/trust';
+import { formatDateWithYear, parseISODate } from '@/lib/dates';
 
 interface Props {
   title: string;
@@ -23,7 +23,11 @@ export default function LegalPage({ title, updated, children }: Props) {
         <h1 className="font-display text-[18px] tracking-[1px] uppercase text-chalk mb-1">
           {title}
         </h1>
-        <p className="text-[11px] text-chalk-dim mb-6">Last updated {formatBadgeDate(updated)}</p>
+        {/* With the year: unlike a trust badge, a policy's last-updated date
+            can be years old, and "2 Aug" alone would say nothing. */}
+        <p className="text-[11px] text-chalk-dim mb-6">
+          Last updated {formatDateWithYear(parseISODate(updated))}
+        </p>
         <div className="flex flex-col gap-4 text-[13px] text-chalk-dim leading-relaxed">
           {children}
         </div>

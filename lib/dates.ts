@@ -45,6 +45,17 @@ export function formatShort(d: Date): string {
   return `${WEEKDAY_SHORT[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}`;
 }
 
+/**
+ * A date carrying its year, e.g. '2 Aug 2026'.
+ *
+ * Deliberately not `formatBadgeDate`, which drops the year: a trust badge is
+ * always about the recent past, so '12 Jun' is unambiguous there. A legal
+ * page's "last updated" can be years old, and the year is the whole point.
+ */
+export function formatDateWithYear(d: Date): string {
+  return `${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
 /** The `nth` occurrence of `weekday` (0–6, Sunday = 0, as `weekdayIndex` returns) in the given month (0-indexed).
  *  Returns null when the month has no such occurrence (e.g. a 5th Thursday). */
 export function nthWeekdayOfMonth(

@@ -12,7 +12,9 @@ describe('LegalPage', () => {
     render(<LegalPage title="Privacy" updated="2026-08-02"><p>Body</p></LegalPage>);
     // formatBadgeDate never includes a year (see lib/trust.ts) — it strips the
     // weekday from formatShort's 'Sun 2 Aug' and stops there.
-    expect(screen.getByText(/Last updated 2 Aug/)).toBeInTheDocument();
+    // With the year. A policy's date can be years old, so the year is the
+    // whole point — this is why it does not reuse the trust badge's formatter.
+    expect(screen.getByText(/Last updated 2 Aug 2026/)).toBeInTheDocument();
   });
 
   it('renders its children', () => {

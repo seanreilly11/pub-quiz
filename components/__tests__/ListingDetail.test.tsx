@@ -51,6 +51,25 @@ describe('ListingDetail', () => {
     await userEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('links to the listing page, so the overlay is not a dead end for crawlers', () => {
+    // The overlay does not change the URL, so without this link the listing
+    // page has no inbound internal link at all.
+    render(<ListingDetail venue={venue} distanceMiles={1.2} onClose={() => {}} />);
+    expect(screen.getByRole('link', { name: /full listing/i })).toHaveAttribute(
+      'href',
+      `/quiz/london/${venue.slug}/${venue.eventSlug}`
+    );
+  });
+
+  it('hides the permalink when showPermalink is false, since the listing page is already there', () => {
+    // ListingDetailStatic renders this on the listing page itself — a link
+    // to the page you're already on is a self-link, not an internal link.
+    render(
+      <ListingDetail venue={venue} distanceMiles={1.2} onClose={() => {}} showPermalink={false} />
+    );
+    expect(screen.queryByRole('link', { name: /full listing/i })).not.toBeInTheDocument();
+  });
 });
 
 describe('ListingDetail — occurrence', () => {

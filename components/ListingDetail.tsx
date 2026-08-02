@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { X, Globe } from 'lucide-react';
 import TrustStamp from './TrustStamp';
 import VerificationTrail from './VerificationTrail';
@@ -12,6 +13,7 @@ import { useMounted } from '@/lib/useMounted';
 import { formatAddress } from '@/lib/address';
 import { confirmationState } from '@/lib/trust';
 import { upcomingThemes } from '@/lib/status';
+import { eventPath } from '@/lib/urls';
 import type { TriviaVenue } from '@/lib/types';
 import { DAY_FULL } from '@/lib/days';
 
@@ -21,9 +23,13 @@ interface Props {
   venue: TriviaVenue;
   distanceMiles: number;
   onClose: () => void;
+  /** Whether to show the "View full listing" permalink. Defaults to true for
+   *  the overlay; the listing page itself passes false since a link to the
+   *  page you're already on is a self-link, not an internal link. */
+  showPermalink?: boolean;
 }
 
-export default function ListingDetail({ venue, distanceMiles, onClose }: Props) {
+export default function ListingDetail({ venue, distanceMiles, onClose, showPermalink = true }: Props) {
   // The occurrence stays behind useMounted: a static page must not bake in a
   // date, and "On tonight" is wrong within a day of being written.
   const mounted = useMounted();
@@ -114,16 +120,27 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           <VerificationTrail verification={venue.verification} domain={domain} />
         </div>
 
-        {/* 8. Website CTA */}
-        <a
-          href={venue.websiteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 w-full py-3 bg-brass text-ink font-semibold text-[14px] rounded-lg hover:bg-brass-soft transition-colors"
-        >
-          <Globe size={14} />
-          Visit their website
-        </a>
+        {/* 8. Website CTA — paired with the permalink so the two read as a
+            single "where to go next" group rather than one floating loose. */}
+        <div className="flex flex-col items-center gap-2">
+          <a
+            href={venue.websiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 w-full py-3 bg-brass text-ink font-semibold text-[14px] rounded-lg hover:bg-brass-soft transition-colors"
+          >
+            <Globe size={14} />
+            Visit their website
+          </a>
+          {showPermalink && (
+            <Link
+              href={eventPath(venue)}
+              className="text-[12px] text-chalk-dim hover:text-chalk transition-colors"
+            >
+              View full listing →
+            </Link>
+          )}
+        </div>
 
         {/* 9. Spot something wrong? */}
         <ReportIssueForm venueName={venue.name} />

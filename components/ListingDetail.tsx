@@ -39,16 +39,13 @@ export default function ListingDetail({
   showPermalink = true,
   now,
 }: Props) {
-  // A supplied `now` means a server render that is safe to compute from: the
-  // listing route revalidates hourly, so a baked-in date cannot go more than
-  // an hour stale, and §4 needs the themes and the status strip in the server
-  // HTML — a crawler never runs the client render.
-  //
-  // Without it — the overlay on `/` — the value stays behind useMounted, where
-  // a server/client disagreement about what day it is would be a hydration
-  // hazard.
+  // Server render and first client render both use `now` — identical, so no
+  // hydration mismatch, and the themes and status strip still land in the
+  // indexable HTML. After mount the client switches to its own clock, because a
+  // page cached for up to an hour must not keep claiming "on tonight" past
+  // midnight.
   const mounted = useMounted();
-  const at = now ?? (mounted ? new Date() : null);
+  const at = mounted ? new Date() : (now ?? null);
   const occurrence = at ? nextOccurrence(venue, at) : null;
 
   // Freshness does not. Deferring it meant the server HTML fell back to

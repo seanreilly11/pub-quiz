@@ -158,6 +158,34 @@ describe('ListingDetail — §7 content hierarchy', () => {
   });
 });
 
+describe('ListingDetail — client clock takes over after mount', () => {
+  // The bug: `const at = now ?? (mounted ? new Date() : null)` short-circuits
+  // on `now` whenever it is supplied, so a server-rendered instant stays
+  // frozen forever — including after hydration. A page cached for up to an
+  // hour (revalidate = 3600) would keep claiming a stale date past midnight.
+  // jsdom resolves useMounted to true synchronously within render(), so this
+  // is reachable without a real browser.
+  it('discards a stale `now` once mounted and uses the real clock instead', () => {
+    vi.useFakeTimers();
+    // The real "today" is Tue 21 Jul 2026 — the venue's own quiz night, so a
+    // correct render says "On tonight".
+    vi.setSystemTime(new Date(2026, 6, 21, 9));
+    render(
+      <ListingDetail
+        venue={venue}
+        distanceMiles={0.4}
+        onClose={() => {}}
+        now={new Date(2020, 0, 1)}
+      />
+    );
+    // Buggy behaviour: `now` never lets go, so the occurrence is computed
+    // from 1 Jan 2020 instead — "Next: Tue 7 Jul" (formatShort carries no
+    // year), never "On tonight".
+    expect(screen.getByText(/on tonight/i)).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+});
+
 describe('ListingDetail — themes are in the SERVER html', () => {
   // §4: forward-dated themes are the thing we can answer that nobody else can
   // ("film quiz london" is a real query). A crawler only ever sees the server

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { nearestLive } from '@/lib/nearby';
 import { formatBadgeDate } from '@/lib/trust';
 import { DAY_FULL } from '@/lib/days';
+import { eventPath } from '@/lib/urls';
 import type { TriviaVenue } from '@/lib/types';
 
 interface Props {
@@ -34,7 +35,7 @@ export default function EndedNotice({ venue }: Props) {
         {alternatives.map(v => (
           <li key={v.id}>
             <Link
-              href={`/quiz/${v.city.toLowerCase()}/${v.slug}`}
+              href={eventPath(v)}
               className="flex items-baseline justify-between gap-3 rounded-lg bg-ink px-3 py-2 hover:bg-bottle2 transition-colors"
             >
               <span className="text-[13px] text-chalk">{v.name}</span>

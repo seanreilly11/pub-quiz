@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/Header';
@@ -7,8 +8,25 @@ import { getEventBySlug, allVenues } from '@/lib/data';
 import { distanceMilesFromUser } from '@/lib/geo';
 import { eventPath } from '@/lib/urls';
 import { resolveVenueAlias } from '@/lib/aliases';
+import { listingTitle, listingDescription } from '@/lib/listingMeta';
 
 interface Params { city: string; venue: string; event: string }
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { city, venue: venueSlug, event } = await params;
+  const venue = getEventBySlug(city, venueSlug, event);
+  if (!venue) return {};
+
+  const title = listingTitle(venue);
+  const description = listingDescription(venue);
+
+  return {
+    title,
+    description,
+    alternates: { canonical: eventPath(venue) },
+    openGraph: { title, description, type: 'website', url: eventPath(venue) },
+  };
+}
 
 export function generateStaticParams(): Params[] {
   // Ended listings included on purpose: §7a keeps their page rather than

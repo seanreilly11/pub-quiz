@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect, permanentRedirect, notFound } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/Header';
@@ -7,6 +8,21 @@ import { eventPath, venuePath } from '@/lib/urls';
 import { resolveVenueAlias } from '@/lib/aliases';
 
 interface Params { city: string; venue: string }
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { city, venue } = await params;
+  const quizzes = getVenueQuizzes(city, venue);
+  if (quizzes.length === 0) return {};
+
+  const pub = quizzes[0];
+  // Only ever rendered for a multi-quiz venue — the single-quiz case redirects
+  // before this page renders, and the event page carries the canonical there.
+  return {
+    title: `Pub Quizzes at ${pub.name}, ${pub.area} | Round Two`,
+    description: `${pub.name} in ${pub.area}, ${pub.city} runs ${quizzes.length} pub quizzes a week.`,
+    alternates: { canonical: venuePath(pub) },
+  };
+}
 
 export default async function VenuePage({ params }: { params: Promise<Params> }) {
   const { city, venue } = await params;

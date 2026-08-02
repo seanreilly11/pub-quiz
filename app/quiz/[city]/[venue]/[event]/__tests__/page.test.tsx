@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateStaticParams } from '../page';
+import { generateStaticParams, generateMetadata } from '../page';
 import { allVenues } from '@/lib/data';
 
 describe('generateStaticParams', () => {
@@ -23,5 +23,25 @@ describe('generateStaticParams', () => {
       venue: 'the-old-forge-peckham',
       event: 'tuesday-quiz',
     });
+  });
+});
+
+describe('generateMetadata', () => {
+  it('canonicalises to the page itself', async () => {
+    const meta = await generateMetadata({
+      params: Promise.resolve({
+        city: 'london',
+        venue: 'the-foxed-badger-shoreditch',
+        event: 'tuesday-quiz',
+      }),
+    });
+    expect(meta.alternates?.canonical).toBe('/quiz/london/the-foxed-badger-shoreditch/tuesday-quiz');
+  });
+
+  it('returns empty metadata for an unknown listing rather than throwing', async () => {
+    const meta = await generateMetadata({
+      params: Promise.resolve({ city: 'london', venue: 'nope', event: 'nope' }),
+    });
+    expect(meta).toEqual({});
   });
 });

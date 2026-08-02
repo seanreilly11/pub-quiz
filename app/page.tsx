@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import HomeClient from '@/components/HomeClient';
 import type { FilterState, DayKey } from '@/lib/types';
@@ -9,6 +10,13 @@ interface SearchParams {
   q?: string;
   tonight?: string;
 }
+
+export const metadata: Metadata = {
+  // Filters are query parameters and the detail overlay does not change the
+  // URL, so every permutation of `/` is the same document. §4 requires the
+  // overlay never to become a second indexable copy of a listing.
+  alternates: { canonical: '/' },
+};
 
 const VALID_DAYS = new Set(['mon','tue','wed','thu','fri','sat','sun']);
 

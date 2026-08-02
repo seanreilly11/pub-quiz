@@ -55,8 +55,15 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   const { city, venue: venueSlug, event } = await params;
   const venue = getEventBySlug(city, venueSlug, event);
   if (!venue) {
+    // Only redirect when the destination actually resolves — a retired venue
+    // slug paired with an event slug that was never real (or lived on a
+    // different venue) must not 308 to a page that itself 404s. A 308 is
+    // cached near-permanently, so that would be a permanent redirect to a
+    // dead end.
     const current = resolveVenueAlias(city, venueSlug);
-    if (current) permanentRedirect(eventPath({ city, slug: current, eventSlug: event }));
+    if (current && getEventBySlug(city, current, event)) {
+      permanentRedirect(eventPath({ city, slug: current, eventSlug: event }));
+    }
     notFound();
   }
 

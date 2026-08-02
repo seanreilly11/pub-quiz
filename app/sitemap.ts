@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { allVenues } from '@/lib/data';
 import { eventPath, venuePath, absoluteUrl } from '@/lib/urls';
 import { parseISODate } from '@/lib/dates';
+import { chooserVenues } from '@/lib/chooserVenues';
 
 const STATIC_PATHS = ['/meet', '/privacy', '/cookies', '/terms'];
 
@@ -10,20 +11,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // A venue-level URL is only a destination when the pub runs more than one
   // quiz. With one quiz it 307s, and listing a redirect just spends crawl
-  // budget rediscovering it.
-  const quizCount = new Map<string, number>();
-  for (const v of venues) quizCount.set(v.slug, (quizCount.get(v.slug) ?? 0) + 1);
-
-  const choosers = [...new Set(venues.filter(v => quizCount.get(v.slug)! > 1).map(v => v.slug))]
-    .map(slug => {
-      const v = venues.find(x => x.slug === slug)!;
-      return {
-        url: absoluteUrl(venuePath(v)),
-        lastModified: lastChecked(v.verification.confirmedDate ?? v.verification.foundDate),
-        changeFrequency: 'monthly' as const,
-        priority: 0.5,
-      };
-    });
+  // budget rediscovering it. Grouped by city + slug — the same key every
+  // other lookup in the codebase uses — so two venues in different cities
+  // that happen to share a slug are never merged into a false multi-quiz venue.
+  const choosers = chooserVenues(venues).map(v => ({
+    url: absoluteUrl(venuePath(v)),
+    lastModified: lastChecked(v.verification.confirmedDate ?? v.verification.foundDate),
+    changeFrequency: 'monthly' as const,
+    priority: 0.5,
+  }));
 
   return [
     { url: absoluteUrl(''), lastModified: new Date(), changeFrequency: 'daily', priority: 1 },

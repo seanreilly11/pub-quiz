@@ -15,11 +15,15 @@ import { nextOccurrence } from '@/lib/occurrence';
 
 interface Params { city: string; venue: string; event: string }
 
-// nextOccurrence(venue, new Date()) is only ever fresh if this route actually
-// renders per request. Without this, Next prerenders once at build time and
-// bakes in that day's date — the JSON-LD startDate goes stale the next day.
-// generateStaticParams below still governs which paths exist.
-export const dynamic = 'force-dynamic';
+// nextOccurrence(venue, new Date()) is read during render, so without a
+// revalidation window Next would prerender once at build time and bake in that
+// day's date — the JSON-LD startDate would go stale the next morning.
+//
+// An hour, not force-dynamic: these are the pages we most want a crawler to get
+// from cache, and the value only moves when a calendar day turns over, so
+// per-request rendering would buy nothing. generateStaticParams still governs
+// which paths exist.
+export const revalidate = 3600;
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { city, venue: venueSlug, event } = await params;

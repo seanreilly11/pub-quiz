@@ -157,3 +157,38 @@ describe('ListingDetail — §7 content hierarchy', () => {
     expect(screen.getByRole('button', { name: /spot something wrong/i })).toBeInTheDocument();
   });
 });
+
+describe('ListingDetail — themes are in the SERVER html', () => {
+  // §4: forward-dated themes are the thing we can answer that nobody else can
+  // ("film quiz london" is a real query). A crawler only ever sees the server
+  // HTML, so a client-only render makes them worthless for search. jsdom
+  // resolves useMounted to true immediately, so only a real server render
+  // catches a regression here.
+  const foxed = getEventBySlug('london', 'the-foxed-badger-shoreditch', 'tuesday-quiz')!;
+  const NOW = new Date(2026, 6, 21); // Tue 21 Jul 2026
+
+  it('renders the theme schedule server-side when given a date', () => {
+    const html = renderToString(
+      <ListingDetail venue={foxed} distanceMiles={1.2} onClose={() => {}} now={NOW} />
+    );
+    expect(html).toContain('Coming up');
+    expect(html).toContain('90s music');
+  });
+
+  it('renders the status strip server-side when given a date', () => {
+    const html = renderToString(
+      <ListingDetail venue={foxed} distanceMiles={1.2} onClose={() => {}} now={NOW} />
+    );
+    expect(html).toContain('On tonight');
+  });
+
+  it('omits the occurrence when no date is given', () => {
+    // The overlay on `/` has no server-safe date to work from, so this stays
+    // behind useMounted — a server/client disagreement about what day it is
+    // would be a hydration hazard.
+    const html = renderToString(
+      <ListingDetail venue={foxed} distanceMiles={1.2} onClose={() => {}} />
+    );
+    expect(html).not.toContain('Coming up');
+  });
+});

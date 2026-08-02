@@ -27,13 +27,29 @@ interface Props {
    *  the overlay; the listing page itself passes false since a link to the
    *  page you're already on is a self-link, not an internal link. */
   showPermalink?: boolean;
+  /** The date to resolve the next occurrence against. Supplied only by the
+   *  server-rendered listing page — see below. */
+  now?: Date;
 }
 
-export default function ListingDetail({ venue, distanceMiles, onClose, showPermalink = true }: Props) {
-  // The occurrence stays behind useMounted: a static page must not bake in a
-  // date, and "On tonight" is wrong within a day of being written.
+export default function ListingDetail({
+  venue,
+  distanceMiles,
+  onClose,
+  showPermalink = true,
+  now,
+}: Props) {
+  // A supplied `now` means a server render that is safe to compute from: the
+  // listing route revalidates hourly, so a baked-in date cannot go more than
+  // an hour stale, and §4 needs the themes and the status strip in the server
+  // HTML — a crawler never runs the client render.
+  //
+  // Without it — the overlay on `/` — the value stays behind useMounted, where
+  // a server/client disagreement about what day it is would be a hydration
+  // hazard.
   const mounted = useMounted();
-  const occurrence = mounted ? nextOccurrence(venue, new Date()) : null;
+  const at = now ?? (mounted ? new Date() : null);
+  const occurrence = at ? nextOccurrence(venue, at) : null;
 
   // Freshness does not. Deferring it meant the server HTML fell back to
   // 'fresh', serving — and indexing — a sixteen-month-old confirmation as
@@ -79,7 +95,9 @@ export default function ListingDetail({ venue, distanceMiles, onClose, showPerma
         {occurrence && <StatusStrip venue={venue} occurrence={occurrence} />}
 
         {/* Forward theme schedule sits directly below the strip */}
-        {occurrence && <ThemeSchedule themes={upcomingThemes(venue, new Date())} />}
+        {/* `at`, not a fresh Date: the strip and the schedule must never
+            disagree about which day they are describing. */}
+        {occurrence && at && <ThemeSchedule themes={upcomingThemes(venue, at)} />}
 
         {/* 3. Trust stamp — above the facts, never buried below the fee */}
         <div className="mb-4">

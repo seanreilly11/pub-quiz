@@ -60,7 +60,10 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
     notFound();
   }
 
-  const ld = eventJsonLd(venue, nextOccurrence(venue, new Date()));
+  // One instant for both the structured data and the visible page, so the
+  // JSON-LD startDate and the rendered "on tonight" line can never disagree.
+  const now = new Date();
+  const ld = eventJsonLd(venue, nextOccurrence(venue, now));
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -73,7 +76,11 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
         {venue.status === 'ended' ? (
           <EndedNotice venue={venue} />
         ) : (
-          <ListingDetailStatic venue={venue} distanceMiles={distanceMilesFromUser(venue.lat, venue.lng)} />
+          <ListingDetailStatic
+            venue={venue}
+            distanceMiles={distanceMilesFromUser(venue.lat, venue.lng)}
+            now={now}
+          />
         )}
       </main>
     </div>

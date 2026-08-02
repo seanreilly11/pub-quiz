@@ -4,6 +4,7 @@ import { DAY_FULL } from './days';
 import { addressLine1 } from './address';
 import { toISODate, to24Hour } from './dates';
 import { eventPath, absoluteUrl } from './urls';
+import { holidayState } from './status';
 
 export interface EventLd {
   '@context': 'https://schema.org';
@@ -60,6 +61,10 @@ function priceFrom(raw: string | null): string | null {
  */
 export function eventJsonLd(venue: TriviaVenue, occ: Occurrence | null): EventLd | null {
   if (!occ || venue.status !== 'live') return null;
+  // §7a: if we cannot confirm the night runs, we must not tell a machine it does.
+  // A schema.org Event without a startDate is not rich-result eligible anyway,
+  // so there is nothing to salvage by emitting a partial record.
+  if (holidayState(venue, occ)?.kind === 'unconfirmed') return null;
 
   const time = to24Hour(occ.time);
   const price = priceFrom(venue.entryFeeRaw);

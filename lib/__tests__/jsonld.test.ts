@@ -87,4 +87,32 @@ describe('eventJsonLd', () => {
     const v = getEventBySlug('london', 'the-old-forge-peckham', 'tuesday-quiz')!;
     expect(eventJsonLd(v, nextOccurrence(v, NOW))).toBeNull();
   });
+
+  describe('§7a — unconfirmed holiday must not publish a definite Event', () => {
+    // StatusStrip renders "Not confirmed for this date" for both of these
+    // (holidayState kind 'unconfirmed'). Emitting EventScheduled + a definite
+    // startDate here is the exact contradiction §7a forbids: a machine would
+    // be told the quiz is definitely on while the page says we can't confirm it.
+    it('emits nothing for a Summer bank holiday with no matching occurrence row', () => {
+      const j = ld('the-red-lion-bermondsey', 'monday-quiz', new Date(2026, 7, 25));
+      expect(j).toBeNull();
+    });
+
+    it('emits nothing for a Boxing Day substitute with no matching occurrence row', () => {
+      const j = ld('the-brass-monkey-deptford', 'monday-music-quiz', new Date(2026, 11, 24));
+      expect(j).toBeNull();
+    });
+
+    it('still emits an Event for a normal, holiday-free occurrence', () => {
+      // Guards against the fix over-reaching and swallowing every listing.
+      expect(ld('the-foxed-badger-shoreditch', 'tuesday-quiz')).not.toBeNull();
+    });
+
+    it('still emits an Event when a holiday occurrence row confirms the night runs', () => {
+      // The Crown, Shepherdess Walk: a 'special' row confirms Christmas Day
+      // running as normal (holidayState kind 'on'), so this is not unconfirmed.
+      const j = ld('the-crown-hoxton-shepherdess-walk', 'friday-quiz', new Date(2026, 11, 20));
+      expect(j).not.toBeNull();
+    });
+  });
 });

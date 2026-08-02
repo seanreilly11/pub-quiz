@@ -267,6 +267,16 @@ function withDistance(venues: TriviaVenue[]): VenueWithDistance[] {
     .sort((a, b) => a._distanceMiles - b._distanceMiles);
 }
 
+/**
+ * Every listing, ended included, sorted by distance.
+ *
+ * Callers that render *choices* want `getVenues`; callers that render *the
+ * record* — the listing page, the sitemap, the dataset assertions — want this.
+ */
+export function allVenues(): VenueWithDistance[] {
+  return withDistance(RAW_VENUES);
+}
+
 export function getVenues(
   filters: Partial<FilterState> = {},
   now: Date = new Date()
@@ -276,6 +286,8 @@ export function getVenues(
 
   return withDistance(
     RAW_VENUES.filter(v => {
+      // An ended quiz keeps its page (§7a) but is never somewhere to go.
+      if (v.status !== 'live') return false;
       if (tonight && !nextOccurrence(v, now)?.isTonight) return false;
       if (!tonight && day !== 'any' && v.day !== day) return false;
       if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower))
@@ -285,8 +297,23 @@ export function getVenues(
   ).filter(v => v._distanceMiles <= within);
 }
 
-export function getVenueBySlug(city: string, slug: string): TriviaVenue | undefined {
+/** One quiz, resolved from a full three-segment URL. Ended quizzes resolve. */
+export function getEventBySlug(
+  city: string,
+  venueSlug: string,
+  eventSlug: string
+): TriviaVenue | undefined {
   return RAW_VENUES.find(
-    v => v.city.toLowerCase() === city.toLowerCase() && v.slug === slug
+    v =>
+      v.city.toLowerCase() === city.toLowerCase() &&
+      v.slug === venueSlug &&
+      v.eventSlug === eventSlug
+  );
+}
+
+/** Every quiz at one pub. Empty when the venue slug is unknown. */
+export function getVenueQuizzes(city: string, venueSlug: string): TriviaVenue[] {
+  return RAW_VENUES.filter(
+    v => v.city.toLowerCase() === city.toLowerCase() && v.slug === venueSlug
   );
 }

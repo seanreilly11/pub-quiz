@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import EndedNotice from '../EndedNotice';
-import { getVenueBySlug } from '@/lib/data';
+import { getEventBySlug } from '@/lib/data';
 
-const ended = getVenueBySlug('london', 'the-old-forge-peckham')!;
+const ended = getEventBySlug('london', 'the-old-forge-peckham', 'tuesday-quiz')!;
 
 describe('EndedNotice', () => {
   it('states plainly that the quiz has ended', () => {

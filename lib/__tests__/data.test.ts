@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getVenues, getVenueBySlug } from '../data';
+import { getVenues, allVenues, getEventBySlug, getVenueQuizzes } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
 import { confirmationState } from '../trust';
@@ -10,11 +10,10 @@ const DAY_INDEX: Record<string, number> = {
 };
 
 describe('getVenues', () => {
-  it('returns every venue inside the default radius and no others', () => {
-    // Not a hand-maintained number: the figure moves whenever the dataset does.
-    // What matters is that the only thing dropped is distance.
-    const all = getVenues({ within: 100 });
-    const expected = all.filter(v => v._distanceMiles <= 5).length;
+  it('returns every live venue inside the default radius and no others', () => {
+    const expected = allVenues().filter(
+      v => v.status === 'live' && v._distanceMiles <= 5
+    ).length;
     expect(getVenues()).toHaveLength(expected);
     expect(expected).toBeGreaterThan(0);
   });
@@ -54,15 +53,54 @@ describe('getVenues', () => {
   });
 });
 
-describe('getVenueBySlug', () => {
-  it('finds a venue by city and slug', () => {
-    const v = getVenueBySlug('london', 'the-foxed-badger-shoreditch');
-    expect(v).toBeDefined();
-    expect(v!.name).toBe('The Foxed Badger');
+describe('ended quizzes', () => {
+  it('are hidden from results', () => {
+    // §7a: an ended quiz keeps its page but must not be offered as somewhere
+    // to go tonight.
+    expect(getVenues({ within: 100 }).some(v => v.status === 'ended')).toBe(false);
   });
 
-  it('returns undefined for unknown slug', () => {
-    expect(getVenueBySlug('london', 'nope')).toBeUndefined();
+  it('are still in the full dataset', () => {
+    expect(allVenues().some(v => v.status === 'ended')).toBe(true);
+  });
+
+  it('still resolve to a page', () => {
+    const v = getEventBySlug('london', 'the-old-forge-peckham', 'tuesday-quiz');
+    expect(v?.status).toBe('ended');
+  });
+});
+
+describe('getEventBySlug', () => {
+  it('finds a quiz by city, venue slug and event slug', () => {
+    const v = getEventBySlug('london', 'the-brass-monkey-deptford', 'thursday-quiz');
+    expect(v?.day).toBe('thu');
+  });
+
+  it('is case-insensitive on the city', () => {
+    expect(getEventBySlug('London', 'the-foxed-badger-shoreditch', 'tuesday-quiz')).toBeDefined();
+  });
+
+  it('returns undefined when the event slug does not belong to the venue', () => {
+    expect(getEventBySlug('london', 'the-foxed-badger-shoreditch', 'friday-quiz')).toBeUndefined();
+  });
+});
+
+describe('getVenueQuizzes', () => {
+  it('returns both quizzes for a two-quiz pub', () => {
+    const quizzes = getVenueQuizzes('london', 'the-brass-monkey-deptford');
+    expect(quizzes).toHaveLength(2);
+  });
+
+  it('returns one quiz for a single-quiz pub', () => {
+    expect(getVenueQuizzes('london', 'the-foxed-badger-shoreditch')).toHaveLength(1);
+  });
+
+  it('returns an ended pub rather than nothing', () => {
+    expect(getVenueQuizzes('london', 'the-old-forge-peckham')).toHaveLength(1);
+  });
+
+  it('returns an empty array for an unknown venue', () => {
+    expect(getVenueQuizzes('london', 'no-such-pub-nowhere')).toEqual([]);
   });
 });
 
@@ -238,7 +276,7 @@ describe('venue slugs', () => {
 });
 
 describe('event slugs', () => {
-  const all = () => getVenues({ within: 100 });
+  const all = () => allVenues();
 
   it('gives every row an event slug', () => {
     for (const v of all()) {
@@ -271,7 +309,7 @@ describe('event slugs', () => {
 });
 
 describe('mock data — §7a required edge cases', () => {
-  const all = () => getVenues({ within: 100 });
+  const all = () => allVenues();
 
   it('includes at least two listings with a null entry fee, booking or host', () => {
     const unknowns = all().filter(

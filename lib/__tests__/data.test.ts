@@ -10,8 +10,13 @@ const DAY_INDEX: Record<string, number> = {
 };
 
 describe('getVenues', () => {
-  it('returns all 15 venues when no filters', () => {
-    expect(getVenues()).toHaveLength(15);
+  it('returns every venue inside the default radius and no others', () => {
+    // Not a hand-maintained number: the figure moves whenever the dataset does.
+    // What matters is that the only thing dropped is distance.
+    const all = getVenues({ within: 100 });
+    const expected = all.filter(v => v._distanceMiles <= 5).length;
+    expect(getVenues()).toHaveLength(expected);
+    expect(expected).toBeGreaterThan(0);
   });
 
   it('filters by day', () => {
@@ -253,6 +258,15 @@ describe('event slugs', () => {
     // must be unique.
     const keys = all().map(v => `${v.slug}/${v.eventSlug}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('includes one pub running two quizzes', () => {
+    const rows = all().filter(v => v.slug === 'the-brass-monkey-deptford');
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map(v => v.eventSlug)).size).toBe(2);
+    // Same pub, so the address and coordinates must be identical — the
+    // chooser page reads them from whichever row it happens to pick first.
+    expect(new Set(rows.map(v => `${v.lat},${v.lng},${v.postcode}`)).size).toBe(1);
   });
 });
 

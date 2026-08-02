@@ -64,6 +64,14 @@ export interface TriviaVenue {
   bookingRequired: boolean | null; // null = unknown
   host: string | null;             // null = unknown
   generalNotes: string | null;     // null = unknown
+  /** ONE short line for the card — the single most useful thing a stranger
+   *  needs to know ('Booking essential on Fridays', 'Arrive by 7:45').
+   *
+   *  Optional: a pub with nothing notable to say gets no note rather than
+   *  filler, and the card line collapses (§7a — never invent content). Distinct
+   *  from `generalNotes`, which is standing detail shown only on the listing,
+   *  and from an occurrence `note`, which is true for one night only. */
+  headlineNote?: string;
   foodDrinkDeals?: string;
   websiteUrl: string;
   verification: Verification;

@@ -432,3 +432,37 @@ describe('mock data — §7 status and theme cases', () => {
     }
   });
 });
+
+describe('headline notes', () => {
+  const all = () => allVenues();
+
+  it('gives most listings a headline note', () => {
+    // Optional by design (§7a: never invent content), but if almost nothing
+    // carried one the card line would be dead weight.
+    const withNote = all().filter(v => v.headlineNote);
+    expect(withNote.length).toBeGreaterThanOrEqual(Math.ceil(all().length / 2));
+  });
+
+  it('leaves at least one listing without one, so the collapsed card is built', () => {
+    expect(all().some(v => !v.headlineNote)).toBe(true);
+  });
+
+  it('keeps every note to one short line', () => {
+    // The card truncates with an ellipsis, but a note that always truncates is
+    // a note nobody can read. Authoring discipline, enforced.
+    for (const v of all()) {
+      if (!v.headlineNote) continue;
+      expect(v.headlineNote.length, `${v.slug}: "${v.headlineNote}"`).toBeLessThanOrEqual(60);
+      expect(v.headlineNote, v.slug).not.toContain('\n');
+    }
+  });
+
+  it('does not restate what the facts grid already shows', () => {
+    // "Every Tuesday, 8pm" is not a headline note — the card already says that.
+    // The note earns its line by saying something the fields cannot.
+    for (const v of all()) {
+      if (!v.headlineNote) continue;
+      expect(v.headlineNote.toLowerCase(), v.slug).not.toContain(v.startTime.toLowerCase());
+    }
+  });
+});

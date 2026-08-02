@@ -1,10 +1,12 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import ListingDetailStatic from '@/components/ListingDetailStatic';
 import EndedNotice from '@/components/EndedNotice';
 import { getEventBySlug, allVenues } from '@/lib/data';
 import { distanceMilesFromUser } from '@/lib/geo';
+import { eventPath } from '@/lib/urls';
+import { resolveVenueAlias } from '@/lib/aliases';
 
 interface Params { city: string; venue: string; event: string }
 
@@ -21,7 +23,11 @@ export function generateStaticParams(): Params[] {
 export default async function ListingPage({ params }: { params: Promise<Params> }) {
   const { city, venue: venueSlug, event } = await params;
   const venue = getEventBySlug(city, venueSlug, event);
-  if (!venue) notFound();
+  if (!venue) {
+    const current = resolveVenueAlias(city, venueSlug);
+    if (current) permanentRedirect(eventPath({ city, slug: current, eventSlug: event }));
+    notFound();
+  }
 
   return (
     <div className="flex flex-col min-h-screen">

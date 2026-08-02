@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const redirect = vi.fn((path: string) => { throw new Error(`REDIRECT:${path}`); });
+const permanentRedirect = vi.fn((path: string) => { throw new Error(`PERMANENT:${path}`); });
 const notFound = vi.fn(() => { throw new Error('NOT_FOUND'); });
 
-vi.mock('next/navigation', () => ({ redirect, notFound }));
+vi.mock('next/navigation', () => ({ redirect, permanentRedirect, notFound }));
 
 const { default: VenuePage } = await import('../page');
 
 beforeEach(() => {
   redirect.mockClear();
+  permanentRedirect.mockClear();
   notFound.mockClear();
 });
 
@@ -47,5 +49,20 @@ describe('/quiz/[city]/[venue]', () => {
     await expect(
       VenuePage({ params: Promise.resolve({ city: 'london', venue: 'no-such-pub-nowhere' }) })
     ).rejects.toThrow('NOT_FOUND');
+  });
+
+  it('permanently redirects a retired venue slug', async () => {
+    await expect(
+      VenuePage({ params: Promise.resolve({ city: 'london', venue: 'the-foxed-badger' }) })
+    ).rejects.toThrow('PERMANENT:/quiz/london/the-foxed-badger-shoreditch');
+    expect(notFound).not.toHaveBeenCalled();
+  });
+
+  it('does not use a permanent redirect for the single-quiz case', async () => {
+    await expect(
+      VenuePage({ params: Promise.resolve({ city: 'london', venue: 'the-foxed-badger-shoreditch' }) })
+    ).rejects.toThrow();
+    expect(permanentRedirect).not.toHaveBeenCalled();
+    expect(redirect).toHaveBeenCalledOnce();
   });
 });

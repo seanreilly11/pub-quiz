@@ -1,0 +1,27 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import LegalPage from '../LegalPage';
+
+describe('LegalPage', () => {
+  it('renders the title as the page heading', () => {
+    render(<LegalPage title="Privacy" updated="2026-08-02"><p>Body</p></LegalPage>);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Privacy');
+  });
+
+  it('says when it was last updated', () => {
+    render(<LegalPage title="Privacy" updated="2026-08-02"><p>Body</p></LegalPage>);
+    // formatBadgeDate never includes a year (see lib/trust.ts) — it strips the
+    // weekday from formatShort's 'Sun 2 Aug' and stops there.
+    expect(screen.getByText(/Last updated 2 Aug/)).toBeInTheDocument();
+  });
+
+  it('renders its children', () => {
+    render(<LegalPage title="Terms" updated="2026-08-02"><p>Specific text</p></LegalPage>);
+    expect(screen.getByText('Specific text')).toBeInTheDocument();
+  });
+
+  it('links back home', () => {
+    render(<LegalPage title="Terms" updated="2026-08-02"><p>x</p></LegalPage>);
+    expect(screen.getByRole('link', { name: /All quizzes/ })).toHaveAttribute('href', '/');
+  });
+});

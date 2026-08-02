@@ -217,9 +217,42 @@ describe('venue slugs', () => {
     expect(new Set(crowns.map(v => v.slug)).size).toBe(crowns.length);
   });
 
-  it('keeps every slug unique across the dataset', () => {
-    const slugs = getVenues({ within: 100 }).map(v => v.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
+  it('keeps one venue slug pinned to one pub', () => {
+    // Two rows may share a venue slug (a pub with two quizzes), but only if
+    // they are genuinely the same pub — otherwise the venue-level route would
+    // list quizzes from two different places.
+    const byVenueSlug = new Map<string, Set<string>>();
+    for (const v of getVenues({ within: 100 })) {
+      if (!byVenueSlug.has(v.slug)) byVenueSlug.set(v.slug, new Set());
+      byVenueSlug.get(v.slug)!.add(`${v.name}|${v.postcode}`);
+    }
+    for (const [slug, identities] of byVenueSlug) {
+      expect(identities.size, `${slug} maps to more than one pub`).toBe(1);
+    }
+  });
+});
+
+describe('event slugs', () => {
+  const all = () => getVenues({ within: 100 });
+
+  it('gives every row an event slug', () => {
+    for (const v of all()) {
+      expect(v.eventSlug, `${v.slug} eventSlug`).toBeTruthy();
+    }
+  });
+
+  it('uses only lowercase, digits and hyphens', () => {
+    for (const v of all()) {
+      expect(v.eventSlug, `${v.slug}/${v.eventSlug}`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    }
+  });
+
+  it('keeps venue slug + event slug unique across the dataset', () => {
+    // The venue slug alone is no longer unique — a pub with two quizzes is two
+    // rows sharing it. The pair is what a URL resolves on, so the pair is what
+    // must be unique.
+    const keys = all().map(v => `${v.slug}/${v.eventSlug}`);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
 

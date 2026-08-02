@@ -26,6 +26,11 @@ export type EventOccurrence =
 export interface TriviaVenue {
   id: string;
   slug: string;
+  /** Slug for this specific quiz, unique within the venue — e.g.
+   *  'thursday-quiz'. Separate from `slug` because one pub can run more than
+   *  one quiz; the URL carries both. Generated once and stored, never derived
+   *  at read time (§7a). */
+  eventSlug: string;
   name: string;
   area: string;
   /** Street name only, e.g. 'Pitfield St'. The short form, used to separate

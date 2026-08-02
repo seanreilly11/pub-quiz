@@ -5,7 +5,7 @@ import type { TriviaVenue } from '../types';
 
 function venue(overrides: Partial<TriviaVenue> = {}): TriviaVenue {
   return {
-    id: 'x', slug: 'x', name: 'X', area: 'A', street: 'S', city: 'London',
+    id: 'x', slug: 'x', eventSlug: 'friday-quiz', name: 'X', area: 'A', street: 'S', city: 'London',
     lat: 51.5, lng: -0.09,
     day: 'fri', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-12-25',

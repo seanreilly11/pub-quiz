@@ -232,17 +232,17 @@ Each row gets an `eventSlug` on the same line as `slug`. Use the quiz's day, sin
 | 2 | `anchor-compass-london-bridge` | `wednesday-quiz` |
 | 3 | `the-tipsy-vicar-clerkenwell` | `monday-quiz` |
 | 4 | `brunels-arms-bermondsey` | `thursday-quiz` |
-| 5 | `the-hopful-islington` | `wednesday-quiz` |
-| 6 | `quill-quaver-city-of-london` | `thursday-quiz` |
-| 7 | `salty-parrot-southwark` | `sunday-quiz` |
+| 5 | `the-hopful-islington` | `sunday-quiz` |
+| 6 | `quill-quaver-city-of-london` | `wednesday-quiz` |
+| 7 | `salty-parrot-southwark` | `thursday-quiz` |
 | 8 | `wickham-tavern-bethnal-green` | `tuesday-quiz` |
 | 9 | `bell-whistle-hoxton` | `friday-quiz` |
-| 10 | `crooked-anchor-whitechapel` | `thursday-quiz` |
-| 15 | `the-old-forge-peckham` | `wednesday-quiz` |
-| 11 | `the-red-lion-hoxton` | `monday-quiz` |
-| 12 | `the-red-lion-bermondsey` | `tuesday-quiz` |
-| 13 | `the-crown-hoxton-pitfield-street` | `thursday-quiz` |
-| 14 | `the-crown-hoxton-shepherdess-walk` | `wednesday-quiz` |
+| 10 | `crooked-anchor-whitechapel` | `saturday-quiz` |
+| 15 | `the-old-forge-peckham` | `tuesday-quiz` |
+| 11 | `the-red-lion-hoxton` | `thursday-quiz` |
+| 12 | `the-red-lion-bermondsey` | `monday-quiz` |
+| 13 | `the-crown-hoxton-pitfield-street` | `wednesday-quiz` |
+| 14 | `the-crown-hoxton-shepherdess-walk` | `friday-quiz` |
 
 **The eventSlug must match the row's actual `day` field.** Read each row's `day` before writing its `eventSlug` and use the table only to confirm — if a row's `day` disagrees with the table, the row wins and the table is stale.
 
@@ -400,7 +400,7 @@ describe('ended quizzes', () => {
   });
 
   it('still resolve to a page', () => {
-    const v = getEventBySlug('london', 'the-old-forge-peckham', 'wednesday-quiz');
+    const v = getEventBySlug('london', 'the-old-forge-peckham', 'tuesday-quiz');
     expect(v?.status).toBe('ended');
   });
 });
@@ -464,7 +464,7 @@ Do the same for the `const all` in the `event slugs` block from Task 2.
 
 The existing `it('finds a venue by city and slug', ...)` and `it('returns undefined for unknown slug', ...)` around `lib/__tests__/data.test.ts:53-61` call `getVenueBySlug`, which this task removes. Delete both — they are superseded by the `getEventBySlug` block above.
 
-In `lib/__tests__/address.test.ts`, change line 42 from `for (const v of getVenues({ within: 100 })) {` to `for (const v of allVenues()) {` and line 56 from `getVenues({ within: 100 })` to `allVenues()`, updating the import on line 3 to `import { getEventBySlug, allVenues } from '../data';`. Line 49 calls `getVenueBySlug('london', 'the-red-lion-hoxton')` — change to `getEventBySlug('london', 'the-red-lion-hoxton', 'monday-quiz')`.
+In `lib/__tests__/address.test.ts`, change line 42 from `for (const v of getVenues({ within: 100 })) {` to `for (const v of allVenues()) {` and line 56 from `getVenues({ within: 100 })` to `allVenues()`, updating the import on line 3 to `import { getEventBySlug, allVenues } from '../data';`. Line 49 calls `getVenueBySlug('london', 'the-red-lion-hoxton')` — change to `getEventBySlug('london', 'the-red-lion-hoxton', 'thursday-quiz')`.
 
 - [ ] **Step 2: Run and watch it fail**
 
@@ -602,7 +602,7 @@ describe('generateStaticParams', () => {
     expect(generateStaticParams()).toContainEqual({
       city: 'london',
       venue: 'the-old-forge-peckham',
-      event: 'wednesday-quiz',
+      event: 'tuesday-quiz',
     });
   });
 });
@@ -879,7 +879,7 @@ describe('/quiz/[city]/[venue]', () => {
   it('redirects to an ended quiz rather than 404ing', async () => {
     await expect(
       VenuePage({ params: Promise.resolve({ city: 'london', venue: 'the-old-forge-peckham' }) })
-    ).rejects.toThrow('REDIRECT:/quiz/london/the-old-forge-peckham/wednesday-quiz');
+    ).rejects.toThrow('REDIRECT:/quiz/london/the-old-forge-peckham/tuesday-quiz');
   });
 
   it('404s an unknown venue', async () => {
@@ -1160,8 +1160,8 @@ import { getEventBySlug } from '../data';
 
 const foxed = getEventBySlug('london', 'the-foxed-badger-shoreditch', 'tuesday-quiz')!;
 const free = getEventBySlug('london', 'anchor-compass-london-bridge', 'wednesday-quiz')!;
-const unknownFee = getEventBySlug('london', 'the-red-lion-hoxton', 'monday-quiz')!;
-const ended = getEventBySlug('london', 'the-old-forge-peckham', 'wednesday-quiz')!;
+const unknownFee = getEventBySlug('london', 'the-red-lion-hoxton', 'thursday-quiz')!;
+const ended = getEventBySlug('london', 'the-old-forge-peckham', 'tuesday-quiz')!;
 
 describe('listingTitle', () => {
   it('leads with the day and the pub, the way the query is typed', () => {
@@ -1552,7 +1552,7 @@ describe('eventJsonLd', () => {
   it('omits offers entirely when the fee is unknown', () => {
     // §7a: an unknown fee is not free. Publishing price 0 would be a lie a
     // machine repeats.
-    expect(ld('the-red-lion-hoxton', 'monday-quiz')!.offers).toBeUndefined();
+    expect(ld('the-red-lion-hoxton', 'thursday-quiz')!.offers).toBeUndefined();
   });
 
   it('is EventScheduled by default', () => {
@@ -1568,7 +1568,7 @@ describe('eventJsonLd', () => {
   it('returns null for an ended quiz', () => {
     // There is no next occurrence, so there is no Event to describe. The page
     // still exists and is still indexed — it just is not an event any more.
-    const v = getEventBySlug('london', 'the-old-forge-peckham', 'wednesday-quiz')!;
+    const v = getEventBySlug('london', 'the-old-forge-peckham', 'tuesday-quiz')!;
     expect(eventJsonLd(v, nextOccurrence(v, NOW))).toBeNull();
   });
 });
@@ -1847,7 +1847,7 @@ describe('sitemap', () => {
   });
 
   it('includes the ended listing, which keeps its SEO equity', () => {
-    expect(urls()).toContain(`${SITE_URL}/quiz/london/the-old-forge-peckham/wednesday-quiz`);
+    expect(urls()).toContain(`${SITE_URL}/quiz/london/the-old-forge-peckham/tuesday-quiz`);
   });
 
   it('includes the static pages', () => {
@@ -2361,7 +2361,7 @@ Walk every route and confirm:
 - `/quiz/london/the-foxed-badger-shoreditch` → 307 to `.../tuesday-quiz`
 - `/quiz/london/the-brass-monkey-deptford` → chooser, both links work
 - `/quiz/london/the-foxed-badger` → 308 to `/quiz/london/the-foxed-badger-shoreditch`, then 307 onward
-- `/quiz/london/the-old-forge-peckham/wednesday-quiz` → 200 with the ended notice and nearby list
+- `/quiz/london/the-old-forge-peckham/tuesday-quiz` → 200 with the ended notice and nearby list
 - `/sitemap.xml` → every listing, no `/admin`
 - `/robots.txt` → `Disallow: /admin` and the sitemap line
 - `/privacy`, `/cookies`, `/terms` → render

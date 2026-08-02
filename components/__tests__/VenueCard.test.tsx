@@ -5,7 +5,7 @@ import VenueCard from '../VenueCard';
 import type { VenueWithDistance } from '@/lib/data';
 
 const mockVenue: VenueWithDistance = {
-  id: '1', slug: 'the-foxed-badger-shoreditch', name: 'The Foxed Badger',
+  id: '1', slug: 'the-foxed-badger-shoreditch', eventSlug: 'tuesday-quiz', name: 'The Foxed Badger',
   area: 'Shoreditch', street: 'Rivington St', city: 'London', lat: 51.5220, lng: -0.0780,
   day: 'tue', startTime: '8:00pm',
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',

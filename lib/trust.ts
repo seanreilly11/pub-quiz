@@ -8,6 +8,18 @@ export function formatBadgeDate(iso: string | null): string | null {
   return formatShort(parseISODate(iso)).split(' ').slice(1).join(' ');
 }
 
+/**
+ * The date we last checked this listing was still accurate.
+ *
+ * A pub reply is the strong signal, so it wins whenever we have one; a scrape
+ * date (`foundDate`) is the fallback for a website-sourced listing that has
+ * never had a reply. Centralised because the sitemap and EndedNotice both
+ * need "the date we last checked" and must agree on what that means.
+ */
+export function lastCheckedDate(v: Verification): string {
+  return v.confirmedDate ?? v.foundDate;
+}
+
 export type ConfirmationAge = 'fresh' | 'ageing' | 'stale';
 
 export interface ConfirmationState {

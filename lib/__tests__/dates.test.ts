@@ -8,6 +8,7 @@ import {
   weekdayIndex,
   formatShort,
   nthWeekdayOfMonth,
+  to24Hour,
 } from '../dates';
 
 describe('startOfLocalDay', () => {
@@ -116,5 +117,43 @@ describe('nthWeekdayOfMonth', () => {
   it('returns null when the overflow crosses a year boundary', () => {
     // December 2026 has only four Sundays (6, 13, 20, 27); a 5th overflows into 2027
     expect(nthWeekdayOfMonth(2026, 11, 0, 5)).toBeNull();
+  });
+});
+
+describe('to24Hour', () => {
+  it('converts an evening display time', () => {
+    expect(to24Hour('8:00pm')).toBe('20:00');
+  });
+
+  it('converts a half-hour', () => {
+    expect(to24Hour('7:30pm')).toBe('19:30');
+  });
+
+  it('leaves noon at 12', () => {
+    expect(to24Hour('12:00pm')).toBe('12:00');
+  });
+
+  it('maps midnight to 00', () => {
+    expect(to24Hour('12:30am')).toBe('00:30');
+  });
+
+  it('pads a morning hour', () => {
+    expect(to24Hour('9:15am')).toBe('09:15');
+  });
+
+  it('returns null for something it cannot parse', () => {
+    // Better to omit startDate from the JSON-LD than to publish a wrong one.
+    expect(to24Hour('evenings')).toBeNull();
+  });
+
+  it('rejects an out-of-range minute rather than publishing an invalid ISO time', () => {
+    // '8:75pm' would otherwise become '20:75' — a wrong startDate published
+    // to third parties is exactly what this function's doc comment exists
+    // to prevent.
+    expect(to24Hour('8:75pm')).toBeNull();
+  });
+
+  it('accepts the top of the valid minute range', () => {
+    expect(to24Hour('8:59pm')).toBe('20:59');
   });
 });

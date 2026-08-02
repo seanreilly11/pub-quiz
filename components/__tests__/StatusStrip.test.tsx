@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import StatusStrip from '../StatusStrip';
-import { getVenueBySlug } from '@/lib/data';
+import { getEventBySlug } from '@/lib/data';
 import { nextOccurrence } from '@/lib/occurrence';
 
-const venue = getVenueBySlug('london', 'the-foxed-badger-shoreditch')!;
+const venue = getEventBySlug('london', 'the-foxed-badger-shoreditch', 'tuesday-quiz')!;
 const occ = (from: Date) => nextOccurrence(venue, from)!;
 
 describe('StatusStrip', () => {
@@ -49,7 +49,7 @@ describe('StatusStrip', () => {
     // A venue with no occurrences at all — the-foxed-badger-shoreditch (used
     // as `venue` above) picked up a themed run in §7's mock data, so it no
     // longer proves absence.
-    const themeless = getVenueBySlug('london', 'bell-whistle-hoxton')!;
+    const themeless = getEventBySlug('london', 'bell-whistle-hoxton', 'friday-quiz')!;
     render(
       <StatusStrip venue={themeless} occurrence={nextOccurrence(themeless, new Date(2026, 6, 22))!} />
     );

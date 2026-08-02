@@ -1,7 +1,8 @@
-import Link from 'next/link';
+import QuizLinkRow from './QuizLinkRow';
 import { nearestLive } from '@/lib/nearby';
-import { formatBadgeDate } from '@/lib/trust';
+import { formatBadgeDate, lastCheckedDate } from '@/lib/trust';
 import { DAY_FULL } from '@/lib/days';
+import { eventPath } from '@/lib/urls';
 import type { TriviaVenue } from '@/lib/types';
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
  */
 export default function EndedNotice({ venue }: Props) {
   const alternatives = nearestLive(venue, 5);
-  const last = formatBadgeDate(venue.verification.confirmedDate ?? venue.verification.foundDate);
+  const last = formatBadgeDate(lastCheckedDate(venue.verification));
 
   return (
     <section className="rounded-xl border border-line bg-bottle p-5">
@@ -33,15 +34,11 @@ export default function EndedNotice({ venue }: Props) {
       <ul className="flex flex-col gap-1.5">
         {alternatives.map(v => (
           <li key={v.id}>
-            <Link
-              href={`/quiz/${v.city.toLowerCase()}/${v.slug}`}
-              className="flex items-baseline justify-between gap-3 rounded-lg bg-ink px-3 py-2 hover:bg-bottle2 transition-colors"
-            >
-              <span className="text-[13px] text-chalk">{v.name}</span>
-              <span className="text-[11px] text-chalk-dim">
-                {v.area} · {v._distanceMiles.toFixed(1)} mi
-              </span>
-            </Link>
+            <QuizLinkRow
+              href={eventPath(v)}
+              primary={v.name}
+              detail={`${v.area} · ${v._distanceMiles.toFixed(1)} mi`}
+            />
           </li>
         ))}
       </ul>

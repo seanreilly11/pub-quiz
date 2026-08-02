@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { addressLine1, formatAddress } from '../address';
-import { getVenueBySlug, getVenues } from '../data';
+import { getEventBySlug, allVenues } from '../data';
 import type { TriviaVenue } from '../types';
 
 const base = {
@@ -39,21 +39,21 @@ describe('mock data — addresses', () => {
   it('gives every venue a house number and a postcode', () => {
     // §7a: the full address always appears on detail and share links, so a
     // shared link is never ambiguous. That needs more than street + area.
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of allVenues()) {
       expect(v.houseNumber, `${v.slug} houseNumber`).toBeTruthy();
       expect(v.postcode, `${v.slug} postcode`).toBeTruthy();
     }
   });
 
   it('formats a real venue into a full postal address', () => {
-    const v = getVenueBySlug('london', 'the-red-lion-hoxton')!;
+    const v = getEventBySlug('london', 'the-red-lion-hoxton', 'thursday-quiz')!;
     expect(formatAddress(v)).toMatch(/^\d+ .+, Hoxton, [A-Z]{1,2}\d/);
   });
 
   it('gives the two Crowns in Hoxton different postcodes', () => {
     // Same name, same area, same-ish street names — the postcode is the last
     // thing that makes a shared link unambiguous.
-    const crowns = getVenues({ within: 100 }).filter(
+    const crowns = allVenues().filter(
       v => v.name === 'The Crown' && v.area === 'Hoxton'
     );
     expect(crowns).toHaveLength(2);

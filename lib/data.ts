@@ -6,7 +6,7 @@ export type VenueWithDistance = TriviaVenue & { _distanceMiles: number };
 
 const RAW_VENUES: TriviaVenue[] = [
   {
-    id: '1', slug: 'the-foxed-badger-shoreditch', name: 'The Foxed Badger',
+    id: '1', slug: 'the-foxed-badger-shoreditch', eventSlug: 'tuesday-quiz', name: 'The Foxed Badger',
     area: 'Shoreditch', street: 'Rivington St', houseNumber: '62', postcode: 'EC2A 3AY', city: 'London', lat: 51.5220, lng: -0.0780,
     day: 'tue', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
@@ -24,7 +24,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '2', slug: 'anchor-compass-london-bridge', name: 'Anchor & Compass',
+    id: '2', slug: 'anchor-compass-london-bridge', eventSlug: 'wednesday-quiz', name: 'Anchor & Compass',
     area: 'London Bridge', street: 'Tooley St', houseNumber: '114', postcode: 'SE1 2TF', city: 'London', lat: 51.5045, lng: -0.0865,
     day: 'wed', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
@@ -36,7 +36,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '3', slug: 'the-tipsy-vicar-clerkenwell', name: 'The Tipsy Vicar',
+    id: '3', slug: 'the-tipsy-vicar-clerkenwell', eventSlug: 'monday-quiz', name: 'The Tipsy Vicar',
     area: 'Clerkenwell', street: 'Exmouth Market', houseNumber: '28', postcode: 'EC1R 4QE', city: 'London', lat: 51.5220, lng: -0.1050,
     day: 'mon', startTime: '8:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
@@ -55,7 +55,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '4', slug: 'brunels-arms-bermondsey', name: "Brunel's Arms",
+    id: '4', slug: 'brunels-arms-bermondsey', eventSlug: 'thursday-quiz', name: "Brunel's Arms",
     area: 'Bermondsey', street: 'Bermondsey St', houseNumber: '77', postcode: 'SE1 3XB', city: 'London', lat: 51.4985, lng: -0.0807,
     day: 'thu', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
@@ -67,7 +67,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '5', slug: 'the-hopful-islington', name: 'The Hopful',
+    id: '5', slug: 'the-hopful-islington', eventSlug: 'sunday-quiz', name: 'The Hopful',
     area: 'Islington', street: 'Upper St', houseNumber: '203', postcode: 'N1 1RQ', city: 'London', lat: 51.5362, lng: -0.1033,
     day: 'sun', startTime: '7:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-05',
@@ -79,7 +79,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '6', slug: 'quill-quaver-city-of-london', name: 'Quill & Quaver',
+    id: '6', slug: 'quill-quaver-city-of-london', eventSlug: 'wednesday-quiz', name: 'Quill & Quaver',
     area: 'City of London', street: 'Cheapside', houseNumber: '9', postcode: 'EC2V 6AA', city: 'London', lat: 51.5160, lng: -0.0930,
     day: 'wed', startTime: '8:00pm',
     frequency: 'Monthly · first Wed', frequencyKey: 'monthly',
@@ -91,7 +91,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '7', slug: 'salty-parrot-southwark', name: 'The Salty Parrot',
+    id: '7', slug: 'salty-parrot-southwark', eventSlug: 'thursday-quiz', name: 'The Salty Parrot',
     area: 'Southwark', street: 'Borough High St', houseNumber: '146', postcode: 'SE1 1LB', city: 'London', lat: 51.5025, lng: -0.1020,
     day: 'thu', startTime: '9:00pm',
     frequency: 'Fortnightly', frequencyKey: 'fortnightly', anchorDate: '2026-07-02',
@@ -102,7 +102,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '8', slug: 'wickham-tavern-bethnal-green', name: 'Wickham Tavern',
+    id: '8', slug: 'wickham-tavern-bethnal-green', eventSlug: 'tuesday-quiz', name: 'Wickham Tavern',
     area: 'Bethnal Green', street: 'Cambridge Heath Rd', houseNumber: '310', postcode: 'E2 9DA', city: 'London', lat: 51.5268, lng: -0.0563,
     day: 'tue', startTime: '7:45pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
@@ -121,7 +121,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '9', slug: 'bell-whistle-hoxton', name: 'The Bell & Whistle',
+    id: '9', slug: 'bell-whistle-hoxton', eventSlug: 'friday-quiz', name: 'The Bell & Whistle',
     area: 'Hoxton', street: 'Hoxton St', houseNumber: '55', postcode: 'N1 6SH', city: 'London', lat: 51.5311, lng: -0.0817,
     day: 'fri', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
@@ -138,7 +138,7 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '10', slug: 'crooked-anchor-whitechapel', name: 'The Crooked Anchor',
+    id: '10', slug: 'crooked-anchor-whitechapel', eventSlug: 'saturday-quiz', name: 'The Crooked Anchor',
     area: 'Whitechapel', street: 'Whitechapel Rd', houseNumber: '188', postcode: 'E1 1DB', city: 'London', lat: 51.5190, lng: -0.0590,
     day: 'sat', startTime: '7:30pm',
     frequency: 'Monthly · third Sat', frequencyKey: 'monthly',
@@ -157,7 +157,30 @@ const RAW_VENUES: TriviaVenue[] = [
     status: 'live',
   },
   {
-    id: '15', slug: 'the-old-forge-peckham', name: 'The Old Forge',
+    id: '16', slug: 'the-brass-monkey-deptford', eventSlug: 'monday-music-quiz', name: 'The Brass Monkey',
+    area: 'Deptford', street: 'Deptford High St', houseNumber: '91', postcode: 'SE8 4NS', city: 'London', lat: 51.4785, lng: -0.0265,
+    day: 'mon', startTime: '8:00pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
+    entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    generalNotes: 'Music-only quiz — intros, lyrics, one-hit wonders. Teams of up to 5.',
+    foodDrinkDeals: '£4 pints during the quiz',
+    websiteUrl: 'https://brassmonkeydeptford.co.uk',
+    verification: { source: 'pub', foundDate: '2026-04-10', emailDate: '2026-04-12', confirmedDate: '2026-06-20' },
+    status: 'live',
+  },
+  {
+    id: '17', slug: 'the-brass-monkey-deptford', eventSlug: 'thursday-quiz', name: 'The Brass Monkey',
+    area: 'Deptford', street: 'Deptford High St', houseNumber: '91', postcode: 'SE8 4NS', city: 'London', lat: 51.4785, lng: -0.0265,
+    day: 'thu', startTime: '7:30pm',
+    frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
+    entryFeeRaw: '£2 per person', bookingRequired: true, host: 'Quizmaster Dev',
+    generalNotes: 'General knowledge, 6 rounds. Book a table — it fills up.',
+    websiteUrl: 'https://brassmonkeydeptford.co.uk',
+    verification: { source: 'pub', foundDate: '2026-04-10', emailDate: '2026-04-12', confirmedDate: '2026-06-20' },
+    status: 'live',
+  },
+  {
+    id: '15', slug: 'the-old-forge-peckham', eventSlug: 'tuesday-quiz', name: 'The Old Forge',
     area: 'Peckham', street: 'Rye Lane', houseNumber: '41', postcode: 'SE15 4ST', city: 'London',
     lat: 51.4700, lng: -0.0690,
     day: 'tue', startTime: '8:00pm',
@@ -169,7 +192,7 @@ const RAW_VENUES: TriviaVenue[] = [
     verification: { source: 'pub', foundDate: '2025-10-01', emailDate: '2025-10-03', confirmedDate: '2025-11-12' },
   },
   {
-    id: '11', slug: 'the-red-lion-hoxton', name: 'The Red Lion',
+    id: '11', slug: 'the-red-lion-hoxton', eventSlug: 'thursday-quiz', name: 'The Red Lion',
     area: 'Hoxton', street: 'Pitfield Street', houseNumber: '124', postcode: 'N1 6EY', city: 'London',
     lat: 51.5295, lng: -0.0845,
     day: 'thu', startTime: '8:00pm',
@@ -185,7 +208,7 @@ const RAW_VENUES: TriviaVenue[] = [
     verification: { source: 'website', foundDate: '2026-04-18', emailDate: '2026-04-20', confirmedDate: null },
   },
   {
-    id: '12', slug: 'the-red-lion-bermondsey', name: 'The Red Lion',
+    id: '12', slug: 'the-red-lion-bermondsey', eventSlug: 'monday-quiz', name: 'The Red Lion',
     area: 'Bermondsey', street: 'Tower Bridge Road', houseNumber: '86', postcode: 'SE1 3LX', city: 'London',
     lat: 51.4972, lng: -0.0812,
     day: 'mon', startTime: '7:30pm',
@@ -201,7 +224,7 @@ const RAW_VENUES: TriviaVenue[] = [
     verification: { source: 'pub', foundDate: '2025-11-03', emailDate: '2025-11-05', confirmedDate: '2025-12-01' },
   },
   {
-    id: '13', slug: 'the-crown-hoxton-pitfield-street', name: 'The Crown',
+    id: '13', slug: 'the-crown-hoxton-pitfield-street', eventSlug: 'wednesday-quiz', name: 'The Crown',
     area: 'Hoxton', street: 'Pitfield Street', houseNumber: '47', postcode: 'N1 6HD', city: 'London',
     lat: 51.5301, lng: -0.0851,
     day: 'wed', startTime: '8:00pm',
@@ -216,7 +239,7 @@ const RAW_VENUES: TriviaVenue[] = [
     verification: { source: 'pub', foundDate: '2026-02-10', emailDate: '2026-02-12', confirmedDate: '2026-03-05' },
   },
   {
-    id: '14', slug: 'the-crown-hoxton-shepherdess-walk', name: 'The Crown',
+    id: '14', slug: 'the-crown-hoxton-shepherdess-walk', eventSlug: 'friday-quiz', name: 'The Crown',
     area: 'Hoxton', street: 'Shepherdess Walk', houseNumber: '12', postcode: 'N1 7QX', city: 'London',
     lat: 51.5324, lng: -0.0903,
     day: 'fri', startTime: '8:30pm',
@@ -244,6 +267,16 @@ function withDistance(venues: TriviaVenue[]): VenueWithDistance[] {
     .sort((a, b) => a._distanceMiles - b._distanceMiles);
 }
 
+/**
+ * Every listing, ended included, sorted by distance.
+ *
+ * Callers that render *choices* want `getVenues`; callers that render *the
+ * record* — the listing page, the sitemap, the dataset assertions — want this.
+ */
+export function allVenues(): VenueWithDistance[] {
+  return withDistance(RAW_VENUES);
+}
+
 export function getVenues(
   filters: Partial<FilterState> = {},
   now: Date = new Date()
@@ -253,6 +286,8 @@ export function getVenues(
 
   return withDistance(
     RAW_VENUES.filter(v => {
+      // An ended quiz keeps its page (§7a) but is never somewhere to go.
+      if (v.status !== 'live') return false;
       if (tonight && !nextOccurrence(v, now)?.isTonight) return false;
       if (!tonight && day !== 'any' && v.day !== day) return false;
       if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower))
@@ -262,8 +297,23 @@ export function getVenues(
   ).filter(v => v._distanceMiles <= within);
 }
 
-export function getVenueBySlug(city: string, slug: string): TriviaVenue | undefined {
+/** One quiz, resolved from a full three-segment URL. Ended quizzes resolve. */
+export function getEventBySlug(
+  city: string,
+  venueSlug: string,
+  eventSlug: string
+): TriviaVenue | undefined {
   return RAW_VENUES.find(
-    v => v.city.toLowerCase() === city.toLowerCase() && v.slug === slug
+    v =>
+      v.city.toLowerCase() === city.toLowerCase() &&
+      v.slug === venueSlug &&
+      v.eventSlug === eventSlug
+  );
+}
+
+/** Every quiz at one pub. Empty when the venue slug is unknown. */
+export function getVenueQuizzes(city: string, venueSlug: string): TriviaVenue[] {
+  return RAW_VENUES.filter(
+    v => v.city.toLowerCase() === city.toLowerCase() && v.slug === venueSlug
   );
 }

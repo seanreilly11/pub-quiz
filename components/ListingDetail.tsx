@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { X, Globe } from 'lucide-react';
 import TrustStamp from './TrustStamp';
 import VerificationTrail from './VerificationTrail';
@@ -12,6 +13,7 @@ import { useMounted } from '@/lib/useMounted';
 import { formatAddress } from '@/lib/address';
 import { confirmationState } from '@/lib/trust';
 import { upcomingThemes } from '@/lib/status';
+import { eventPath } from '@/lib/urls';
 import type { TriviaVenue } from '@/lib/types';
 import { DAY_FULL } from '@/lib/days';
 
@@ -20,20 +22,43 @@ interface Field { label: string; value: string | null; accent?: boolean }
 interface Props {
   venue: TriviaVenue;
   distanceMiles: number;
-  onClose: () => void;
+  /** Renders the close button when supplied — the overlay on `/` passes a
+   *  real handler; the standalone listing page has nothing to close, so it
+   *  omits this rather than passing a no-op that leaves a focusable but
+   *  functionless "Close" button in the page. */
+  onClose?: () => void;
+  /** Whether to show the "View full listing" permalink. Defaults to true for
+   *  the overlay; the listing page itself passes false since a link to the
+   *  page you're already on is a self-link, not an internal link. */
+  showPermalink?: boolean;
+  /** The date to resolve the next occurrence against. Supplied only by the
+   *  server-rendered listing page — see below. */
+  now?: Date;
 }
 
-export default function ListingDetail({ venue, distanceMiles, onClose }: Props) {
-  // The occurrence stays behind useMounted: a static page must not bake in a
-  // date, and "On tonight" is wrong within a day of being written.
+export default function ListingDetail({
+  venue,
+  distanceMiles,
+  onClose,
+  showPermalink = true,
+  now,
+}: Props) {
+  // Server render and first client render both use `now` — identical, so no
+  // hydration mismatch, and the themes and status strip still land in the
+  // indexable HTML. After mount the client switches to its own clock, because a
+  // page cached for up to an hour must not keep claiming "on tonight" past
+  // midnight.
   const mounted = useMounted();
-  const occurrence = mounted ? nextOccurrence(venue, new Date()) : null;
+  const at = mounted ? new Date() : (now ?? null);
+  const occurrence = at ? nextOccurrence(venue, at) : null;
 
-  // Freshness does not. Deferring it meant the server HTML fell back to
-  // 'fresh', serving — and indexing — a sixteen-month-old confirmation as
-  // freshly checked. It only needs month-level accuracy, so a build-time
-  // value stays right far longer than the rebuild cadence.
-  const trust = confirmationState(venue.verification, new Date());
+  // Freshness does not defer to `mounted` — a build-time value stays right
+  // far longer than the rebuild cadence, and deferring it meant the server
+  // HTML fell back to 'fresh', serving — and indexing — a sixteen-month-old
+  // confirmation as freshly checked. But it must still use the same instant
+  // as the rest of the page (`at`, not a fresh `new Date()`): this component's
+  // whole premise is that its parts never disagree about what day it is.
+  const trust = confirmationState(venue.verification, at ?? new Date());
 
   const domain = new URL(venue.websiteUrl).hostname.replace('www.', '');
 
@@ -51,13 +76,15 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
   return (
     <div className="relative flex flex-col h-full bg-bottle">
       <div className="flex-1 overflow-y-auto p-5 scrollbar-green">
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-3 right-3 w-7 h-7 rounded-full bg-bottle2 border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
-        >
-          <X size={12} />
-        </button>
+        {onClose && (
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-3 right-3 w-7 h-7 rounded-full bg-bottle2 border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
+          >
+            <X size={12} />
+          </button>
+        )}
 
         <h1 className="font-display text-[22px] font-semibold text-chalk pr-8 mb-1">
           {venue.name}
@@ -73,7 +100,9 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
         {occurrence && <StatusStrip venue={venue} occurrence={occurrence} />}
 
         {/* Forward theme schedule sits directly below the strip */}
-        {occurrence && <ThemeSchedule themes={upcomingThemes(venue, new Date())} />}
+        {/* `at`, not a fresh Date: the strip and the schedule must never
+            disagree about which day they are describing. */}
+        {occurrence && at && <ThemeSchedule themes={upcomingThemes(venue, at)} />}
 
         {/* 3. Trust stamp — above the facts, never buried below the fee */}
         <div className="mb-4">
@@ -114,16 +143,27 @@ export default function ListingDetail({ venue, distanceMiles, onClose }: Props) 
           <VerificationTrail verification={venue.verification} domain={domain} />
         </div>
 
-        {/* 8. Website CTA */}
-        <a
-          href={venue.websiteUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 w-full py-3 bg-brass text-ink font-semibold text-[14px] rounded-lg hover:bg-brass-soft transition-colors"
-        >
-          <Globe size={14} />
-          Visit their website
-        </a>
+        {/* 8. Website CTA — paired with the permalink so the two read as a
+            single "where to go next" group rather than one floating loose. */}
+        <div className="flex flex-col items-center gap-2">
+          <a
+            href={venue.websiteUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 w-full py-3 bg-brass text-ink font-semibold text-[14px] rounded-lg hover:bg-brass-soft transition-colors"
+          >
+            <Globe size={14} />
+            Visit their website
+          </a>
+          {showPermalink && (
+            <Link
+              href={eventPath(venue)}
+              className="text-[12px] text-chalk-dim hover:text-chalk transition-colors"
+            >
+              View full listing →
+            </Link>
+          )}
+        </div>
 
         {/* 9. Spot something wrong? */}
         <ReportIssueForm venueName={venue.name} />

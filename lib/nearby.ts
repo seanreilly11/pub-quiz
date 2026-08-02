@@ -1,5 +1,5 @@
 import type { TriviaVenue } from './types';
-import { getVenues } from './data';
+import { allVenues } from './data';
 import { haversineKm, kmToMiles } from './geo';
 
 export type NearbyVenue = TriviaVenue & { _distanceMiles: number };
@@ -11,7 +11,7 @@ export type NearbyVenue = TriviaVenue & { _distanceMiles: number };
  * landing on an ended listing wants what is near *that pub*.
  */
 export function nearestLive(from: TriviaVenue, limit: number): NearbyVenue[] {
-  return getVenues({ within: Infinity })
+  return allVenues()
     .filter(v => v.id !== from.id && v.status === 'live')
     .map(v => ({
       ...v,

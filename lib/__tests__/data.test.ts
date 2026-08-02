@@ -1,17 +1,22 @@
 import { describe, it, expect } from 'vitest';
-import { getVenues, getVenueBySlug } from '../data';
+import { getVenues, allVenues, getEventBySlug, getVenueQuizzes } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
 import { confirmationState } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
+import { DAY_FULL } from '../days';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
 };
 
 describe('getVenues', () => {
-  it('returns all 15 venues when no filters', () => {
-    expect(getVenues()).toHaveLength(15);
+  it('returns every live venue inside the default radius and no others', () => {
+    const expected = allVenues().filter(
+      v => v.status === 'live' && v._distanceMiles <= 5
+    ).length;
+    expect(getVenues()).toHaveLength(expected);
+    expect(expected).toBeGreaterThan(0);
   });
 
   it('filters by day', () => {
@@ -49,15 +54,54 @@ describe('getVenues', () => {
   });
 });
 
-describe('getVenueBySlug', () => {
-  it('finds a venue by city and slug', () => {
-    const v = getVenueBySlug('london', 'the-foxed-badger-shoreditch');
-    expect(v).toBeDefined();
-    expect(v!.name).toBe('The Foxed Badger');
+describe('ended quizzes', () => {
+  it('are hidden from results', () => {
+    // §7a: an ended quiz keeps its page but must not be offered as somewhere
+    // to go tonight.
+    expect(getVenues({ within: 100 }).some(v => v.status === 'ended')).toBe(false);
   });
 
-  it('returns undefined for unknown slug', () => {
-    expect(getVenueBySlug('london', 'nope')).toBeUndefined();
+  it('are still in the full dataset', () => {
+    expect(allVenues().some(v => v.status === 'ended')).toBe(true);
+  });
+
+  it('still resolve to a page', () => {
+    const v = getEventBySlug('london', 'the-old-forge-peckham', 'tuesday-quiz');
+    expect(v?.status).toBe('ended');
+  });
+});
+
+describe('getEventBySlug', () => {
+  it('finds a quiz by city, venue slug and event slug', () => {
+    const v = getEventBySlug('london', 'the-brass-monkey-deptford', 'thursday-quiz');
+    expect(v?.day).toBe('thu');
+  });
+
+  it('is case-insensitive on the city', () => {
+    expect(getEventBySlug('London', 'the-foxed-badger-shoreditch', 'tuesday-quiz')).toBeDefined();
+  });
+
+  it('returns undefined when the event slug does not belong to the venue', () => {
+    expect(getEventBySlug('london', 'the-foxed-badger-shoreditch', 'friday-quiz')).toBeUndefined();
+  });
+});
+
+describe('getVenueQuizzes', () => {
+  it('returns both quizzes for a two-quiz pub', () => {
+    const quizzes = getVenueQuizzes('london', 'the-brass-monkey-deptford');
+    expect(quizzes).toHaveLength(2);
+  });
+
+  it('returns one quiz for a single-quiz pub', () => {
+    expect(getVenueQuizzes('london', 'the-foxed-badger-shoreditch')).toHaveLength(1);
+  });
+
+  it('returns an ended pub rather than nothing', () => {
+    expect(getVenueQuizzes('london', 'the-old-forge-peckham')).toHaveLength(1);
+  });
+
+  it('returns an empty array for an unknown venue', () => {
+    expect(getVenueQuizzes('london', 'no-such-pub-nowhere')).toEqual([]);
   });
 });
 
@@ -101,7 +145,10 @@ describe('mock data — recurrence fields', () => {
 });
 
 describe('mock data — variant coverage', () => {
-  const all = () => getVenues({ within: 100 });
+  // allVenues(), not getVenues({ within: 100 }): the latter filters out
+  // status !== 'live', which dropped the ended listing's day/address/note
+  // invariants out of this suite's coverage without changing the test count.
+  const all = () => allVenues();
 
   it('covers every day of the week, so no day chip is a dead end', () => {
     const days = new Set(all().map(v => v.day));
@@ -191,40 +238,92 @@ describe('getVenues — tonight filter', () => {
 });
 
 describe('venue slugs', () => {
+  // allVenues(), not getVenues({ within: 100 }): the latter now filters out
+  // status !== 'live', which silently dropped the ended listing's slug from
+  // every invariant below.
   it('includes the area in every slug, not only duplicates', () => {
     // Always, so a new duplicate never disturbs an existing URL and no venue
     // wins the clean slug by scrape order. `includes` rather than `endsWith`:
     // §7a's fallback for a name that collides *within* one area appends the
     // street after the area, so the area is not always the final segment.
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of allVenues()) {
       const areaSlug = v.area.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       expect(v.slug.includes(areaSlug)).toBe(true);
     }
   });
 
   it('gives same-named venues in different areas distinct slugs', () => {
-    const reds = getVenues({ within: 100 }).filter(v => v.name === 'The Red Lion');
+    const reds = allVenues().filter(v => v.name === 'The Red Lion');
     expect(reds.length).toBeGreaterThanOrEqual(2);
     expect(new Set(reds.map(v => v.slug)).size).toBe(reds.length);
   });
 
   it('gives same-named venues in the SAME area distinct slugs', () => {
     // The harder case: area alone cannot separate these, so the street does.
-    const crowns = getVenues({ within: 100 }).filter(
+    const crowns = allVenues().filter(
       v => v.name === 'The Crown' && v.area === 'Hoxton'
     );
     expect(crowns.length).toBeGreaterThanOrEqual(2);
     expect(new Set(crowns.map(v => v.slug)).size).toBe(crowns.length);
   });
 
-  it('keeps every slug unique across the dataset', () => {
-    const slugs = getVenues({ within: 100 }).map(v => v.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
+  it('keeps one venue slug pinned to one pub', () => {
+    // Two rows may share a venue slug (a pub with two quizzes), but only if
+    // they are genuinely the same pub — otherwise the venue-level route would
+    // list quizzes from two different places.
+    const byVenueSlug = new Map<string, Set<string>>();
+    for (const v of allVenues()) {
+      if (!byVenueSlug.has(v.slug)) byVenueSlug.set(v.slug, new Set());
+      byVenueSlug.get(v.slug)!.add(`${v.name}|${v.postcode}`);
+    }
+    for (const [slug, identities] of byVenueSlug) {
+      expect(identities.size, `${slug} maps to more than one pub`).toBe(1);
+    }
+  });
+});
+
+describe('event slugs', () => {
+  const all = () => allVenues();
+
+  it('gives every row an event slug', () => {
+    for (const v of all()) {
+      expect(v.eventSlug, `${v.slug} eventSlug`).toBeTruthy();
+    }
+  });
+
+  it('uses only lowercase, digits and hyphens', () => {
+    for (const v of all()) {
+      expect(v.eventSlug, `${v.slug}/${v.eventSlug}`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    }
+  });
+
+  it('keeps venue slug + event slug unique across the dataset', () => {
+    // The venue slug alone is no longer unique — a pub with two quizzes is two
+    // rows sharing it. The pair is what a URL resolves on, so the pair is what
+    // must be unique.
+    const keys = all().map(v => `${v.slug}/${v.eventSlug}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('names the event slug after the day the quiz runs', () => {
+    // The plan makes this an explicit invariant: a URL that names one day
+    // while the row's `<title>` names another is a self-contradiction, and
+    // eventSlug is generated data that nothing else re-derives or checks.
+    for (const v of all()) expect(v.eventSlug, v.slug).toContain(DAY_FULL[v.day].toLowerCase());
+  });
+
+  it('includes one pub running two quizzes', () => {
+    const rows = all().filter(v => v.slug === 'the-brass-monkey-deptford');
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map(v => v.eventSlug)).size).toBe(2);
+    // Same pub, so the address and coordinates must be identical — the
+    // chooser page reads them from whichever row it happens to pick first.
+    expect(new Set(rows.map(v => `${v.lat},${v.lng},${v.postcode}`)).size).toBe(1);
   });
 });
 
 describe('mock data — §7a required edge cases', () => {
-  const all = () => getVenues({ within: 100 });
+  const all = () => allVenues();
 
   it('includes at least two listings with a null entry fee, booking or host', () => {
     const unknowns = all().filter(
@@ -272,7 +371,8 @@ describe('mock data — §7a required edge cases', () => {
 });
 
 describe('mock data — §7 status and theme cases', () => {
-  const all = () => getVenues({ within: 100 });
+  // allVenues(), not getVenues({ within: 100 }) — see the note above.
+  const all = () => allVenues();
 
   it('covers ALL FOUR holiday states somewhere in the dataset', () => {
     // 7 wants these designed rather than assumed, and 'off'/'moved' are the

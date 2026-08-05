@@ -21,12 +21,12 @@ const SERVER_NOW = new Date(2026, 6, 21, 9).toISOString();
 
 describe('HomeClient — listing detail', () => {
   it('renders no detail dialog until a venue is selected', () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('opens the detail dialog when a venue card is clicked', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
 
     const dialog = screen.getByRole('dialog');
@@ -35,7 +35,7 @@ describe('HomeClient — listing detail', () => {
   });
 
   it('renders the detail full-screen on mobile and as a side panel on desktop', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
 
     const dialog = screen.getByRole('dialog');
@@ -48,7 +48,7 @@ describe('HomeClient — listing detail', () => {
   });
 
   it('closes the detail dialog via the close button', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
     // Scoped to the dialog: an unrelated card's accessible name can legitimately
     // contain "close" (e.g. a headline note about kitchen closing times), so a
@@ -69,7 +69,7 @@ describe('HomeClient — server render honours the tonight filter', () => {
 
   it('renders only tonight\'s venues, not all of them', () => {
     const html = renderToString(
-      <HomeClient initialFilters={tonightFilters} serverNow={SERVER_NOW} />
+      <HomeClient initialFilters={tonightFilters} serverNow={SERVER_NOW} initialView="split" />
     );
     // 21 Jul 2026 is a Tuesday: The Foxed Badger and Wickham Tavern run then.
     expect(html).toContain('The Foxed Badger');
@@ -80,7 +80,7 @@ describe('HomeClient — server render honours the tonight filter', () => {
 
   it('renders every venue when the tonight filter is off', () => {
     const html = renderToString(
-      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} />
+      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />
     );
     expect(html).toContain('The Foxed Badger');
     expect(html).toContain('The Bell &amp; Whistle');
@@ -98,6 +98,7 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
       <HomeClient
         initialFilters={{ ...filters, day: 'wed', tonight: false }}
         serverNow={SERVER_NOW}
+        initialView="split"
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'On tonight' }));
@@ -112,6 +113,7 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
       <HomeClient
         initialFilters={{ ...filters, day: 'any', tonight: true }}
         serverNow={SERVER_NOW}
+        initialView="split"
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
@@ -119,5 +121,52 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
     const url = replaceMock.mock.calls.at(-1)![0] as string;
     expect(url).toContain('day=thu');
     expect(url).not.toContain('tonight=1');
+  });
+});
+
+describe('HomeClient — view mode URL sync', () => {
+  // `view` and the filters are two independent writers of the same query
+  // string. Each must serialise from the other's current value, or a shared
+  // link silently loses whichever one updated last.
+  beforeEach(() => replaceMock.mockClear());
+
+  it('puts a non-default view in the URL', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('view=list');
+  });
+
+  it('keeps the filters when the view changes', async () => {
+    render(
+      <HomeClient
+        initialFilters={{ ...filters, day: 'tue' }}
+        serverNow={SERVER_NOW}
+        initialView="split"
+      />
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('day=tue');
+    expect(url).toContain('view=list');
+  });
+
+  it('keeps the view when a filter changes', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('day=thu');
+    expect(url).toContain('view=list');
+  });
+
+  it('omits the default view from the URL', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Split' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).not.toContain('view=');
   });
 });

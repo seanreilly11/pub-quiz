@@ -94,12 +94,14 @@ describe('holidaySweep', () => {
     // the same as a cancellation, even though the quiz itself still happens
     // (just not that day). Folding into `off` rather than `on` keeps that
     // question honest.
-    const moved = venue({ id: 'moved', day: 'mon', anchorDate: '2026-07-06' });
+    const moved = venue({
+      id: 'moved',
+      day: 'mon',
+      anchorDate: '2026-07-06',
+      occurrences: [{ date: '2026-12-28', kind: 'moved' as const, newDate: '2026-12-29' }],
+    });
     vi.spyOn(dataModule, 'allVenues').mockReturnValue(
-      [{
-        ...moved,
-        occurrences: [{ date: '2026-12-28', kind: 'moved', newDate: '2026-12-29' }],
-      }].map(v => ({ ...v, _distanceMiles: 0 }))
+      [moved].map(v => ({ ...v, _distanceMiles: 0 }))
     );
 
     const sweep = holidaySweep(new Date(2026, 11, 26))!; // 26 Dec 2026, Sat

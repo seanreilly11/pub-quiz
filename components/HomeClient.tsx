@@ -163,7 +163,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
 
         {/* Desktop result list — 340px rail in Split, full width in List, absent in Map */}
         {(view === 'split' || view === 'list') && (
-          <div className="hidden md:flex">
+          <div className={['hidden md:flex', view === 'list' ? 'flex-1' : ''].filter(Boolean).join(' ')}>
             <ResultList
               venues={venues}
               selectedId={selectedId}

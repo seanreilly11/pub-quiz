@@ -200,3 +200,40 @@ describe('HomeClient — view mode URL sync', () => {
     expect(url).not.toContain('view=');
   });
 });
+
+// §11: "List is full-width and usable as a primary browse mode." The desktop
+// result rail lives in a wrapper one level above ResultList itself — the
+// wrapper needs its own grow class or ResultList's internal md:flex-1 has
+// nothing to grow inside, and the pane just sizes to content.
+describe('HomeClient — desktop list layout', () => {
+  // Scoped by the 'md:flex' token rather than a testid: the desktop rail is
+  // the only ResultList wrapper carrying that exact class (the mobile
+  // full-screen wrapper is 'md:hidden'; the bottom-sheet wrapper has neither).
+  function desktopResultWrapper(): HTMLElement {
+    const headers = screen.getAllByText(/quizzes? found/);
+    for (const header of headers) {
+      // header is ResultList's "N quizzes found" strip; its parent is
+      // ResultList's own root div; that root's parent is the wrapper HomeClient
+      // controls.
+      const resultRoot = header.parentElement;
+      const wrapper = resultRoot?.parentElement ?? null;
+      if (wrapper && wrapper.className.split(' ').includes('md:flex')) {
+        return wrapper;
+      }
+    }
+    throw new Error('desktop ResultList wrapper not found');
+  }
+
+  it('gives the desktop wrapper a grow class in list view, so it fills the row', () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    const wrapper = desktopResultWrapper();
+    expect(wrapper.className.split(' ')).toContain('flex-1');
+  });
+
+  it('leaves the split-mode wrapper markup unchanged — no grow class, fixed 340px rail', () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    const wrapper = desktopResultWrapper();
+    expect(wrapper.className.split(' ')).not.toContain('flex-1');
+    expect(wrapper.className).toBe('hidden md:flex');
+  });
+});

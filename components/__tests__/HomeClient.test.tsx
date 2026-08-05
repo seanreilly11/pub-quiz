@@ -87,6 +87,35 @@ describe('HomeClient — server render honours the tonight filter', () => {
   });
 });
 
+describe('HomeClient — holiday banner', () => {
+  // Server-rendered (renderToString, not jsdom-mounted) because the banner's
+  // own presence depends on `now`, and `now` is only ever `serverNow` before
+  // hydration — this is the path a real page load actually takes. 25 Aug 2026
+  // is verified (see lib/__tests__/holidaySweep.test.ts) to sit inside the
+  // 10-day lookahead of the Summer bank holiday (Mon 31 Aug 2026), where 1 of
+  // 3 affected Monday quizzes is confirmed.
+  const BANK_HOLIDAY_ADJACENT_NOW = new Date(2026, 7, 25, 9).toISOString();
+
+  it('renders the banner when a holiday is within the lookahead window', () => {
+    const html = renderToString(
+      <HomeClient initialFilters={filters} serverNow={BANK_HOLIDAY_ADJACENT_NOW} initialView="split" />
+    );
+    expect(html).toContain('Summer bank holiday');
+    // React SSR interleaves comment markers between adjacent text
+    // expressions, so the counts render as "1<!-- --> of <!-- -->3" rather
+    // than a plain "1 of 3" substring.
+    expect(html).toMatch(/1(?:<!--\s*-->)?\s*of\s*(?:<!--\s*-->)?3/);
+  });
+
+  it('omits the banner when no holiday is near', () => {
+    // SERVER_NOW (21 Jul 2026) is more than 10 days from every mock holiday.
+    const html = renderToString(
+      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />
+    );
+    expect(html).not.toContain('bank holiday');
+  });
+});
+
 describe('HomeClient — URL sync across the exclusivity switch', () => {
   // Tonight and the day chips are mutually exclusive, so DayChips fires two
   // updates in one handler. Both must land in a single coherent URL: filters

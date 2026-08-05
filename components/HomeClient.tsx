@@ -11,7 +11,9 @@ import MobileBottomSheet from './MobileBottomSheet';
 import MapView from './MapView';
 import ResultList from './ResultList';
 import ListingDetail from './ListingDetail';
+import HolidayBanner from './HolidayBanner';
 import { getVenues } from '@/lib/data';
+import { holidaySweep } from '@/lib/holidaySweep';
 import { useMounted } from '@/lib/useMounted';
 import type { FilterState } from '@/lib/types';
 import { DEFAULT_VIEW, type ViewMode } from '@/lib/viewMode';
@@ -36,6 +38,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
   const mounted = useMounted();
   const now = mounted ? new Date() : new Date(serverNow);
   const venues = getVenues(filters, now);
+  const sweep = holidaySweep(now);
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
 
   // Mirror `filters` and `view`, but update synchronously. Enforcing the
@@ -85,6 +88,8 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
+      {sweep && <HolidayBanner sweep={sweep} />}
+
       {/* Filter rail with mobile filter icon */}
       <div className="bg-bottle border-b border-line px-4 md:px-5 py-2.5 flex items-center gap-4 flex-shrink-0">
         <FilterRail

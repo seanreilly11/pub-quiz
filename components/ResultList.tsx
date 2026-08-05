@@ -7,9 +7,12 @@ interface Props {
   venues: VenueWithDistance[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** The instant to resolve each card's headline against — passed through
+   *  so every card and the map agree on what "tonight" means. */
+  now: Date;
 }
 
-export default function ResultList({ venues, selectedId, onSelect }: Props) {
+export default function ResultList({ venues, selectedId, onSelect, now }: Props) {
   // Area is shown on every card, which resolves most name collisions on its
   // own. Only escalate to the street when two identical names are both
   // actually visible in this rendered set — collisions elsewhere in the
@@ -42,6 +45,7 @@ export default function ResultList({ venues, selectedId, onSelect }: Props) {
               selected={v.id === selectedId}
               onClick={() => onSelect(v.id)}
               showStreet={duplicated.has(v.name)}
+              now={now}
             />
           ))
         )}

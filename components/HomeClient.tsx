@@ -105,7 +105,7 @@ export default function HomeClient({ initialFilters, serverNow }: Props) {
                 </p>
               }
             >
-              <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} />
+              <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} now={now} />
             </MobileBottomSheet>
           )}
         </div>
@@ -113,7 +113,7 @@ export default function HomeClient({ initialFilters, serverNow }: Props) {
         {/* Mobile list view */}
         {mobileView === 'list' && (
           <div className="flex-1 overflow-hidden md:hidden">
-            <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} />
+            <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} now={now} />
           </div>
         )}
 
@@ -135,7 +135,7 @@ export default function HomeClient({ initialFilters, serverNow }: Props) {
 
         {/* Desktop result list */}
         <div className="hidden md:flex">
-          <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} />
+          <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} now={now} />
         </div>
       </div>
 

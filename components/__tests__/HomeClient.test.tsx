@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -50,7 +50,11 @@ describe('HomeClient — listing detail', () => {
   it('closes the detail dialog via the close button', async () => {
     render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
-    await userEvent.click(screen.getByRole('button', { name: /close/i }));
+    // Scoped to the dialog: an unrelated card's accessible name can legitimately
+    // contain "close" (e.g. a headline note about kitchen closing times), so a
+    // page-wide /close/i query is not reliably the dialog's own close button.
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: /close/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

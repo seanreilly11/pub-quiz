@@ -101,11 +101,13 @@ describe('HomeClient — holiday banner', () => {
       <HomeClient initialFilters={filters} serverNow={BANK_HOLIDAY_ADJACENT_NOW} initialView="split" />
     );
     expect(html).toContain('Summer bank holiday');
-    // 1 on, 0 off, 4 unconfirmed (see lib/__tests__/holidaySweep.test.ts).
-    // React SSR interleaves comment markers between adjacent text
-    // expressions, so this matches loosely rather than a plain substring.
-    expect(html).toMatch(/1\s*on/);
-    expect(html).toMatch(/4\s*unconfirmed/);
+    // Shape, not a hard-coded tally (see lib/__tests__/holidaySweep.test.ts
+    // for why): the exact counts move every time the dataset grows, but the
+    // banner must always state both an "on" and an "off" number together.
+    expect(html).toMatch(/\d+\s*on,\s*\d+\s*off/);
+    // §7a's whole point: this holiday genuinely leaves quizzes unsettled, so
+    // the unconfirmed clause must actually be present, not silently dropped.
+    expect(html).toMatch(/\d+\s*unconfirmed/);
   });
 
   it('omits the banner when no holiday is near', () => {

@@ -3,12 +3,14 @@ import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import HomeClient from '@/components/HomeClient';
 import type { FilterState, DayKey } from '@/lib/types';
+import { parseViewMode, type ViewMode } from '@/lib/viewMode';
 
 interface SearchParams {
   day?: string;
   within?: string;
   q?: string;
   tonight?: string;
+  view?: string;
 }
 
 export const metadata: Metadata = {
@@ -36,6 +38,7 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const initialFilters = parseFilters(params);
+  const initialView: ViewMode = parseViewMode(params.view);
 
   // This route is dynamic, so server time is current. Handing it to the client
   // lets `?tonight=1` be filtered correctly in the server HTML — a shared link
@@ -47,7 +50,7 @@ export default async function HomePage({
     <div className="flex flex-col h-screen overflow-hidden">
       <Header />
       <Suspense>
-        <HomeClient initialFilters={initialFilters} serverNow={serverNow} />
+        <HomeClient initialFilters={initialFilters} serverNow={serverNow} initialView={initialView} />
       </Suspense>
     </div>
   );

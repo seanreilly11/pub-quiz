@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -21,12 +21,12 @@ const SERVER_NOW = new Date(2026, 6, 21, 9).toISOString();
 
 describe('HomeClient — listing detail', () => {
   it('renders no detail dialog until a venue is selected', () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('opens the detail dialog when a venue card is clicked', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
 
     const dialog = screen.getByRole('dialog');
@@ -35,7 +35,7 @@ describe('HomeClient — listing detail', () => {
   });
 
   it('renders the detail full-screen on mobile and as a side panel on desktop', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
 
     const dialog = screen.getByRole('dialog');
@@ -48,9 +48,13 @@ describe('HomeClient — listing detail', () => {
   });
 
   it('closes the detail dialog via the close button', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} />);
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
-    await userEvent.click(screen.getByRole('button', { name: /close/i }));
+    // Scoped to the dialog: an unrelated card's accessible name can legitimately
+    // contain "close" (e.g. a headline note about kitchen closing times), so a
+    // page-wide /close/i query is not reliably the dialog's own close button.
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: /close/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
@@ -65,7 +69,7 @@ describe('HomeClient — server render honours the tonight filter', () => {
 
   it('renders only tonight\'s venues, not all of them', () => {
     const html = renderToString(
-      <HomeClient initialFilters={tonightFilters} serverNow={SERVER_NOW} />
+      <HomeClient initialFilters={tonightFilters} serverNow={SERVER_NOW} initialView="split" />
     );
     // 21 Jul 2026 is a Tuesday: The Foxed Badger and Wickham Tavern run then.
     expect(html).toContain('The Foxed Badger');
@@ -76,10 +80,40 @@ describe('HomeClient — server render honours the tonight filter', () => {
 
   it('renders every venue when the tonight filter is off', () => {
     const html = renderToString(
-      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} />
+      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />
     );
     expect(html).toContain('The Foxed Badger');
     expect(html).toContain('The Bell &amp; Whistle');
+  });
+});
+
+describe('HomeClient — holiday banner', () => {
+  // Server-rendered (renderToString, not jsdom-mounted) because the banner's
+  // own presence depends on `now`, and `now` is only ever `serverNow` before
+  // hydration — this is the path a real page load actually takes. 25 Aug 2026
+  // is verified (see lib/__tests__/holidaySweep.test.ts) to sit inside the
+  // 10-day lookahead of the Summer bank holiday (Mon 31 Aug 2026), where 1 of
+  // 3 affected Monday quizzes is confirmed.
+  const BANK_HOLIDAY_ADJACENT_NOW = new Date(2026, 7, 25, 9).toISOString();
+
+  it('renders the banner when a holiday is within the lookahead window', () => {
+    const html = renderToString(
+      <HomeClient initialFilters={filters} serverNow={BANK_HOLIDAY_ADJACENT_NOW} initialView="split" />
+    );
+    expect(html).toContain('Summer bank holiday');
+    // 1 on, 0 off, 2 unconfirmed (see lib/__tests__/holidaySweep.test.ts).
+    // React SSR interleaves comment markers between adjacent text
+    // expressions, so this matches loosely rather than a plain substring.
+    expect(html).toMatch(/1\s*on/);
+    expect(html).toMatch(/2\s*unconfirmed/);
+  });
+
+  it('omits the banner when no holiday is near', () => {
+    // SERVER_NOW (21 Jul 2026) is more than 10 days from every mock holiday.
+    const html = renderToString(
+      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />
+    );
+    expect(html).not.toContain('bank holiday');
   });
 });
 
@@ -94,6 +128,7 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
       <HomeClient
         initialFilters={{ ...filters, day: 'wed', tonight: false }}
         serverNow={SERVER_NOW}
+        initialView="split"
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'On tonight' }));
@@ -108,6 +143,7 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
       <HomeClient
         initialFilters={{ ...filters, day: 'any', tonight: true }}
         serverNow={SERVER_NOW}
+        initialView="split"
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
@@ -115,5 +151,159 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
     const url = replaceMock.mock.calls.at(-1)![0] as string;
     expect(url).toContain('day=thu');
     expect(url).not.toContain('tonight=1');
+  });
+});
+
+describe('HomeClient — view mode URL sync', () => {
+  // `view` and the filters are two independent writers of the same query
+  // string. Each must serialise from the other's current value, or a shared
+  // link silently loses whichever one updated last.
+  beforeEach(() => replaceMock.mockClear());
+
+  it('puts a non-default view in the URL', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('view=list');
+  });
+
+  it('keeps the filters when the view changes', async () => {
+    render(
+      <HomeClient
+        initialFilters={{ ...filters, day: 'tue' }}
+        serverNow={SERVER_NOW}
+        initialView="split"
+      />
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('day=tue');
+    expect(url).toContain('view=list');
+  });
+
+  it('keeps the view when a filter changes', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('day=thu');
+    expect(url).toContain('view=list');
+  });
+
+  it('omits the default view from the URL', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Split' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).not.toContain('view=');
+  });
+});
+
+describe('HomeClient — mobile Map tab', () => {
+  // In split view the mobile toggle renders Map as the active tab (mobile
+  // has no room for split, so split reads as map there), but the *real*
+  // view state is still 'split'. Tapping that already-active tab must be a
+  // no-op — otherwise it appends ?view=map to a link that was shared as the
+  // desktop split default, and whoever opens it on desktop loses split.
+  beforeEach(() => replaceMock.mockClear());
+
+  it('does not append ?view=map when the already-active Map tab is tapped in split view', async () => {
+    // The bug: tapping Map while the real view is 'split' called
+    // updateView('map'), which appended ?view=map — so a link shared as the
+    // desktop split default silently lost split for whoever opened it.
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Map' }));
+    const lastUrl = replaceMock.mock.calls.at(-1)?.[0] as string | undefined;
+    expect(lastUrl ?? '').not.toContain('view=map');
+  });
+
+  it('still switches to List when the List tab is tapped from split view', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('view=list');
+  });
+
+  it('still switches back to Map from an actual list view', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Map' }));
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).not.toContain('view=list');
+  });
+});
+
+// §11: "List is full-width and usable as a primary browse mode." The desktop
+// result rail lives in a wrapper one level above ResultList itself — the
+// wrapper needs its own grow class or ResultList's internal md:flex-1 has
+// nothing to grow inside, and the pane just sizes to content.
+describe('HomeClient — desktop list layout', () => {
+  // Scoped by the 'md:flex' token rather than a testid: the desktop rail is
+  // the only ResultList wrapper carrying that exact class (the mobile
+  // full-screen wrapper is 'md:hidden'; the bottom-sheet wrapper has neither).
+  function desktopResultWrapper(): HTMLElement {
+    const headers = screen.getAllByText(/quizzes? found/);
+    for (const header of headers) {
+      // header is ResultList's "N quizzes found" strip; its parent is
+      // ResultList's own root div; that root's parent is the wrapper HomeClient
+      // controls.
+      const resultRoot = header.parentElement;
+      const wrapper = resultRoot?.parentElement ?? null;
+      if (wrapper && wrapper.className.split(' ').includes('md:flex')) {
+        return wrapper;
+      }
+    }
+    throw new Error('desktop ResultList wrapper not found');
+  }
+
+  it('gives the desktop wrapper a grow class in list view, so it fills the row', () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    const wrapper = desktopResultWrapper();
+    expect(wrapper.className.split(' ')).toContain('flex-1');
+  });
+
+  it('leaves the split-mode wrapper markup unchanged — no grow class, fixed 340px rail', () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    const wrapper = desktopResultWrapper();
+    expect(wrapper.className.split(' ')).not.toContain('flex-1');
+    expect(wrapper.className).toBe('hidden md:flex');
+  });
+
+  it('does not render the desktop result rail at all in map view', () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="map" />);
+    expect(() => desktopResultWrapper()).toThrow();
+  });
+
+  it('passes wide to ResultList in list view but not in split view', async () => {
+    // The Hopful (Islington, ~1.6mi, within the default 5mi filter) carries
+    // foodDrinkDeals, which VenueCard only renders as its extra line when
+    // wide=true. Absence/presence of that text is a direct, user-visible
+    // proxy for whether `wide` actually reached ResultList.
+    const dealsText = 'Burger + pint deal available before the quiz.';
+
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    expect(screen.queryByText(dealsText)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(screen.getAllByText(dealsText).length).toBeGreaterThan(0);
+  });
+});
+
+// §10's "never unmount the map" requirement — losing the mounted Map/Marker
+// tree re-initialises the Mapbox GL context and drops pin state on every
+// view toggle, which is why it's kept mounted (and merely hidden) in the
+// first place. Nothing previously asserted that identity actually holds
+// across a full cycle.
+describe('HomeClient — map identity across view changes', () => {
+  it('keeps the same map DOM node across a Split → List → Split cycle', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    const before = screen.getByTestId('map');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Split' }));
+
+    const after = screen.getByTestId('map');
+    expect(after).toBe(before);
   });
 });

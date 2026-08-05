@@ -1,5 +1,5 @@
 import type { TriviaVenue, FilterState } from './types';
-import { distanceMilesFromUser } from './geo';
+import { distanceMilesFromUser, DEFAULT_WITHIN } from './geo';
 import { nextOccurrence } from './occurrence';
 
 export type VenueWithDistance = TriviaVenue & { _distanceMiles: number };
@@ -296,7 +296,7 @@ export function getVenues(
   filters: Partial<FilterState> = {},
   now: Date = new Date()
 ): VenueWithDistance[] {
-  const { day = 'any', within = 5, q = '', tonight = false } = filters;
+  const { day = 'any', within = DEFAULT_WITHIN, q = '', tonight = false } = filters;
   const lower = q.toLowerCase();
 
   return withDistance(

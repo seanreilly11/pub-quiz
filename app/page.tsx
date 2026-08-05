@@ -4,6 +4,7 @@ import Header from '@/components/Header';
 import HomeClient from '@/components/HomeClient';
 import type { FilterState, DayKey } from '@/lib/types';
 import { parseViewMode, type ViewMode } from '@/lib/viewMode';
+import { DEFAULT_WITHIN, MAX_WITHIN } from '@/lib/geo';
 
 interface SearchParams {
   day?: string;
@@ -26,7 +27,7 @@ function parseFilters(params: SearchParams): FilterState {
   const tonight = params.tonight === '1';
   // Tonight and a day filter are mutually exclusive; tonight wins if both appear.
   const day = !tonight && VALID_DAYS.has(params.day ?? '') ? (params.day as DayKey) : 'any';
-  const within = Math.min(5, Math.max(0.5, Number(params.within) || 3));
+  const within = Math.min(MAX_WITHIN, Math.max(0.5, Number(params.within) || DEFAULT_WITHIN));
   const q = typeof params.q === 'string' ? params.q : '';
   return { day, within, q, tonight };
 }

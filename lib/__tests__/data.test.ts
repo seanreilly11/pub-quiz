@@ -5,6 +5,7 @@ import { nextOccurrence } from '../occurrence';
 import { confirmationState } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
 import { DAY_FULL } from '../days';
+import { DEFAULT_WITHIN, MAX_WITHIN } from '../geo';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
@@ -13,7 +14,7 @@ const DAY_INDEX: Record<string, number> = {
 describe('getVenues', () => {
   it('returns every live venue inside the default radius and no others', () => {
     const expected = allVenues().filter(
-      v => v.status === 'live' && v._distanceMiles <= 5
+      v => v.status === 'live' && v._distanceMiles <= DEFAULT_WITHIN
     ).length;
     expect(getVenues()).toHaveLength(expected);
     expect(expected).toBeGreaterThan(0);
@@ -51,6 +52,30 @@ describe('getVenues', () => {
     for (let i = 1; i < distances.length; i++) {
       expect(distances[i]).toBeGreaterThanOrEqual(distances[i - 1]!);
     }
+  });
+});
+
+describe('distance defaults', () => {
+  it('defaults to a 2-mile radius', () => {
+    // §9: at ~50 venues across London the distance filter does real work —
+    // showing everything by default buries the near ones.
+    expect(getVenues().every(v => v._distanceMiles <= 2)).toBe(true);
+  });
+
+  it('can reach the furthest venue in the dataset', () => {
+    // A venue the slider cannot reach is dead data, and leaves a hole at the
+    // edge of the map. Whatever the cap is, it must clear the dataset.
+    const furthest = Math.max(...allVenues().map(v => v._distanceMiles));
+    expect(MAX_WITHIN).toBeGreaterThanOrEqual(furthest);
+    expect(getVenues({ within: MAX_WITHIN })).toHaveLength(
+      allVenues().filter(v => v.status === 'live').length
+    );
+  });
+
+  it('uses one default everywhere, not one per entry point', () => {
+    // getVenues() defaulted to 5 while the URL parser defaulted to 3, so the
+    // radius depended on how you arrived.
+    expect(getVenues()).toEqual(getVenues({ within: DEFAULT_WITHIN }));
   });
 });
 

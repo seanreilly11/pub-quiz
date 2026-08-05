@@ -1,5 +1,7 @@
 'use client';
 
+import { MAX_WITHIN } from '@/lib/geo';
+
 interface Props {
   value: number;
   onChange: (miles: number) => void;
@@ -11,7 +13,7 @@ export default function DistanceSlider({ value, onChange }: Props) {
       <input
         type="range"
         min={0.5}
-        max={5}
+        max={MAX_WITHIN}
         step={0.5}
         value={value}
         onChange={e => onChange(Number(e.target.value))}

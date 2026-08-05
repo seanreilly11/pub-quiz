@@ -65,12 +65,15 @@ describe('VenueCard — headline note', () => {
   });
 
   it('shows no note line when the venue has none', () => {
-    // mockVenue carries no headlineNote and NOW sits well clear of any
-    // occurrence note, so headlineFor resolves to null — nothing to render.
-    const { container } = render(
-      <VenueCard venue={mockVenue} selected={false} onClick={() => {}} now={NOW} />
-    );
-    expect(container.querySelectorAll('p.truncate')).toHaveLength(0);
+    // A structural check ("no p.truncate elements") would pass just as well
+    // if a bug rendered the note under a different className — it proves
+    // nothing about the note itself. Assert instead on the exact text the
+    // sibling test above proves this component renders when a headlineNote
+    // *is* present: absent here, that text must not appear anywhere on the
+    // card, headline note or otherwise.
+    render(<VenueCard venue={mockVenue} selected={false} onClick={() => {}} now={NOW} />);
+    expect(screen.queryByText('Arrive by 7:45')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Arrive by 7:45')).not.toBeInTheDocument();
   });
 
   it('adds an extra line only in wide mode', () => {
@@ -83,5 +86,24 @@ describe('VenueCard — headline note', () => {
     rerender(<VenueCard venue={venue} selected={false} onClick={() => {}} now={NOW} wide />);
     expect(screen.getByText('Burger + pint deal')).toBeInTheDocument();
     expect(container.querySelectorAll('p.truncate')).toHaveLength(1);
+  });
+
+  it('shows both the headline note and the wide extra line together, distinctly', () => {
+    // The test above uses a venue with no headlineNote, so its
+    // toHaveLength(1) can't distinguish "caught the extra line" from
+    // "caught the headline note" — both would satisfy it. A venue carrying
+    // both proves the two lines are independent and additive, not one
+    // overwriting the other.
+    const venue = {
+      ...mockVenue,
+      headlineNote: 'Arrive by 7:45',
+      foodDrinkDeals: 'Burger + pint deal',
+    };
+    const { container } = render(
+      <VenueCard venue={venue} selected={false} onClick={() => {}} now={NOW} wide />
+    );
+    expect(screen.getByText('Arrive by 7:45')).toBeInTheDocument();
+    expect(screen.getByText('Burger + pint deal')).toBeInTheDocument();
+    expect(container.querySelectorAll('p.truncate')).toHaveLength(2);
   });
 });

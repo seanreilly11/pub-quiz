@@ -269,4 +269,41 @@ describe('HomeClient — desktop list layout', () => {
     expect(wrapper.className.split(' ')).not.toContain('flex-1');
     expect(wrapper.className).toBe('hidden md:flex');
   });
+
+  it('does not render the desktop result rail at all in map view', () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="map" />);
+    expect(() => desktopResultWrapper()).toThrow();
+  });
+
+  it('passes wide to ResultList in list view but not in split view', async () => {
+    // The Hopful (Islington, ~1.6mi, within the default 5mi filter) carries
+    // foodDrinkDeals, which VenueCard only renders as its extra line when
+    // wide=true. Absence/presence of that text is a direct, user-visible
+    // proxy for whether `wide` actually reached ResultList.
+    const dealsText = 'Burger + pint deal available before the quiz.';
+
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    expect(screen.queryByText(dealsText)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(screen.getAllByText(dealsText).length).toBeGreaterThan(0);
+  });
+});
+
+// §10's "never unmount the map" requirement — losing the mounted Map/Marker
+// tree re-initialises the Mapbox GL context and drops pin state on every
+// view toggle, which is why it's kept mounted (and merely hidden) in the
+// first place. Nothing previously asserted that identity actually holds
+// across a full cycle.
+describe('HomeClient — map identity across view changes', () => {
+  it('keeps the same map DOM node across a Split → List → Split cycle', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    const before = screen.getByTestId('map');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Split' }));
+
+    const after = screen.getByTestId('map');
+    expect(after).toBe(before);
+  });
 });

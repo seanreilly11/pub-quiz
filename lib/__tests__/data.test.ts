@@ -491,3 +491,45 @@ describe('headline notes', () => {
     }
   });
 });
+
+describe('dataset coverage', () => {
+  const all = () => allVenues();
+
+  it('covers all seven nights', () => {
+    const nights = new Set(all().filter(v => v.status === 'live').map(v => v.day));
+    expect(nights.size).toBe(7);
+  });
+
+  it('is large enough to expose density problems', () => {
+    // §9: ~50 venues, because pin clustering and list density are not real
+    // problems at a handful.
+    expect(all().length).toBeGreaterThanOrEqual(45);
+  });
+
+  it('spreads venues across many areas', () => {
+    expect(new Set(all().map(v => v.area)).size).toBeGreaterThanOrEqual(15);
+  });
+
+  it('gives no two venues identical coordinates', () => {
+    // Stacked pins would make clustering untestable and hide listings behind
+    // each other. Two quizzes at ONE pub legitimately share a point, so
+    // compare venue slugs rather than rows.
+    const points = new Map<string, string>();
+    for (const v of all()) {
+      const key = `${v.lat},${v.lng}`;
+      const seen = points.get(key);
+      expect(seen === undefined || seen === v.slug, `${key} shared by ${seen} and ${v.slug}`).toBe(true);
+      points.set(key, v.slug);
+    }
+  });
+
+  it('has both trust sources', () => {
+    expect(new Set(all().map(v => v.verification.source))).toEqual(new Set(['pub', 'website']));
+  });
+
+  it('includes a fortnightly and a monthly quiz', () => {
+    const keys = new Set(all().map(v => v.frequencyKey));
+    expect(keys.has('fortnightly')).toBe(true);
+    expect(keys.has('monthly')).toBe(true);
+  });
+});

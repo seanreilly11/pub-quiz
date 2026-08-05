@@ -93,7 +93,7 @@ describe('HomeClient — holiday banner', () => {
   // hydration — this is the path a real page load actually takes. 25 Aug 2026
   // is verified (see lib/__tests__/holidaySweep.test.ts) to sit inside the
   // 10-day lookahead of the Summer bank holiday (Mon 31 Aug 2026), where 1 of
-  // 3 affected Monday quizzes is confirmed.
+  // 5 affected Monday quizzes is confirmed.
   const BANK_HOLIDAY_ADJACENT_NOW = new Date(2026, 7, 25, 9).toISOString();
 
   it('renders the banner when a holiday is within the lookahead window', () => {
@@ -101,11 +101,11 @@ describe('HomeClient — holiday banner', () => {
       <HomeClient initialFilters={filters} serverNow={BANK_HOLIDAY_ADJACENT_NOW} initialView="split" />
     );
     expect(html).toContain('Summer bank holiday');
-    // 1 on, 0 off, 2 unconfirmed (see lib/__tests__/holidaySweep.test.ts).
+    // 1 on, 0 off, 4 unconfirmed (see lib/__tests__/holidaySweep.test.ts).
     // React SSR interleaves comment markers between adjacent text
     // expressions, so this matches loosely rather than a plain substring.
     expect(html).toMatch(/1\s*on/);
-    expect(html).toMatch(/2\s*unconfirmed/);
+    expect(html).toMatch(/4\s*unconfirmed/);
   });
 
   it('omits the banner when no holiday is near', () => {

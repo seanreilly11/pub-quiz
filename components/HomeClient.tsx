@@ -113,8 +113,14 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
       </div>
 
       {/* Mobile map/list toggle. Mobile has no room for Split, so a `split`
-          view reads as `map` there — the map pane plus its bottom sheet. */}
-      <MobileViewToggle value={view === 'list' ? 'list' : 'map'} onChange={updateView} />
+          view reads as `map` there — the map pane plus its bottom sheet.
+          Tapping the already-active Map tab while the real view is `split`
+          must be a no-op: `updateView('map')` would otherwise overwrite a
+          desktop split default with `?view=map` in a link that gets shared. */}
+      <MobileViewToggle
+        value={view === 'list' ? 'list' : 'map'}
+        onChange={v => updateView(v === 'map' && view === 'split' ? 'split' : v)}
+      />
 
       {/* Main content */}
       <div className="flex-1 flex overflow-hidden relative">

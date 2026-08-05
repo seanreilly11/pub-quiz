@@ -201,6 +201,39 @@ describe('HomeClient — view mode URL sync', () => {
   });
 });
 
+describe('HomeClient — mobile Map tab', () => {
+  // In split view the mobile toggle renders Map as the active tab (mobile
+  // has no room for split, so split reads as map there), but the *real*
+  // view state is still 'split'. Tapping that already-active tab must be a
+  // no-op — otherwise it appends ?view=map to a link that was shared as the
+  // desktop split default, and whoever opens it on desktop loses split.
+  beforeEach(() => replaceMock.mockClear());
+
+  it('does not append ?view=map when the already-active Map tab is tapped in split view', async () => {
+    // The bug: tapping Map while the real view is 'split' called
+    // updateView('map'), which appended ?view=map — so a link shared as the
+    // desktop split default silently lost split for whoever opened it.
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Map' }));
+    const lastUrl = replaceMock.mock.calls.at(-1)?.[0] as string | undefined;
+    expect(lastUrl ?? '').not.toContain('view=map');
+  });
+
+  it('still switches to List when the List tab is tapped from split view', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    await userEvent.click(screen.getByRole('button', { name: 'List' }));
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('view=list');
+  });
+
+  it('still switches back to Map from an actual list view', async () => {
+    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Map' }));
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).not.toContain('view=list');
+  });
+});
+
 // §11: "List is full-width and usable as a primary browse mode." The desktop
 // result rail lives in a wrapper one level above ResultList itself — the
 // wrapper needs its own grow class or ResultList's internal md:flex-1 has

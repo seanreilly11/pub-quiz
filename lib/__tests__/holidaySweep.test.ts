@@ -8,17 +8,24 @@ import type { TriviaVenue } from '../types';
 // Monkey Deptford) all land their next occurrence on the Summer bank holiday
 // (Mon 31 Aug 2026) when "today" is anywhere in 25–31 Aug. Only Tipsy Vicar
 // carries a dated row for it ('special' -> 'on'); the other two have none, so
-// they read 'unconfirmed'. That is a real, non-vacuous gap: 1 of 3 confirmed.
+// they read 'unconfirmed'. That is a real, non-vacuous gap: 1 on, 0 off, 2
+// unconfirmed.
 const SUMMER_BANK_HOLIDAY_LOOKAHEAD = new Date(2026, 7, 25); // 25 Aug 2026, Tue
 
 // New Year's Day 2027 falls on the Bell & Whistle / Crown (Shepherdess Walk)
 // Friday quizzes, neither of which has a dated row for it — the whole
-// affected set reads unconfirmed. Pins the affected>0, confirmed===0 edge.
+// affected set reads unconfirmed. Pins the affected>0, on===0, off===0 edge.
 const NEW_YEAR_LOOKAHEAD = new Date(2026, 11, 29); // 29 Dec 2026, Tue
 
 // Mid-July 2026 sits more than 10 days from every mock holiday (nearest are
 // 25 May and 31 Aug), so no sweep should be found at all.
 const QUIET_MIDSUMMER = new Date(2026, 6, 15); // 15 Jul 2026, Wed
+
+// Christmas Day 2026 (Fri) is the case the review flagged: Bell & Whistle
+// (Hoxton) is cancelled that day, The Crown (Shepherdess Walk) runs as
+// normal. Both are Friday quizzes whose next occurrence from 20 Dec is
+// Christmas Day itself. This is the exact reproduction from the code review.
+const CHRISTMAS_LOOKAHEAD = new Date(2026, 11, 20); // 20 Dec 2026, Sun
 
 function venue(overrides: Partial<TriviaVenue> = {}): TriviaVenue {
   return {
@@ -38,20 +45,23 @@ describe('holidaySweep', () => {
     expect(holidaySweep(QUIET_MIDSUMMER)).toBeNull();
   });
 
-  it('names the holiday and counts the quizzes it lands on', () => {
+  it('names the holiday, carries its date, and counts the quizzes it lands on', () => {
     const sweep = holidaySweep(SUMMER_BANK_HOLIDAY_LOOKAHEAD)!;
     expect(sweep).not.toBeNull();
     expect(sweep.holidayName).toBe('Summer bank holiday');
+    expect(sweep.date).toBe('2026-08-31');
     expect(sweep.affected).toBe(3);
-    expect(sweep.confirmed).toBeLessThanOrEqual(sweep.affected);
+    expect(sweep.on + sweep.off + sweep.unconfirmed).toBe(sweep.affected);
   });
 
-  it('counts as confirmed only what a dated occurrence actually settles', () => {
-    // §7a: an unconfirmed holiday night is the whole point of the feature —
-    // it must never be counted as confirmed just because nobody said otherwise.
+  it('counts on/off/unconfirmed separately rather than lumping off in with on', () => {
+    // §7a: an 'off' quiz (cancelled) must never be counted alongside 'on' —
+    // that was the bug. Only a dated occurrence that actually settles the
+    // date one way or the other counts as on or off; silence is unconfirmed.
     const sweep = holidaySweep(SUMMER_BANK_HOLIDAY_LOOKAHEAD)!;
-    expect(sweep.confirmed).toBe(1);
-    expect(sweep.confirmed).toBeLessThan(sweep.affected);
+    expect(sweep.on).toBe(1);
+    expect(sweep.off).toBe(0);
+    expect(sweep.unconfirmed).toBe(2);
   });
 
   it('can read as entirely unconfirmed when nothing settles the date', () => {
@@ -59,13 +69,50 @@ describe('holidaySweep', () => {
     const sweep = holidaySweep(NEW_YEAR_LOOKAHEAD)!;
     expect(sweep.holidayName).toBe("New Year's Day");
     expect(sweep.affected).toBe(2);
-    expect(sweep.confirmed).toBe(0);
+    expect(sweep.on).toBe(0);
+    expect(sweep.off).toBe(0);
+    expect(sweep.unconfirmed).toBe(2);
+  });
+
+  it('never counts a cancelled quiz as on — the exact review repro (Christmas Day 2026)', () => {
+    // Bell & Whistle is cancelled Christmas Day; The Crown (Shepherdess Walk)
+    // runs as normal. The old `confirmed` field counted both as "confirmed",
+    // which read as if both were running. They must now be split.
+    const sweep = holidaySweep(CHRISTMAS_LOOKAHEAD)!;
+    expect(sweep.holidayName).toBe('Christmas Day');
+    expect(sweep.date).toBe('2026-12-25');
+    expect(sweep.affected).toBe(2);
+    expect(sweep.on).toBe(1);
+    expect(sweep.off).toBe(1);
+    expect(sweep.unconfirmed).toBe(0);
+  });
+
+  it('folds a moved occurrence into off — it does not run on the holiday date itself', () => {
+    // The Tipsy Vicar's Monday quiz moves off the Boxing Day substitute
+    // (28 Dec) to the 29th. On the question the banner answers — "will I
+    // find a quiz running here on the holiday date?" — a move answers no,
+    // the same as a cancellation, even though the quiz itself still happens
+    // (just not that day). Folding into `off` rather than `on` keeps that
+    // question honest.
+    const moved = venue({ id: 'moved', day: 'mon', anchorDate: '2026-07-06' });
+    vi.spyOn(dataModule, 'allVenues').mockReturnValue(
+      [{
+        ...moved,
+        occurrences: [{ date: '2026-12-28', kind: 'moved', newDate: '2026-12-29' }],
+      }].map(v => ({ ...v, _distanceMiles: 0 }))
+    );
+
+    const sweep = holidaySweep(new Date(2026, 11, 26))!; // 26 Dec 2026, Sat
+    expect(sweep.holidayName).toBe('Boxing Day (substitute)');
+    expect(sweep.on).toBe(0);
+    expect(sweep.off).toBe(1);
+    vi.restoreAllMocks();
   });
 
   describe('ignores ended quizzes', () => {
     afterEach(() => vi.restoreAllMocks());
 
-    it('does not count an ended venue in either affected or confirmed', () => {
+    it('does not count an ended venue in affected, on, off, or unconfirmed', () => {
       // The real dataset's one ended venue (The Old Forge) runs Tuesdays, and
       // no mock holiday falls on a Tuesday, so this branch is unreachable
       // through real data alone — a small synthetic fixture exercises it
@@ -79,7 +126,9 @@ describe('holidaySweep', () => {
 
       const sweep = holidaySweep(SUMMER_BANK_HOLIDAY_LOOKAHEAD)!;
       expect(sweep.affected).toBe(1);
-      expect(sweep.confirmed).toBe(0);
+      expect(sweep.on).toBe(0);
+      expect(sweep.off).toBe(0);
+      expect(sweep.unconfirmed).toBe(1);
     });
   });
 });

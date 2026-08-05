@@ -101,10 +101,11 @@ describe('HomeClient — holiday banner', () => {
       <HomeClient initialFilters={filters} serverNow={BANK_HOLIDAY_ADJACENT_NOW} initialView="split" />
     );
     expect(html).toContain('Summer bank holiday');
+    // 1 on, 0 off, 2 unconfirmed (see lib/__tests__/holidaySweep.test.ts).
     // React SSR interleaves comment markers between adjacent text
-    // expressions, so the counts render as "1<!-- --> of <!-- -->3" rather
-    // than a plain "1 of 3" substring.
-    expect(html).toMatch(/1(?:<!--\s*-->)?\s*of\s*(?:<!--\s*-->)?3/);
+    // expressions, so this matches loosely rather than a plain substring.
+    expect(html).toMatch(/1\s*on/);
+    expect(html).toMatch(/2\s*unconfirmed/);
   });
 
   it('omits the banner when no holiday is near', () => {

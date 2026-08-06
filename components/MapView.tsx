@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Map, { Marker, type MapRef } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import VenuePin from './VenuePin';
+import ClusterPin from './ClusterPin';
 import Legend from './Legend';
 import { USER_LAT, USER_LNG } from '@/lib/geo';
+import { clusterVenues, type Bounds, type MapItem } from '@/lib/cluster';
 import type { VenueWithDistance } from '@/lib/data';
 
 const LONDON_CENTER = { longitude: USER_LNG, latitude: USER_LAT };
@@ -16,10 +18,24 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
+type Viewport = { bounds: Bounds; zoom: number };
+
+/**
+ * The rest of the codebase leans on Tailwind's `motion-safe:` variant (see
+ * VenuePin, globals.css) because everything it animates is a CSS transition.
+ * A cluster tap drives the camera through mapbox-gl's imperative
+ * easeTo/jumpTo instead, so there's no CSS transition to gate — this reads
+ * the same `prefers-reduced-motion` media feature directly.
+ */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export default function MapView({ venues, selectedId, onSelect }: Props) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState<Viewport | null>(null);
 
   // The map stays mounted across Map/Split/List so pin state survives view
   // changes, but that means this pane's *width* is no longer fixed — Split
@@ -42,6 +58,47 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
     return () => observer.disconnect();
   }, []);
 
+  // Supercluster needs to know what's on screen before it can group
+  // anything; seeded on the map's first onLoad and kept current on every
+  // onMoveEnd (pan, zoom, or programmatic jump) so clusters recompute for
+  // the new viewport.
+  const updateViewport = useCallback(() => {
+    const map = mapRef.current?.getMap();
+    const bounds = map?.getBounds();
+    if (!map || !bounds) return;
+    // LngLatBounds#toArray() is [[west, south], [east, north]] (checked
+    // against mapbox-gl's own type declarations and doc examples, not
+    // assumed) — .flat() gives exactly the [w, s, e, n] clusterVenues wants.
+    setViewport({ bounds: bounds.toArray().flat() as Bounds, zoom: map.getZoom() });
+  }, []);
+
+  const handleClusterClick = useCallback((cluster: Extract<MapItem, { kind: 'cluster' }>) => {
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    const target = { center: [cluster.lng, cluster.lat] as [number, number], zoom: cluster.expansionZoom };
+    if (prefersReducedMotion()) {
+      map.jumpTo(target);
+    } else {
+      map.easeTo(target);
+    }
+  }, []);
+
+  // Before the first onLoad there's no viewport to cluster against. Showing
+  // every venue unclustered for that first moment beats showing nothing —
+  // a blank map reads as broken, a momentarily busy one doesn't.
+  const items: MapItem[] = viewport
+    ? clusterVenues(venues, viewport.bounds, viewport.zoom)
+    : venues.map(v => ({ kind: 'venue' as const, id: v.id, lat: v.lat, lng: v.lng, venue: v }));
+
+  // A selected venue's neighbours can pull it into a cluster. clusterVenues
+  // stays pure and ignorant of selection (it's tested standalone, see
+  // lib/cluster.ts), so rather than teaching it about UI state, overlay the
+  // selected venue's own pin whenever it isn't already rendered as a leaf.
+  // The cluster keeps its honest count; the extra pin just gives the card's
+  // cross-highlight something to land on.
+  const selectedVenue = selectedId ? (venues.find(v => v.id === selectedId) ?? null) : null;
+  const selectedIsLeaf = items.some(item => item.kind === 'venue' && item.id === selectedId);
+
   return (
     <div ref={containerRef} className="relative flex-1 overflow-hidden">
       <Map
@@ -50,21 +107,34 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
         initialViewState={{ ...LONDON_CENTER, zoom: 13 }}
         style={{ width: '100%', height: '100%' }}
         mapStyle="mapbox://styles/mapbox/dark-v11"
+        onLoad={updateViewport}
+        onMoveEnd={updateViewport}
       >
-        {venues.map(venue => (
+        {items.map(item =>
+          item.kind === 'venue' ? (
+            <Marker key={item.id} longitude={item.lng} latitude={item.lat} anchor="bottom">
+              <VenuePin
+                venue={item.venue}
+                selected={item.id === selectedId}
+                onClick={() => onSelect(item.id)}
+              />
+            </Marker>
+          ) : (
+            <Marker key={item.id} longitude={item.lng} latitude={item.lat} anchor="bottom">
+              <ClusterPin count={item.count} onClick={() => handleClusterClick(item)} />
+            </Marker>
+          )
+        )}
+        {selectedVenue && !selectedIsLeaf && (
           <Marker
-            key={venue.id}
-            longitude={venue.lng}
-            latitude={venue.lat}
+            key={`selected-${selectedVenue.id}`}
+            longitude={selectedVenue.lng}
+            latitude={selectedVenue.lat}
             anchor="bottom"
           >
-            <VenuePin
-              venue={venue}
-              selected={venue.id === selectedId}
-              onClick={() => onSelect(venue.id)}
-            />
+            <VenuePin venue={selectedVenue} selected={true} onClick={() => onSelect(selectedVenue.id)} />
           </Marker>
-        ))}
+        )}
       </Map>
       <Legend />
     </div>

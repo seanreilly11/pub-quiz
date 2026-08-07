@@ -62,6 +62,14 @@ export interface TriviaVenue {
   entryFeeRaw: string | null;      // null = UNKNOWN. 'Free entry' is a known
                                     // value, not a null.
   bookingRequired: boolean | null; // null = unknown
+  /** Largest team the pub allows. null = unknown. */
+  maxTeamSize: number | null;
+  /** 18 = over-18s only. null = **no stated limit**, which is the norm — so
+   *  this renders as nothing rather than "not confirmed" (§7a: absence is not
+   *  the same as missing data, the same rule themes follow). */
+  minAge: number | null;
+  /** Free text as captured: '£50 bar tab', 'rollover jackpot'. null = unknown. */
+  prize: string | null;
   host: string | null;             // null = unknown
   generalNotes: string | null;     // null = unknown
   /** ONE short line for the card — the single most useful thing a stranger

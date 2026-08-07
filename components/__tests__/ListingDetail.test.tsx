@@ -13,6 +13,7 @@ const venue: TriviaVenue = {
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
   entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
   generalNotes: 'Great quiz. Tables of up to 6.',
+  maxTeamSize: 6, minAge: null, prize: '£50 bar tab',
   websiteUrl: 'https://foxedbadger.co.uk',
   verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },
   status: 'live',
@@ -215,6 +216,47 @@ describe('ListingDetail — client clock takes over after mount', () => {
     // year), never "On tonight".
     expect(screen.getByText(/on tonight/i)).toBeInTheDocument();
     vi.useRealTimers();
+  });
+});
+
+describe('ListingDetail — §9 facts fields', () => {
+  it('shows a known max team size and prize', () => {
+    render(<ListingDetail venue={venue} distanceMiles={0.4} onClose={() => {}} />);
+    expect(screen.getByText('6')).toBeInTheDocument();
+    expect(screen.getByText('£50 bar tab')).toBeInTheDocument();
+  });
+
+  it('says "not confirmed" for an unknown max team size', () => {
+    render(
+      <ListingDetail venue={{ ...venue, maxTeamSize: null }} distanceMiles={0.4} onClose={() => {}} />
+    );
+    expect(screen.getByText('Max team size not confirmed')).toBeInTheDocument();
+  });
+
+  it('says "not confirmed" for an unknown prize', () => {
+    render(
+      <ListingDetail venue={{ ...venue, prize: null }} distanceMiles={0.4} onClose={() => {}} />
+    );
+    expect(screen.getByText('Prize not confirmed')).toBeInTheDocument();
+  });
+
+  it('shows an age limit when one is stated', () => {
+    render(
+      <ListingDetail venue={{ ...venue, minAge: 18 }} distanceMiles={0.4} onClose={() => {}} />
+    );
+    expect(screen.getByText(/18\+/)).toBeInTheDocument();
+  });
+
+  it('renders NO age-limit row when there is no stated limit', () => {
+    // §7a's theme rule applied to age: absence is a fact, not a gap. Most pubs
+    // have no limit, so "Age limit: not confirmed" would invent one. Assert the
+    // LABEL is absent, not merely that some value is missing — a test that only
+    // checked for a missing number would still pass if the row rendered
+    // "Age limit not confirmed".
+    render(
+      <ListingDetail venue={{ ...venue, minAge: null }} distanceMiles={0.4} onClose={() => {}} />
+    );
+    expect(screen.queryByText(/age limit/i)).not.toBeInTheDocument();
   });
 });
 

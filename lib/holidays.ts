@@ -15,7 +15,7 @@ export interface PublicHoliday {
  * table so the swap is mechanical. Note how many are Mondays — that is exactly
  * why holiday handling matters, since Monday quizzes get hit repeatedly.
  */
-const HOLIDAYS: PublicHoliday[] = [
+export const HOLIDAYS: PublicHoliday[] = [
   { date: '2026-05-04', name: 'Early May bank holiday', disruption: 'medium' },
   { date: '2026-05-25', name: 'Spring bank holiday', disruption: 'medium' },
   { date: '2026-08-31', name: 'Summer bank holiday', disruption: 'medium' },

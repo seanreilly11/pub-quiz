@@ -8,6 +8,8 @@ import { headlineFor } from '../headline';
 import { DAY_FULL } from '../days';
 import type { Bounds } from '../cluster';
 import { boundsContain } from '../viewport';
+import { isReservedSlug } from '../reservedSlugs';
+import { slugify } from '../slugify';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
@@ -651,6 +653,75 @@ describe('verification integrity', () => {
       expect(v.postcode, `${v.slug}: ${v.postcode}`).toMatch(
         /^[A-Z]{1,2}\d[A-Z\d]? \d[ABD-HJLNP-UW-Z]{2}$/
       );
+    }
+  });
+});
+
+describe('slugs and the reserved namespace', () => {
+  it('never issues a venue slug that would collide with a landing page', () => {
+    // §6a: /[city]/[segment] is reserved for the deferred landing pages, and
+    // §7a forbids ever changing a slug once issued — so a collision here is
+    // not a bug that can be patched, it is a URL that can never be fixed.
+    for (const v of allVenues()) {
+      expect(isReservedSlug(v.slug), v.slug).toBe(false);
+    }
+  });
+
+  it('never issues a colliding area slug either', () => {
+    // Areas become /london/shoreditch in the same namespace.
+    for (const v of allVenues()) {
+      expect(isReservedSlug(slugify(v.area)), `${v.area} -> ${slugify(v.area)}`).toBe(false);
+    }
+  });
+
+  it('never issues a colliding city slug', () => {
+    for (const v of allVenues()) {
+      expect(isReservedSlug(slugify(v.city)), v.city).toBe(false);
+    }
+  });
+
+  it('never issues an event slug that collides', () => {
+    // eventSlug is the third segment today, but a bare day name there would
+    // read as a landing page if the shapes ever converge.
+    for (const v of allVenues()) {
+      expect(isReservedSlug(v.eventSlug), v.eventSlug).toBe(false);
+    }
+  });
+});
+
+describe('the three §9 facts fields', () => {
+  const all = () => allVenues();
+
+  it('has venues with and without a known max team size', () => {
+    expect(all().some(v => typeof v.maxTeamSize === 'number')).toBe(true);
+    expect(all().some(v => v.maxTeamSize === null)).toBe(true);
+  });
+
+  it('has venues with and without a known prize', () => {
+    expect(all().some(v => typeof v.prize === 'string')).toBe(true);
+    expect(all().some(v => v.prize === null)).toBe(true);
+  });
+
+  it('has at least one venue with a stated age limit, and many without', () => {
+    // Both paths need building: the row renders for the few that state one and
+    // is absent for everyone else.
+    expect(all().some(v => typeof v.minAge === 'number')).toBe(true);
+    expect(all().filter(v => v.minAge === null).length).toBeGreaterThan(40);
+  });
+
+  it('states a plausible age limit where it states one at all', () => {
+    for (const v of all()) {
+      if (v.minAge === null) continue;
+      expect(v.minAge, v.slug).toBeGreaterThanOrEqual(18);
+      expect(v.minAge, v.slug).toBeLessThanOrEqual(21);
+    }
+  });
+
+  it('keeps max team size a sane number', () => {
+    for (const v of all()) {
+      if (v.maxTeamSize === null) continue;
+      expect(v.maxTeamSize, v.slug).toBeGreaterThan(1);
+      expect(v.maxTeamSize, v.slug).toBeLessThanOrEqual(12);
     }
   });
 });

@@ -26,6 +26,9 @@ const RAW_VENUES: TriviaVenue[] = [
       { date: '2026-09-29', kind: 'themed', theme: 'Geography' },
     ],
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    // maxTeamSize/prize agree with the prose below: "Tables of up to 6" and
+    // "Prize is a tab".
+    maxTeamSize: 6, minAge: null, prize: 'Bar tab',
     generalNotes: 'Classic 6-round format — picture, music, general knowledge. Prize is a tab. Tables of up to 6.',
     headlineNote: 'Tables of 6 max — arrive by 7:45, it fills up',
     websiteUrl: 'https://foxedbadger.co.uk',
@@ -41,6 +44,8 @@ const RAW_VENUES: TriviaVenue[] = [
     // the status strip names it but ThemeSchedule stays silent.
     occurrences: [{ date: '2026-09-02', kind: 'themed', theme: 'Christmas in September' }],
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    // maxTeamSize agrees with "team of up to 8" below.
+    maxTeamSize: 8, minAge: null, prize: 'Bottle of wine',
     generalNotes: 'Waterfront quiz with Thames views. 5 rounds, team of up to 8.',
     headlineNote: 'Thames-side terrace open in summer',
     websiteUrl: 'https://anchorcompass.co.uk',
@@ -61,6 +66,8 @@ const RAW_VENUES: TriviaVenue[] = [
       { date: '2026-12-28', kind: 'moved', newDate: '2026-12-29', note: 'Moved for the bank holiday' },
     ],
     entryFeeRaw: 'Free entry', bookingRequired: true, host: 'QuizMasters Co.',
+    // prize agrees with "Cash prizes; bar tab for the runners-up" below.
+    maxTeamSize: 6, minAge: null, prize: 'Cash prize; bar tab for runners-up',
     generalNotes: 'Clerkenwell institution. Booking recommended — fills fast.',
     headlineNote: 'Cash prizes; bar tab for the runners-up',
     websiteUrl: 'https://tipsyvicar.co.uk',
@@ -79,6 +86,7 @@ const RAW_VENUES: TriviaVenue[] = [
     // actually observable on the card.
     occurrences: [{ date: '2026-08-13', kind: 'special', note: 'Charity night — £5 entry' }],
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 8, minAge: null, prize: '£20 bar tab',
     generalNotes: 'South London staple. 7 rounds, picture round included.',
     headlineNote: 'Dog-friendly — the quiz runs in the back room',
     websiteUrl: 'https://brunelsarms.co.uk',
@@ -91,6 +99,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sun', startTime: '7:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-05',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Sunday session on Upper Street. Craft beer and tough questions.',
     headlineNote: 'Sunday roast served until the quiz starts',
     foodDrinkDeals: 'Burger + pint deal available before the quiz.',
@@ -105,6 +114,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Monthly · first Wed', frequencyKey: 'monthly',
     weekOfMonth: 1, anchorDate: '2026-07-01',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: 'Bottle of house wine',
     generalNotes: 'Historic City pub. Music round is legendary.',
     headlineNote: 'City crowd — quieter in August',
     websiteUrl: 'https://quillandquaver.co.uk',
@@ -117,6 +127,8 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'thu', startTime: '9:00pm',
     frequency: 'Fortnightly', frequencyKey: 'fortnightly', anchorDate: '2026-07-02',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'QuizMasters Co.',
+    // maxTeamSize agrees with "Teams of 4 max" below.
+    maxTeamSize: 4, minAge: null, prize: null,
     generalNotes: 'Late-night fortnightly in Southwark.',
     headlineNote: 'Teams of 4 max, strictly enforced',
     websiteUrl: 'https://saltypubs.co.uk/parrot',
@@ -137,6 +149,7 @@ const RAW_VENUES: TriviaVenue[] = [
         note: 'Moved for the bank holiday' },
     ],
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 8, minAge: null, prize: 'Rollover jackpot',
     generalNotes: 'East London community quiz. Great atmosphere.',
     headlineNote: 'Book ahead in December — it sells out',
     websiteUrl: 'https://wickhamtavern.co.uk',
@@ -155,6 +168,8 @@ const RAW_VENUES: TriviaVenue[] = [
       { date: '2026-12-25', kind: 'cancelled', note: 'Closed Christmas Day — back 1 Jan' },
     ],
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    // maxTeamSize agrees with "Teams of up to 6" below.
+    maxTeamSize: 6, minAge: null, prize: '£30 bar tab',
     generalNotes: 'Friday night favourite in Hoxton. Teams of up to 6.',
     headlineNote: 'Wheelchair accessible; step-free from the street',
     websiteUrl: 'https://bellandwhistle.co.uk',
@@ -174,6 +189,10 @@ const RAW_VENUES: TriviaVenue[] = [
       { date: '2026-10-17', kind: 'moved', newDate: '2026-10-24' },
     ],
     entryFeeRaw: '£3 per team', bookingRequired: true, host: 'QuizMasters Co.',
+    // maxTeamSize/prize agree with "eight rounds and a cash prize. Teams of
+    // up to 6." below. Late licence -> one of the handful of venues that
+    // states an over-18s policy.
+    maxTeamSize: 6, minAge: 18, prize: 'Cash prize',
     generalNotes: 'Monthly big-format quiz — eight rounds and a cash prize. Teams of up to 6.',
     headlineNote: 'Late licence — the quiz starts after the football',
     foodDrinkDeals: 'Two-for-one on house pints until the first round.',
@@ -187,6 +206,8 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'mon', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    // maxTeamSize agrees with "Teams of up to 5" below.
+    maxTeamSize: 5, minAge: null, prize: 'Vinyl record voucher',
     generalNotes: 'Music-only quiz — intros, lyrics, one-hit wonders. Teams of up to 5.',
     headlineNote: 'Vinyl rounds — bring someone who knows their B-sides',
     foodDrinkDeals: '£4 pints during the quiz',
@@ -200,6 +221,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'thu', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
     entryFeeRaw: '£2 per person', bookingRequired: true, host: 'Quizmaster Dev',
+    maxTeamSize: 6, minAge: null, prize: null,
     generalNotes: 'General knowledge, 6 rounds. Book a table — it fills up.',
     headlineNote: 'Book a table, it fills up by 7',
     websiteUrl: 'https://brassmonkeydeptford.co.uk',
@@ -213,6 +235,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'tue', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: null,
     generalNotes: 'Ran for eleven years.',
     websiteUrl: 'https://theoldforgepeckham.co.uk',
     status: 'ended',
@@ -228,6 +251,9 @@ const RAW_VENUES: TriviaVenue[] = [
     // "not confirmed" rendering, which must never be mistaken for free.
     entryFeeRaw: null,
     bookingRequired: null,
+    maxTeamSize: null,
+    minAge: null,
+    prize: null,
     host: null,
     generalNotes: null,
     headlineNote: 'Two rooms; the quiz is upstairs',
@@ -244,7 +270,10 @@ const RAW_VENUES: TriviaVenue[] = [
     // 'Free entry' is a KNOWN value, not a null. Paired with venue 11 above,
     // the two prove that unknown and free render differently.
     entryFeeRaw: 'Free entry',
+    // "Twelve tables at most" is the room's own capacity, not a per-team cap,
+    // so it does not set maxTeamSize.
     bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: 'Round of drinks',
     generalNotes: 'Small back room — twelve tables at most.',
     headlineNote: 'Quiz moves to the garden in summer',
     websiteUrl: 'https://redlionbermondsey.co.uk',
@@ -261,6 +290,8 @@ const RAW_VENUES: TriviaVenue[] = [
     // bookingRequired null, not false: the scrape never said either way.
     // Exercises the boolean three-way — unknown must not render "Not required".
     entryFeeRaw: '£2 per person', bookingRequired: null, host: 'In-house',
+    // prize agrees with "cash prize" below.
+    maxTeamSize: 6, minAge: null, prize: 'Cash prize',
     generalNotes: 'Six rounds, cash prize.',
     headlineNote: 'Kitchen closes at 9, order before you start',
     websiteUrl: 'https://crownhoxton.co.uk',
@@ -284,6 +315,7 @@ const RAW_VENUES: TriviaVenue[] = [
       { date: '2026-12-25', kind: 'special', note: 'Running over Christmas — quiz as normal' },
     ],
     entryFeeRaw: '£1 per person', bookingRequired: true, host: 'QuizMasters Co.',
+    maxTeamSize: null, minAge: null, prize: 'Bar tab for the winners',
     generalNotes: null,
     websiteUrl: 'https://crownshepherdess.co.uk',
     status: 'live',
@@ -296,6 +328,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-18',
     // Fee unknown — the scrape never turned one up.
     entryFeeRaw: null, bookingRequired: false, host: 'In-house',
+    maxTeamSize: 8, minAge: null, prize: 'Free round of drinks',
     generalNotes: 'Whitechapel local with a strong pub-quiz following. Six rounds, general knowledge.',
     headlineNote: 'Arrive early — standing room only after 7',
     websiteUrl: 'https://gildedsparrowe1.co.uk',
@@ -308,6 +341,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sun', startTime: '7:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-05',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Relaxed Sunday quiz to close out the weekend.',
     headlineNote: 'Dogs welcome in the quiz room',
     websiteUrl: 'https://raggedcrowe1.co.uk',
@@ -320,6 +354,8 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'fri', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
     entryFeeRaw: '£3 per team', bookingRequired: true, host: 'QuizMasters Co.',
+    // Soho late-night venue — states an over-18s policy.
+    maxTeamSize: 6, minAge: 18, prize: 'Free cocktail pitcher',
     generalNotes: 'West End crowd, gets busy — book ahead on Fridays.',
     headlineNote: 'Booking essential — table held for 15 mins only',
     foodDrinkDeals: '2-4-1 cocktails during the quiz',
@@ -333,6 +369,8 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sat', startTime: '8:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-11',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    // Soho late-night venue — states an over-18s policy.
+    maxTeamSize: null, minAge: 18, prize: null,
     generalNotes: 'Late Saturday slot, popular with theatre crowds after curtain.',
     headlineNote: 'Starts late — doors for the quiz open at 8',
     websiteUrl: 'https://velvetferretsoho.co.uk',
@@ -345,6 +383,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sun', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-12',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: 'Bottle of wine',
     generalNotes: 'Dalston favourite with a strong local following on quiet Sundays.',
     headlineNote: 'Small venue — get there for 7 to grab a table',
     websiteUrl: 'https://copperkestreldalston.co.uk',
@@ -359,6 +398,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: '£2 per person',
     // bookingRequired never confirmed either way — the three-way unknown.
     bookingRequired: null, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Monday night quiz to start the week — casual format.',
     // No headlineNote: nothing notable enough to say.
     websiteUrl: 'https://tangledkitedalston.co.uk',
@@ -374,6 +414,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     themeRotation: 'Rotates: general knowledge, music, pop culture',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 8, minAge: null, prize: 'Free entry to the next quiz',
     generalNotes: 'Camden market crowd on Tuesdays — eclectic mix of teams.',
     headlineNote: 'Live band plays after the quiz wraps up',
     websiteUrl: 'https://laughingmagpiecamden.co.uk',
@@ -386,6 +427,8 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'fri', startTime: '9:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-10',
     entryFeeRaw: '£1 per person', bookingRequired: true, host: 'QuizMasters Co.',
+    // maxTeamSize/prize agree with "Teams of up to 8, prize is bar credit" below.
+    maxTeamSize: 8, minAge: null, prize: 'Bar credit',
     generalNotes: 'Later Friday slot — quiz kicks off after the dinner rush.',
     headlineNote: 'Teams of up to 8, prize is bar credit',
     websiteUrl: 'https://irongriffincamden.co.uk',
@@ -399,6 +442,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'wed', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Wednesday night regulars, mostly locals from the estate nearby.',
     headlineNote: 'Quiz sheet handed out, no app needed',
     websiteUrl: 'https://crookedspirekt.co.uk',
@@ -411,6 +455,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sat', startTime: '7:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-04',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: 'Family meal voucher',
     generalNotes: 'Early Saturday slot, family-friendly until 9.',
     // No headlineNote: nothing notable enough to say.
     websiteUrl: 'https://whistlingotterkt.co.uk',
@@ -425,6 +470,7 @@ const RAW_VENUES: TriviaVenue[] = [
     entryFeeRaw: 'Free entry', bookingRequired: false,
     // Host never confirmed — the scrape didn't say who runs it.
     host: null,
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Sunday evening wind-down quiz, low-key format.',
     headlineNote: 'Bring cash — card machine is temperamental',
     websiteUrl: 'https://amberheronn16.co.uk',
@@ -437,6 +483,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'thu', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
     entryFeeRaw: '£2.50 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: 'Music voucher',
     generalNotes: 'Thursday quiz with a strong music round.',
     headlineNote: 'Music round is half the quiz — come prepared',
     websiteUrl: 'https://wanderingstoatn16.co.uk',
@@ -449,6 +496,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'mon', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-13',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Monday quiz in a quiet corner of Crouch End.',
     headlineNote: 'Quiz runs in the snug at the back',
     websiteUrl: 'https://foggylanternn8.co.uk',
@@ -463,6 +511,7 @@ const RAW_VENUES: TriviaVenue[] = [
     // Every optional field unknown — the scrape found the listing but nothing more.
     entryFeeRaw: null,
     bookingRequired: null, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: null,
     // No headlineNote: nothing notable enough to say.
     websiteUrl: 'https://speckledfinchn8.co.uk',
@@ -475,6 +524,8 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'fri', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-17',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    // prize agrees with "Free chips for the winning team" below.
+    maxTeamSize: 6, minAge: null, prize: 'Free chips',
     generalNotes: 'Walthamstow local, walking distance from the Wetlands.',
     headlineNote: 'Free chips for the winning team',
     foodDrinkDeals: 'Free chip butty with a team booking',
@@ -488,6 +539,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'tue', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-14',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'QuizMasters Co.',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Tuesday quiz, popular with the Wood Street market traders.',
     headlineNote: 'Popular with the market traders next door',
     websiteUrl: 'https://copperwagtaile17.co.uk',
@@ -500,6 +552,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sat', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-04',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: 'Cream tea for the table',
     generalNotes: 'Cosy Peckham backstreet pub, quiz in the front bar.',
     headlineNote: 'Quiz sheets in large print on request',
     websiteUrl: 'https://rustykettlepeckham.co.uk',
@@ -513,6 +566,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-05',
     // Host never confirmed — the scrape didn't say who runs it.
     entryFeeRaw: 'Free entry', bookingRequired: false, host: null,
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Relaxed Sunday quiz with a strong community following.',
     headlineNote: 'Kids welcome until 8pm',
     websiteUrl: 'https://silverotterpeckham.co.uk',
@@ -526,6 +580,8 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
     // bookingRequired never confirmed either way.
     entryFeeRaw: '£2 per person', bookingRequired: null, host: 'In-house',
+    // prize agrees with "cheese board for the winners" below.
+    maxTeamSize: 6, minAge: null, prize: 'Cheese board',
     generalNotes: null,
     headlineNote: 'Six rounds, cheese board for the winners',
     websiteUrl: 'https://copperstagpeckham.co.uk',
@@ -538,6 +594,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sat', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-11',
     entryFeeRaw: '£3 per team', bookingRequired: true, host: 'QuizMasters Co.',
+    maxTeamSize: 8, minAge: null, prize: '£25 bar tab',
     generalNotes: 'Late Saturday quiz, popular after the market closes.',
     headlineNote: 'Arrive early — the market crowd fills it fast',
     websiteUrl: 'https://roamingwolfbrixton.co.uk',
@@ -551,6 +608,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-12',
     // Fee unknown — the scrape never turned one up.
     entryFeeRaw: null, bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Under the railway arches, live music some Sundays.',
     headlineNote: 'Quiz moves upstairs on gig nights',
     websiteUrl: 'https://tinwhistlebrixton.co.uk',
@@ -567,6 +625,7 @@ const RAW_VENUES: TriviaVenue[] = [
     // demonstrates the accuracy claim if some Monday venues actually settle it.
     occurrences: [{ date: '2026-08-31', kind: 'special', note: 'Bank holiday — running as usual' }],
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: 'Round of shots',
     generalNotes: 'Monday night regulars, friendly and low-key.',
     headlineNote: 'Free bar snacks during the first round',
     websiteUrl: 'https://velvetcrowbrixton.co.uk',
@@ -579,6 +638,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sat', startTime: '7:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-18',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Early Saturday slot, families welcome until 9.',
     headlineNote: 'Under-12s quiz sheet available at the bar',
     websiteUrl: 'https://paintedhareclapham.co.uk',
@@ -592,6 +652,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-19',
     // Host never confirmed — the scrape didn't say who runs it.
     entryFeeRaw: '£2 per person', bookingRequired: false, host: null,
+    maxTeamSize: 6, minAge: null, prize: null,
     generalNotes: 'Sunday evening wind-down, general knowledge only.',
     headlineNote: 'Last quiz of the weekend circuit, no theme rounds',
     websiteUrl: 'https://ironlarkclapham.co.uk',
@@ -604,6 +665,8 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'tue', startTime: '8:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     entryFeeRaw: '£2 per person', bookingRequired: true, host: 'QuizMasters Co.',
+    // maxTeamSize agrees with "Teams capped at 5" / "teams over 4" below.
+    maxTeamSize: 5, minAge: null, prize: 'Bottle of prosecco',
     generalNotes: 'Small venue, booking recommended for teams over 4.',
     headlineNote: 'Teams capped at 5 — book ahead',
     websiteUrl: 'https://whistlingnewtclapham.co.uk',
@@ -616,6 +679,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sat', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-25',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Popular with the market crowd on quiz nights.',
     headlineNote: 'Riverside beer garden open before the quiz',
     websiteUrl: 'https://crookedcompassgreenwich.co.uk',
@@ -629,6 +693,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
     // Every optional field unknown: the scrape found the listing but nothing more.
     entryFeeRaw: null, bookingRequired: null, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: null,
     // No headlineNote: nothing notable enough to say. Also the ageing listing
     // in this batch — confirmed ~100 days before the 21 Jul 2026 reference.
@@ -642,6 +707,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'sun', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-26',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: 6, minAge: null, prize: null,
     generalNotes: 'Furthest west in the dataset, worth the trip.',
     headlineNote: 'Free parking in the pub car park',
     websiteUrl: 'https://fadedrobinwandsworth.co.uk',
@@ -655,6 +721,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-03',
     // Host never confirmed — the scrape didn't say who runs it.
     entryFeeRaw: '£1 per person', bookingRequired: false, host: null,
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Friday crowd spills onto the terrace in summer.',
     // No headlineNote: nothing notable enough to say.
     websiteUrl: 'https://speckledowlwandsworth.co.uk',
@@ -670,6 +737,10 @@ const RAW_VENUES: TriviaVenue[] = [
     // sweep where nothing is ever cancelled would not prove we asked.
     occurrences: [{ date: '2026-08-31', kind: 'cancelled', note: 'Closed for the bank holiday' }],
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+    // Not reconciled to `prize`: the headline note is a booby consolation for
+    // LAST place, not the pub's stated prize for winning, so folding it into
+    // `prize` would misstate what it is.
+    maxTeamSize: 8, minAge: null, prize: null,
     generalNotes: 'Monday quiz to start the week, general knowledge.',
     headlineNote: 'Free chip butty for the last-place team',
     websiteUrl: 'https://amberramkennington.co.uk',
@@ -682,6 +753,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'tue', startTime: '7:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-14',
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Quiet Tuesday quiz, mostly locals.',
     headlineNote: 'Doors open early for the quiz regulars',
     websiteUrl: 'https://wanderingdeerkennington.co.uk',
@@ -694,6 +766,7 @@ const RAW_VENUES: TriviaVenue[] = [
     day: 'wed', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-15',
     entryFeeRaw: '£2 per person', bookingRequired: true, host: 'QuizMasters Co.',
+    maxTeamSize: 6, minAge: null, prize: null,
     generalNotes: 'Vauxhall crowd, gets busy after work.',
     headlineNote: 'Booking essential — office teams fill it early',
     websiteUrl: 'https://copperwrenvauxhall.co.uk',
@@ -707,6 +780,7 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-16',
     // Fee unknown — the scrape never turned one up.
     entryFeeRaw: null, bookingRequired: false, host: 'In-house',
+    maxTeamSize: null, minAge: null, prize: null,
     generalNotes: 'Thursday night quiz, popular with students nearby.',
     // Not a note about the fee: entryFeeRaw is null here, so a line about a
     // discount would describe a price we have not confirmed exists.

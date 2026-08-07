@@ -8,7 +8,7 @@ const venue: TriviaVenue = {
   area: 'Shoreditch', street: 'Rivington St', city: 'London', lat: 51.5220, lng: -0.0780,
   day: 'tue', startTime: '8:00pm',
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
-  entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+  entryFeeRaw: '£2 per person', bookingRequired: false, maxTeamSize: null, minAge: null, prize: null, host: 'In-house',
   generalNotes: '', websiteUrl: 'https://foxedbadger.co.uk',
   verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
   status: 'live',

@@ -9,7 +9,7 @@ const makeVenue = (id: string, name: string): VenueWithDistance => ({
   id, slug: id, eventSlug: 'monday-quiz', name, area: 'Area', street: 'Test St', city: 'London',
   lat: 51.5160, lng: -0.0930, day: 'mon', startTime: '8pm',
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
-  entryFeeRaw: 'Free', bookingRequired: false,
+  entryFeeRaw: 'Free', bookingRequired: false, maxTeamSize: null, minAge: null, prize: null,
   host: 'In-house', generalNotes: '', websiteUrl: 'https://x.co',
   verification: { source: 'pub', foundDate: '2026-01-01', emailDate: '2026-01-02', confirmedDate: '2026-01-03' },
   status: 'live',

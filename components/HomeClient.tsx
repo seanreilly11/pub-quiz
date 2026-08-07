@@ -12,12 +12,21 @@ import MapView from './MapView';
 import ResultList from './ResultList';
 import ListingDetail from './ListingDetail';
 import HolidayBanner from './HolidayBanner';
-import { getVenues } from '@/lib/data';
+import ZoomPrompt from './ZoomPrompt';
+import CoverageRequest from './CoverageRequest';
+import { getVenues, coverageBounds } from '@/lib/data';
 import { holidaySweep } from '@/lib/holidaySweep';
 import { useMounted } from '@/lib/useMounted';
 import type { FilterState } from '@/lib/types';
 import { DEFAULT_VIEW, type ViewMode } from '@/lib/viewMode';
-import { DEFAULT_VIEWPORT, boundsFromViewport, serialiseViewport, type Viewport } from '@/lib/viewport';
+import {
+  DEFAULT_VIEWPORT,
+  MIN_QUERY_ZOOM,
+  boundsContain,
+  boundsFromViewport,
+  serialiseViewport,
+  type Viewport,
+} from '@/lib/viewport';
 import type { Bounds } from '@/lib/cluster';
 
 interface Props {
@@ -33,6 +42,28 @@ interface Props {
  *  constant itself. */
 function isDefaultViewport(v: Viewport): boolean {
   return v.lat === DEFAULT_VIEWPORT.lat && v.lng === DEFAULT_VIEWPORT.lng && v.zoom === DEFAULT_VIEWPORT.zoom;
+}
+
+/** §6's two guard states, distinct from the ordinary "in coverage, filters
+ *  exclude everything" case ResultList already handles on its own. */
+type EmptyReason = 'zoomedOut' | 'uncovered' | null;
+
+/** Mirrors ResultList's own outer shell (width, border, background) so
+ *  ZoomPrompt/CoverageRequest can drop into the same rail/full-list slot
+ *  ResultList normally occupies. Kept out of ResultList itself: which pane
+ *  to show is HomeClient's call (it owns the viewport and the query), not
+ *  something a card-list renderer should need to know about. */
+function ResultsFrame({ wide, children }: { wide?: boolean; children: React.ReactNode }) {
+  return (
+    <div
+      className={[
+        'w-full bg-bottle md:border-l border-line flex flex-col overflow-hidden flex-shrink-0',
+        wide ? 'md:flex-1' : 'md:w-[340px]',
+      ].join(' ')}
+    >
+      <div className="flex-1 overflow-y-auto p-2 flex flex-col">{children}</div>
+    </div>
+  );
 }
 
 export default function HomeClient({ initialFilters, serverNow, initialView, initialViewport }: Props) {
@@ -59,9 +90,23 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
   // `getBounds()` on its first onLoad. Nominal 1280x800 mirrors the values
   // baked into `boundsFromViewport`'s own doc example.
   const bounds = mapBounds ?? boundsFromViewport(viewport, 1280, 800);
-  const venues = getVenues({ ...filters, bounds, origin: viewport }, now);
+
+  // §6's two guard states. Below MIN_QUERY_ZOOM the bbox would ask for every
+  // venue on Earth, so the query is skipped outright — not run and then
+  // discarded — which is why `venues` short-circuits to `[]` rather than
+  // gating only the render. At or above it, a viewport outside the dataset's
+  // own (padded) footprint means "we don't cover here" rather than "nothing
+  // matches the filters": two states an empty venue array can't tell apart
+  // on its own, so `emptyReason` carries which one applies, if either.
+  const belowMinZoom = viewport.zoom < MIN_QUERY_ZOOM;
+  const withinCoverage = boundsContain(coverageBounds(), viewport.lat, viewport.lng);
+  const emptyReason: EmptyReason = belowMinZoom ? 'zoomedOut' : withinCoverage ? null : 'uncovered';
+
+  const venues = belowMinZoom ? [] : getVenues({ ...filters, bounds, origin: viewport }, now);
   const sweep = holidaySweep(now);
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
+  const resultsContent =
+    emptyReason === 'zoomedOut' ? <ZoomPrompt /> : emptyReason === 'uncovered' ? <CoverageRequest /> : null;
 
   // Mirror `filters`, `view` and `viewport`, but update synchronously.
   // Enforcing the tonight/day exclusivity takes two calls from the same
@@ -131,6 +176,15 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
     [pushUrl]
   );
 
+  // The rail (Split), the full-width panel (List) and the mobile bottom
+  // sheet all show the same thing: the venue list, unless a guard state
+  // pre-empts it. Centralised here so all three slots agree, rather than
+  // repeating the same three-way branch at each call site.
+  function renderResultsArea(wide: boolean) {
+    if (resultsContent) return <ResultsFrame wide={wide}>{resultsContent}</ResultsFrame>;
+    return <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} now={now} wide={wide} />;
+  }
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {sweep && <HolidayBanner sweep={sweep} />}
@@ -178,25 +232,47 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
             onViewportChange={handleViewportChange}
           />
 
+          {/* Pure Map view has no result rail to carry the zoom/coverage
+              message, so it needs its own overlay. Desktop only: mobile's
+              Map view already surfaces the same message through the bottom
+              sheet's peek line just below. */}
+          {view === 'map' && resultsContent && (
+            <div className="hidden md:flex absolute inset-0 z-10 items-center justify-center p-6">
+              <div className="max-w-xs w-full bg-bottle/95 backdrop-blur-sm border border-line rounded-lg p-4">
+                {resultsContent}
+              </div>
+            </div>
+          )}
+
           {/* Mobile bottom sheet — only relevant while the map pane is showing */}
           {view !== 'list' && (
             <MobileBottomSheet
               peekContent={
-                <p className="text-[12px] text-chalk-dim py-1">
-                  <strong className="text-chalk">{venues.length}</strong> quizzes nearby — drag up to see all
-                </p>
+                emptyReason === 'zoomedOut' ? (
+                  <p className="text-[12px] text-chalk-dim py-1">
+                    Too zoomed out for quizzes — zoom in on the map
+                  </p>
+                ) : emptyReason === 'uncovered' ? (
+                  <p className="text-[12px] text-chalk-dim py-1">
+                    We don&apos;t cover this area yet — drag up to let us know
+                  </p>
+                ) : (
+                  <p className="text-[12px] text-chalk-dim py-1">
+                    <strong className="text-chalk">{venues.length}</strong> quizzes nearby — drag up to see all
+                  </p>
+                )
               }
             >
-              <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} now={now} />
+              {resultsContent ?? (
+                <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} now={now} />
+              )}
             </MobileBottomSheet>
           )}
         </div>
 
         {/* Mobile full-screen list view */}
         {view === 'list' && (
-          <div className="flex-1 overflow-hidden md:hidden">
-            <ResultList venues={venues} selectedId={selectedId} onSelect={handleSelect} now={now} wide />
-          </div>
+          <div className="flex-1 overflow-hidden md:hidden">{renderResultsArea(true)}</div>
         )}
 
         {/* Listing detail — full-screen sheet on mobile, side panel on desktop */}
@@ -218,13 +294,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
         {/* Desktop result list — 340px rail in Split, full width in List, absent in Map */}
         {(view === 'split' || view === 'list') && (
           <div className={['hidden md:flex', view === 'list' ? 'flex-1' : ''].filter(Boolean).join(' ')}>
-            <ResultList
-              venues={venues}
-              selectedId={selectedId}
-              onSelect={handleSelect}
-              now={now}
-              wide={view === 'list'}
-            />
+            {renderResultsArea(view === 'list')}
           </div>
         )}
       </div>

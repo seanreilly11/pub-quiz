@@ -734,6 +734,43 @@ export function allVenues(): VenueWithDistance[] {
   return withDistance(RAW_VENUES, DEFAULT_VIEWPORT);
 }
 
+/**
+ * The dataset's own geographic footprint (over every listing, ended
+ * included — coverage is about where we operate, not what's live today),
+ * padded outward.
+ *
+ * §6 needs to tell "somewhere we cover, but filters exclude everything" (the
+ * ordinary empty-list state) apart from "somewhere we don't cover at all"
+ * (the capture) — two states an empty venue array alone can't distinguish.
+ * A hard-coded London box would do it, but would lie the day the dataset
+ * grows into a second city; deriving it from the data instead keeps it true.
+ *
+ * Padding is a FRACTION of each axis's own span, not a fixed number of
+ * degrees, so it scales with coverage rather than becoming vanishingly small
+ * once the dataset spans several cities. 25% is enough that standing a
+ * street or two past the outermost mapped pub — still recognisably London —
+ * doesn't flip straight to "we don't cover here". The floor exists for a
+ * geographically tiny early dataset, where 25% of a small span would pad by
+ * almost nothing.
+ */
+const COVERAGE_PADDING_FACTOR = 0.25;
+const MIN_COVERAGE_PADDING_DEG = 0.03; // ~2 miles at London's latitude
+
+export function coverageBounds(): Bounds {
+  const venues = allVenues();
+  const lats = venues.map(v => v.lat);
+  const lngs = venues.map(v => v.lng);
+  const west = Math.min(...lngs);
+  const east = Math.max(...lngs);
+  const south = Math.min(...lats);
+  const north = Math.max(...lats);
+
+  const latPad = Math.max((north - south) * COVERAGE_PADDING_FACTOR, MIN_COVERAGE_PADDING_DEG);
+  const lngPad = Math.max((east - west) * COVERAGE_PADDING_FACTOR, MIN_COVERAGE_PADDING_DEG);
+
+  return [west - lngPad, south - latPad, east + lngPad, north + latPad];
+}
+
 export interface VenueQuery extends Partial<FilterState> {
   /** The visible map area. Omitted means "no geographic filter" — /meet and
    *  the dataset assertions want everything. */

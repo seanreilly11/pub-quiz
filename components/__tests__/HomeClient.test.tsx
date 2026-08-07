@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import HomeClient from '../HomeClient';
 import type { FilterState } from '@/lib/types';
-import { DEFAULT_VIEWPORT, type Viewport } from '@/lib/viewport';
+import { DEFAULT_VIEWPORT, MIN_QUERY_ZOOM, type Viewport } from '@/lib/viewport';
 import type { Bounds } from '@/lib/cluster';
+import * as dataModule from '@/lib/data';
 
 const replaceMock = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -553,5 +554,143 @@ describe('HomeClient — viewport URL sync', () => {
     expect(url).not.toContain('lat=');
     expect(url).not.toContain('lng=');
     expect(url).not.toContain('zoom=');
+  });
+});
+
+// §6's minimum-zoom guard: below MIN_QUERY_ZOOM the bbox would ask for every
+// venue on Earth, so the point is to stop QUERYING, not merely stop drawing.
+// Asserting on a spy over getVenues (rather than only on the prompt's
+// presence) is what actually proves the query never ran.
+describe('HomeClient — minimum zoom guard', () => {
+  beforeEach(() => {
+    replaceMock.mockClear();
+    capturedOnViewportChange = undefined;
+  });
+
+  it('does not call getVenues when the viewport is below MIN_QUERY_ZOOM', () => {
+    const spy = vi.spyOn(dataModule, 'getVenues');
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={{ ...DEFAULT_VIEWPORT, zoom: MIN_QUERY_ZOOM - 1 }}
+      />
+    );
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('shows the zoom prompt instead of a venue list', () => {
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={{ ...DEFAULT_VIEWPORT, zoom: MIN_QUERY_ZOOM - 1 }}
+      />
+    );
+    expect(screen.getByText(/zoom in to see quizzes/i)).toBeInTheDocument();
+    expect(screen.queryByText(/quizzes found/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the same prompt over the map itself in pure Map view, which has no result rail', () => {
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="map"
+        initialViewport={{ ...DEFAULT_VIEWPORT, zoom: MIN_QUERY_ZOOM - 1 }}
+      />
+    );
+    expect(screen.getByText(/zoom in to see quizzes/i)).toBeInTheDocument();
+  });
+
+  it('resumes querying and shows the ordinary list once zoomed back in', () => {
+    const spy = vi.spyOn(dataModule, 'getVenues');
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={{ ...DEFAULT_VIEWPORT, zoom: MIN_QUERY_ZOOM - 1 }}
+      />
+    );
+    expect(spy).not.toHaveBeenCalled();
+
+    act(() =>
+      capturedOnViewportChange?.(DEFAULT_VIEWPORT, [-0.3, 51.4, 0.1, 51.6])
+    );
+
+    expect(spy).toHaveBeenCalled();
+    expect(screen.queryByText(/zoom in to see quizzes/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText('The Foxed Badger').length).toBeGreaterThan(0);
+    spy.mockRestore();
+  });
+});
+
+// §6's third empty state: a viewport outside the dataset's own (padded)
+// footprint means "we don't cover here", which must show the capture — not
+// ResultList's ordinary "no quizzes match" copy, which means something
+// different (in-coverage, but the filters exclude everything).
+describe('HomeClient — coverage capture', () => {
+  const NEW_YORK: Viewport = { lat: 40.7, lng: -74, zoom: 13 };
+
+  beforeEach(() => {
+    replaceMock.mockClear();
+    capturedOnViewportChange = undefined;
+  });
+
+  it('shows the capture, not "no quizzes match", for a viewport outside dataset coverage', () => {
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={NEW_YORK}
+      />
+    );
+    expect(screen.getByText(/no quizzes here yet/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no quizzes match/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the ordinary empty state, not the capture, when filters exclude everything inside covered London', () => {
+    render(
+      <HomeClient
+        initialFilters={{ ...filters, q: 'zzznomatch' }}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    expect(screen.getByText(/no quizzes match/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no quizzes here yet/i)).not.toBeInTheDocument();
+  });
+
+  it('still queries getVenues for an uncovered viewport — this is a bounded query, not the min-zoom guard', () => {
+    const spy = vi.spyOn(dataModule, 'getVenues');
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={NEW_YORK}
+      />
+    );
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('shows the normal filtered list for the default London viewport — not the capture', () => {
+    render(
+      <HomeClient
+        initialFilters={{ ...filters, day: 'mon' }}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    expect(screen.queryByText(/no quizzes here yet/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText('The Tipsy Vicar').length).toBeGreaterThan(0);
   });
 });

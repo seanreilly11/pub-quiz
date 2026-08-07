@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getVenues, allVenues, getEventBySlug, getVenueQuizzes } from '../data';
+import { getVenues, allVenues, coverageBounds, getEventBySlug, getVenueQuizzes } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
 import { confirmationState, lastCheckedDate } from '../trust';
@@ -95,6 +95,47 @@ describe('getVenues — geography', () => {
   it('still hides ended quizzes regardless of bounds', () => {
     const bounds: Bounds = [-1, 51, 1, 52];
     expect(getVenues({ bounds }).some(v => v.status === 'ended')).toBe(false);
+  });
+});
+
+describe('coverageBounds', () => {
+  // §6's third empty state ("we don't cover here") needs a box to test the
+  // viewport against. Derived from the data rather than hard-coded so it
+  // stays true as the dataset grows — these tests pin that against the real
+  // dataset, not a synthetic fixture, so a change to venue coordinates that
+  // shrinks coverage would fail here too.
+
+  it('contains every venue in the dataset', () => {
+    const bounds = coverageBounds();
+    for (const v of allVenues()) {
+      expect(boundsContain(bounds, v.lat, v.lng), v.slug).toBe(true);
+    }
+  });
+
+  it('pads outward from the raw bounding box, on all four sides', () => {
+    const lats = allVenues().map(v => v.lat);
+    const lngs = allVenues().map(v => v.lng);
+    const rawWest = Math.min(...lngs);
+    const rawEast = Math.max(...lngs);
+    const rawSouth = Math.min(...lats);
+    const rawNorth = Math.max(...lats);
+
+    const [west, south, east, north] = coverageBounds();
+    expect(west).toBeLessThan(rawWest);
+    expect(south).toBeLessThan(rawSouth);
+    expect(east).toBeGreaterThan(rawEast);
+    expect(north).toBeGreaterThan(rawNorth);
+  });
+
+  it('does not cover a different city entirely (New York)', () => {
+    expect(boundsContain(coverageBounds(), 40.7, -74)).toBe(false);
+  });
+
+  it('still counts standing just past the outermost venue as covered', () => {
+    // The padding's whole point: one street past the last mapped pub must
+    // not flip straight to "we don't cover here".
+    const rawNorth = Math.max(...allVenues().map(v => v.lat));
+    expect(boundsContain(coverageBounds(), rawNorth + 0.01, -0.09)).toBe(true);
   });
 });
 

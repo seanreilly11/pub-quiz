@@ -21,6 +21,14 @@ interface Props {
    *  itself once it's live). The parent uses this to keep the URL and the
    *  venue query in sync with where the map actually is. */
   onViewportChange?: (viewport: Viewport, bounds: Bounds) => void;
+  /** Set (to a fresh object) whenever the parent wants the camera to jump
+   *  here programmatically — Near Me finding the user's location, currently
+   *  the only caller. Distinct from `initialViewState`, which only governs
+   *  the very first paint: this can fire at any point after the map is
+   *  already live, the same way a cluster tap's own easeTo/jumpTo does. Zoom
+   *  is deliberately not part of this — Near Me changes *where* you are, not
+   *  how far zoomed in, so the camera keeps whatever zoom it already had. */
+  flyTo?: { lat: number; lng: number } | null;
 }
 
 /** The clustering source of truth — kept distinct from the lib `Viewport`
@@ -38,7 +46,7 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export default function MapView({ venues, selectedId, onSelect, onViewportChange }: Props) {
+export default function MapView({ venues, selectedId, onSelect, onViewportChange, flyTo }: Props) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -99,6 +107,25 @@ export default function MapView({ venues, selectedId, onSelect, onViewportChange
       map.easeTo(target);
     }
   }, []);
+
+  // Near Me's camera move. Keyed on the `flyTo` object's own identity, not
+  // its lat/lng values, so a second click to the exact same resolved
+  // position still moves the camera — the parent hands over a fresh object
+  // per request for exactly this reason. Guarded on `map` being live so a
+  // flyTo that arrives before the first onLoad is a silent no-op rather than
+  // a crash; there is no queue to replay it once the map does load, which is
+  // an acceptable gap given how briefly that window is open in practice.
+  useEffect(() => {
+    if (!flyTo) return;
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    const target = { center: [flyTo.lng, flyTo.lat] as [number, number], zoom: map.getZoom() };
+    if (prefersReducedMotion()) {
+      map.jumpTo(target);
+    } else {
+      map.easeTo(target);
+    }
+  }, [flyTo]);
 
   // Before the first onLoad there's no viewport to cluster against. Showing
   // every venue unclustered for that first moment beats showing nothing —

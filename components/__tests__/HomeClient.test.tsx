@@ -1,7 +1,7 @@
 import { render, screen, within, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import HomeClient from '../HomeClient';
 import type { FilterState } from '@/lib/types';
 import { DEFAULT_VIEWPORT, MIN_QUERY_ZOOM, type Viewport } from '@/lib/viewport';
@@ -16,11 +16,18 @@ vi.mock('next/navigation', () => ({
 // MapView pulls in mapbox-gl, which needs a real WebGL canvas. This stand-in
 // captures onViewportChange so a test can fire it directly, standing in for
 // the map reporting a real pan/zoom (see MapView.test.tsx's own mock for the
-// same idea one level down).
+// same idea one level down). It also captures the `flyTo` prop, so a test
+// can assert Near Me actually told the map where to go, without needing
+// MapView's own real camera logic (covered separately in MapView.test.tsx).
 let capturedOnViewportChange: ((viewport: Viewport, bounds: Bounds) => void) | undefined;
+let capturedFlyTo: { lat: number; lng: number } | null | undefined;
 vi.mock('../MapView', () => ({
-  default: (props: { onViewportChange?: (viewport: Viewport, bounds: Bounds) => void }) => {
+  default: (props: {
+    onViewportChange?: (viewport: Viewport, bounds: Bounds) => void;
+    flyTo?: { lat: number; lng: number } | null;
+  }) => {
     capturedOnViewportChange = props.onViewportChange;
+    capturedFlyTo = props.flyTo;
     return <div data-testid="map" />;
   },
 }));
@@ -692,5 +699,140 @@ describe('HomeClient — coverage capture', () => {
     );
     expect(screen.queryByText(/no quizzes here yet/i)).not.toBeInTheDocument();
     expect(screen.getAllByText('The Tipsy Vicar').length).toBeGreaterThan(0);
+  });
+});
+
+// §6/§7's "near me": HomeClient owns `origin` (what cards measure distance
+// from) as something separate from `viewport` (where the map is centred) —
+// see the comment on `handleNearMe` in HomeClient.tsx for why a later pan
+// must not silently swap it back.
+describe('HomeClient — near me', () => {
+  const USER_LOCATION = { lat: 51.55, lng: -0.05 };
+
+  function stubGeolocationSuccess(coords: { lat: number; lng: number }) {
+    Object.defineProperty(navigator, 'geolocation', {
+      value: {
+        getCurrentPosition: (success: (p: { coords: { latitude: number; longitude: number } }) => void) =>
+          success({ coords: { latitude: coords.lat, longitude: coords.lng } }),
+      },
+      configurable: true,
+      writable: true,
+    });
+  }
+
+  beforeEach(() => {
+    replaceMock.mockClear();
+    capturedOnViewportChange = undefined;
+    capturedFlyTo = undefined;
+  });
+
+  afterEach(() => {
+    delete (navigator as unknown as { geolocation?: unknown }).geolocation;
+  });
+
+  it('pans the map and puts the resolved position in the URL on a successful click', async () => {
+    stubGeolocationSuccess(USER_LOCATION);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /near me/i }));
+
+    expect(capturedFlyTo).toEqual(USER_LOCATION);
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain(`lat=${USER_LOCATION.lat}`);
+    expect(url).toContain(`lng=${USER_LOCATION.lng}`);
+  });
+
+  it('sets getVenues\' origin to the resolved position after a successful click', async () => {
+    stubGeolocationSuccess(USER_LOCATION);
+    const spy = vi.spyOn(dataModule, 'getVenues');
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    spy.mockClear();
+
+    await userEvent.click(screen.getByRole('button', { name: /near me/i }));
+
+    const lastCall = spy.mock.calls.at(-1)!;
+    expect(lastCall[0]?.origin).toEqual(USER_LOCATION);
+    spy.mockRestore();
+  });
+
+  it('keeps the resolved origin after a later manual pan elsewhere — it persists for the session', async () => {
+    stubGeolocationSuccess(USER_LOCATION);
+    const spy = vi.spyOn(dataModule, 'getVenues');
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: /near me/i }));
+    spy.mockClear();
+
+    act(() =>
+      capturedOnViewportChange?.({ lat: 51.6, lng: -0.2, zoom: 14 }, [-0.3, 51.5, -0.1, 51.7])
+    );
+
+    const lastCall = spy.mock.calls.at(-1)!;
+    expect(lastCall[0]?.origin).toEqual(USER_LOCATION);
+    spy.mockRestore();
+  });
+
+  it('leaves the map exactly where it was and explains why on denial', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      value: {
+        getCurrentPosition: (
+          _success: unknown,
+          error: (e: { code: number; message: string }) => void
+        ) => error({ code: 1, message: 'denied' }),
+      },
+      configurable: true,
+      writable: true,
+    });
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    replaceMock.mockClear();
+
+    await userEvent.click(screen.getByRole('button', { name: /near me/i }));
+
+    // flyTo starts and stays null — a denial never calls handleNearMe, so
+    // nothing ever asks the map to move.
+    expect(capturedFlyTo).toBeNull();
+    expect(replaceMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/location access was denied/i)).toBeInTheDocument();
+  });
+
+  it('does not render the control at all without a Geolocation API, and the page works unchanged', () => {
+    delete (navigator as unknown as { geolocation?: unknown }).geolocation;
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    expect(screen.queryByRole('button', { name: /near me/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText('The Foxed Badger').length).toBeGreaterThan(0);
   });
 });

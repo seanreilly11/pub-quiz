@@ -14,6 +14,7 @@ import ListingDetail from './ListingDetail';
 import HolidayBanner from './HolidayBanner';
 import ZoomPrompt from './ZoomPrompt';
 import CoverageRequest from './CoverageRequest';
+import NearMeButton from './NearMeButton';
 import { getVenues, coverageBounds } from '@/lib/data';
 import { holidaySweep } from '@/lib/holidaySweep';
 import { useMounted } from '@/lib/useMounted';
@@ -76,6 +77,18 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
   // means "no real bounds yet", not "empty bounds" — see the fallback below.
   const [mapBounds, setMapBounds] = useState<Bounds | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  // §7's "near me": the user's real location once Near Me resolves, kept
+  // separate from `viewport` because a later pan must not silently swap
+  // distances back to reading from the map centre — see `handleNearMe`.
+  // Null until then, so `origin` below falls back to the map centre exactly
+  // as it always did. §11 forbids browser storage, so this lives in memory
+  // only: a fresh load asks again rather than remembering the grant — that
+  // is expected, not a bug to "fix" with localStorage.
+  const [userOrigin, setUserOrigin] = useState<{ lat: number; lng: number } | null>(null);
+  // A fresh object per Near Me click (never mutated) so MapView's flyTo
+  // effect, keyed on this reference, fires again even for a repeated click
+  // to the same resolved position.
+  const [flyTo, setFlyTo] = useState<{ lat: number; lng: number } | null>(null);
 
   // Before hydration, use the server's clock so the markup React hydrates
   // against is byte-identical to what the server sent. After mount, switch to
@@ -102,7 +115,10 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
   const withinCoverage = boundsContain(coverageBounds(), viewport.lat, viewport.lng);
   const emptyReason: EmptyReason = belowMinZoom ? 'zoomedOut' : withinCoverage ? null : 'uncovered';
 
-  const venues = belowMinZoom ? [] : getVenues({ ...filters, bounds, origin: viewport }, now);
+  // Near Me's whole point: once resolved, cards read distance from where the
+  // user actually is, not from wherever the map happens to be centred.
+  const origin = userOrigin ?? viewport;
+  const venues = belowMinZoom ? [] : getVenues({ ...filters, bounds, origin }, now);
   const sweep = holidaySweep(now);
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
   const resultsContent =
@@ -176,6 +192,32 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
     [pushUrl]
   );
 
+  // NearMeButton only ever calls this once geolocation has actually
+  // resolved — see its own doc comment for why the button itself never
+  // touches the viewport on a denial. Sets the viewport AND the distance
+  // origin together (§7): reading `viewportRef.current.zoom` rather than
+  // the `zoom` from render scope keeps this correct even though the
+  // callback is memoised once, the same reasoning as `filtersRef` etc. above.
+  // `origin`, unlike `viewport`, is never reset by a later pan — that
+  // persistence for the rest of the session is the point of keeping it in
+  // its own state rather than folding it into `viewport`.
+  const handleNearMe = useCallback(
+    (lat: number, lng: number) => {
+      const next: Viewport = { lat, lng, zoom: viewportRef.current.zoom };
+      viewportRef.current = next;
+      setViewport(next);
+      // Real bounds for this position aren't known until the map's own
+      // onMoveEnd fires (triggered by MapView's flyTo effect settling) and
+      // reports them — same fallback-to-Mercator-approximation gap as the
+      // very first paint, closed the same way.
+      setMapBounds(null);
+      setUserOrigin({ lat, lng });
+      setFlyTo({ lat, lng });
+      pushUrl();
+    },
+    [pushUrl]
+  );
+
   // The rail (Split), the full-width panel (List) and the mobile bottom
   // sheet all show the same thing: the venue list, unless a guard state
   // pre-empts it. Centralised here so all three slots agree, rather than
@@ -199,6 +241,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
           onTonightChange={tonight => updateFilter({ tonight })}
           onQChange={q => updateFilter({ q })}
         />
+        <NearMeButton onLocate={handleNearMe} />
         <ViewModeToggle value={view} onChange={updateView} />
         <button
           onClick={() => setFilterSheetOpen(true)}
@@ -230,6 +273,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
             selectedId={selectedId}
             onSelect={handleSelect}
             onViewportChange={handleViewportChange}
+            flyTo={flyTo}
           />
 
           {/* Pure Map view has no result rail to carry the zoom/coverage

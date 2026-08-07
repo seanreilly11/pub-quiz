@@ -295,3 +295,62 @@ describe('MapView — reporting the viewport to its parent', () => {
     expect(onViewportChange).not.toHaveBeenCalled();
   });
 });
+
+// §6/§7: Near Me needs the camera to actually move to a position HomeClient
+// decides on (the user's real location), not just one the map itself
+// reached by panning. Mirrors the existing cluster-tap camera control
+// (handleClusterClick) one level up: a prop rather than a ref, consistent
+// with how `onViewportChange` already crosses this boundary as data.
+describe('MapView — flyTo (programmatic recentring)', () => {
+  const venues: VenueWithDistance[] = [];
+
+  it("eases the camera to the given position, keeping the map's current zoom", () => {
+    mockZoom = 15;
+    render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+
+    expect(easeToMock).toHaveBeenCalledWith({ center: [-0.05, 51.6], zoom: 15 });
+    expect(jumpToMock).not.toHaveBeenCalled();
+  });
+
+  it('jumps instead of easing under prefers-reduced-motion', () => {
+    stubMatchMedia(true);
+    mockZoom = 12;
+    render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+
+    expect(jumpToMock).toHaveBeenCalledWith({ center: [-0.05, 51.6], zoom: 12 });
+    expect(easeToMock).not.toHaveBeenCalled();
+  });
+
+  it('does not move the camera when flyTo is absent', () => {
+    render(<MapView venues={venues} selectedId={null} onSelect={() => {}} />);
+    expect(easeToMock).not.toHaveBeenCalled();
+    expect(jumpToMock).not.toHaveBeenCalled();
+  });
+
+  it('does not re-fire on an unrelated re-render — only a new flyTo value moves the camera', () => {
+    const target = { lat: 51.6, lng: -0.05 };
+    const { rerender } = render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={target} />
+    );
+    expect(easeToMock).toHaveBeenCalledTimes(1);
+
+    rerender(<MapView venues={venues} selectedId="some-id" onSelect={() => {}} flyTo={target} />);
+    expect(easeToMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires again for a genuinely new flyTo value, even a repeated click to the same spot', () => {
+    const { rerender } = render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+    expect(easeToMock).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+    expect(easeToMock).toHaveBeenCalledTimes(2);
+  });
+});

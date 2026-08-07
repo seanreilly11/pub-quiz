@@ -6,7 +6,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import VenuePin from './VenuePin';
 import ClusterPin from './ClusterPin';
 import Legend from './Legend';
-import { DEFAULT_VIEWPORT } from '@/lib/viewport';
+import { DEFAULT_VIEWPORT, type Viewport } from '@/lib/viewport';
 import { clusterVenues, spreadCoincident, type Bounds, type MapItem } from '@/lib/cluster';
 import type { VenueWithDistance } from '@/lib/data';
 
@@ -16,9 +16,16 @@ interface Props {
   venues: VenueWithDistance[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Fires on load and on every onMoveEnd with the map's own centre/zoom and
+   *  its real bounds (not the Mercator approximation — the map can measure
+   *  itself once it's live). The parent uses this to keep the URL and the
+   *  venue query in sync with where the map actually is. */
+  onViewportChange?: (viewport: Viewport, bounds: Bounds) => void;
 }
 
-type Viewport = { bounds: Bounds; zoom: number };
+/** The clustering source of truth — kept distinct from the lib `Viewport`
+ *  (lat/lng/zoom) because supercluster wants a bbox, not a centre point. */
+type ClusterViewport = { bounds: Bounds; zoom: number };
 
 /**
  * The rest of the codebase leans on Tailwind's `motion-safe:` variant (see
@@ -31,11 +38,11 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export default function MapView({ venues, selectedId, onSelect }: Props) {
+export default function MapView({ venues, selectedId, onSelect, onViewportChange }: Props) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState<Viewport | null>(null);
+  const [viewport, setViewport] = useState<ClusterViewport | null>(null);
 
   // The map stays mounted across Map/Split/List so pin state survives view
   // changes, but that means this pane's *width* is no longer fixed — Split
@@ -69,8 +76,18 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
     // LngLatBounds#toArray() is [[west, south], [east, north]] (checked
     // against mapbox-gl's own type declarations and doc examples, not
     // assumed) — .flat() gives exactly the [w, s, e, n] clusterVenues wants.
-    setViewport({ bounds: bounds.toArray().flat() as Bounds, zoom: map.getZoom() });
-  }, []);
+    const boundsArr = bounds.toArray().flat() as Bounds;
+    const zoom = map.getZoom();
+    setViewport({ bounds: boundsArr, zoom });
+
+    // The map's own getCenter()/getBounds() are authoritative once it's
+    // live — boundsFromViewport's Mercator approximation exists only for
+    // the server, which has no window to measure against.
+    if (onViewportChange) {
+      const center = map.getCenter();
+      onViewportChange({ lat: center.lat, lng: center.lng, zoom }, boundsArr);
+    }
+  }, [onViewportChange]);
 
   const handleClusterClick = useCallback((cluster: Extract<MapItem, { kind: 'cluster' }>) => {
     const map = mapRef.current?.getMap();

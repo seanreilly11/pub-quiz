@@ -72,6 +72,8 @@ create type occurrence_kind as enum (
 create type report_kind    as enum ('confirmed_running','not_running','details_wrong','venue_closed','other');
 create type report_status  as enum ('new','linked_to_proposal','dismissed');
 
+create type area_kind as enum ('neighbourhood','borough','district','postcode_district');
+
 create type contact_kind    as enum ('generic','personal','phone','social','other');
 -- PECR distinction: corporate subscribers vs individual (sole trader/partnership)
 create type subscriber_type as enum ('corporate','individual','unknown');
@@ -132,6 +134,39 @@ create table quiz_companies (
 -- Venues + contacts
 -- =============================================================
 
+-- Areas: a CONTROLLED taxonomy (Shoreditch, Peckham, Hackney...), not free text.
+-- Area slugs become public URLs (/london/shoreditch), so they must be stable
+-- and deliberate. venues.locality keeps whatever the places API returned;
+-- area_id is the curated value a human assigns or confirms.
+-- Areas are FLAT: boroughs and neighbourhoods are siblings in one namespace,
+-- both one URL segment deep (/london/hackney AND /london/shoreditch). People
+-- search at both granularities and don't think hierarchically; parentage is
+-- also genuinely contested (Shoreditch straddles Hackney and Tower Hamlets).
+--
+-- Membership is GEOGRAPHIC, not by foreign key: an area page selects venues
+-- whose location falls inside `bounds` (or within `radius_m` of `centroid`).
+-- So one pub legitimately appears on both its neighbourhood and its borough
+-- page. venues.area_id records only the most specific area, for display and
+-- breadcrumbs — never for page membership.
+create table areas (
+  id            uuid primary key default gen_random_uuid(),
+  city_id       uuid not null references cities(id),
+  slug          text not null,        -- 'shoreditch' — becomes a URL segment
+  name          text not null,        -- 'Shoreditch'
+  kind          area_kind not null default 'neighbourhood',
+  centroid      geography(Point,4326),
+  bounds        geography(Polygon,4326),  -- preferred membership test
+  radius_m      int,                  -- fallback where no polygon is available
+  parent_area_id uuid references areas(id),  -- BREADCRUMBS/NAV ONLY.
+                                      -- Never used to decide page membership.
+  aliases       text[],               -- {'old-street','shoreditch-high-street'}
+  search_priority int default 0,      -- tiebreak when overlapping areas collide
+  created_at    timestamptz not null default now(),
+  unique (city_id, slug)
+);
+create index areas_city_idx on areas(city_id);
+create index areas_bounds_gix on areas using gist (bounds);
+
 create table venues (
   id            uuid primary key default gen_random_uuid(),
   city_id       uuid not null references cities(id),
@@ -147,12 +182,23 @@ create table venues (
   name          text not null,
 
   -- address (kept granular for filtering + SEO area pages)
+  -- Sourced from the places API at DISCOVERY time, never geocoded from a
+  -- scraped address string — a partial string ("The Red Lion, London")
+  -- geocodes to a plausible-looking wrong pin.
   address_line1 text,
   address_line2 text,
-  locality      text,            -- town / neighbourhood
+  locality      text,            -- town / neighbourhood (free text; see areas below)
+  area_id       uuid,            -- FK to areas added below — the controlled
+                                 -- taxonomy that becomes SEO page slugs
   postcode      text,
   country_code  char(2) not null default 'GB',
-  location      geography(Point,4326),   -- geocoded; GIST indexed below
+  location      geography(Point,4326),   -- GIST indexed below
+
+  -- provenance + quality of the location itself
+  location_source     text,      -- 'osm' | 'google' | 'manual'
+  location_verified_at timestamptz,      -- a human confirmed the pin on a map
+  postcode_check_m    int,       -- metres between location and the postcode
+                                 -- centroid (postcodes.io). >200 => flag.
 
   -- web / identity
   website_url     text,
@@ -242,6 +288,9 @@ create table trivia_events (
   entry_fee_raw      text,            -- original e.g. "£2pp / £5 a team"
   booking_required   boolean,
   max_team_size      int,
+  min_age            int,              -- 18 for over-18s only; null = no stated limit
+                                       -- (competitors surface this; it's a real
+                                       -- filter for anyone bringing under-18s)
   prize_description  text,            -- prizes are free-text by nature
 
   -- host
@@ -418,6 +467,10 @@ create table public_holidays (
   id            uuid primary key default gen_random_uuid(),
   holiday_date  date not null,
   name          text not null,               -- 'Early May bank holiday'
+  slug          text not null,               -- 'early-may-bank-holiday' — the
+                                             -- canonical URL segment for the
+                                             -- holiday landing page
+  aliases       text[],                      -- {'may-day','labour-day'} — 301 to slug
   country_code  char(2) not null default 'GB',
   region        text,                        -- 'England and Wales' | 'Scotland' | null
   -- how likely is this to disrupt a pub's normal schedule?
@@ -538,6 +591,9 @@ alter table user_reports
 alter table outreach_cycles
   add constraint outreach_cycles_proposal_fk
   foreign key (proposal_id) references change_proposals(id);
+alter table venues
+  add constraint venues_area_fk
+  foreign key (area_id) references areas(id);
 
 -- ---------- Attach updated_at triggers ----------
 create trigger trg_cities_updated      before update on cities         for each row execute function set_updated_at();

@@ -52,7 +52,7 @@ _Schema note:_ add `auto_approved boolean default false` (and optionally a confi
 
 **3. The badge is cheap to read, and decays.** Rather than recompute trust from history on every page load, `trivia_events` denormalises `verification_source` + `last_confirmed_at` / `last_scraped_at`. That's all the badge needs (`Checked with the pub · date` vs `From the pub's site · date`), while the full field-level story stays reconstructable from `change_items`. **Freshness is derived from the date at read time, never stored** — a stored "fresh" flag would rot silently. Under 3 months reads fresh, 3–6 months muted, over 6 months demoted to roughly website-level trust.
 
-**4. NULL means unknown — never absent, never free.** This is the most consequential convention in the schema. A pub with no entry fee has `entry_fee_amount = 0` and `entry_fee_basis = 'free'`; a pub we simply haven't confirmed has `NULL`. The UI must render these differently ("Free entry" vs "Entry fee not confirmed"). Collapsing the two is exactly the confident-but-wrong data this product exists to eliminate, and it's the most likely accidental bug in any implementation. Same for `booking_required`, `host_name`, notes and deals.
+**4. NULL means unknown — never absent, never free.** This is the most consequential convention in the schema. A pub with no entry fee has `entry_fee_amount = 0` and `entry_fee_basis = 'free'`; a pub we simply haven't confirmed has `NULL`. The UI must render these differently ("Free entry" vs "Entry fee not confirmed"). Collapsing the two is exactly the confident-but-wrong data this product exists to eliminate, and it's the most likely accidental bug in any implementation. Same for `booking_required`, `host_name`, `max_team_size`, `min_age` (null = no stated age limit, not "all ages"), `prize_description`, notes and deals.
 
 **5. Messy real-world data is captured twice.** Pub fees and prizes don't fit clean columns ("£2pp, £5 a team"). So fees are stored _both_ structured (`entry_fee_amount`, `entry_fee_currency`, `entry_fee_basis`) _and_ raw (`entry_fee_raw`). You never lose the original, and you still get sortable/filterable structured values.
 
@@ -76,7 +76,15 @@ _Themes are content, not verification._ A wrong theme is a mild surprise; a wron
 
 **13. One headline note per event.** `headline_note` is a single short line (~60 chars) holding the most useful thing a stranger should know, separate from `general_notes`. It exists because listing content varies enormously between pubs; giving cards exactly one line keeps them uniform and scannable regardless of how much a given venue has going on.
 
-**14. Geospatial-ready.** `venues.location` is a PostGIS `geography(Point)` with a GIST index, so "Tuesday quizzes within 2 miles" is a fast `ST_DWithin`. The same index serves the fast-follow **meet-in-the-middle** midpoint/nearest-venue queries — no new structures needed.
+**14. Location comes from discovery, not from scraping.** Address, postcode and coordinates are taken from the places API call that finds the pub — never geocoded from an address string scraped off a pub website, which produces confident-looking wrong pins. `location_source` records the provider (OSM primary, Google fallback — OSM's open licence lets us store and republish permanently, which Google's terms restrict). `postcode_check_m` stores the distance between the stored point and the postcode centroid from postcodes.io; over ~200m flags for human review. `location_verified_at` records a human confirming the pin on a map during discovery approval. This matters because the distance filter, the miles slider and meet-in-the-middle all run off these coordinates — a pub pinned 400m out makes the whole filter quietly wrong.
+
+**15. Areas are a flat, controlled taxonomy with geographic membership.** `areas` exists because **area slugs become public URLs** (`/london/shoreditch`) and free text can't safely become a URL segment — `venues.locality` keeps whatever the API returned, while `venues.area_id` is the curated value a human assigns at approval.
+
+Boroughs and neighbourhoods are **siblings in one flat namespace**, not a hierarchy: people search at both granularities without thinking hierarchically, and parentage is contested (Shoreditch straddles two boroughs). `parent_area_id` exists for breadcrumbs and navigation only and is **never** used to decide membership.
+
+Membership is resolved **geographically** — a venue belongs to any area whose `bounds` polygon contains its point (or within `radius_m` of `centroid` where no polygon exists). That's why one pub legitimately appears on both its neighbourhood and its borough page, and why `area_id` is display-only. The GIST index on `bounds` makes the containment query cheap. `search_priority` breaks ties when two overlapping areas would otherwise generate near-duplicate pages.
+
+**16. Geospatial-ready.** `venues.location` is a PostGIS `geography(Point)` with a GIST index, so "Tuesday quizzes within 2 miles" is a fast `ST_DWithin`. The same index serves the fast-follow **meet-in-the-middle** midpoint/nearest-venue queries — no new structures needed.
 
 ---
 

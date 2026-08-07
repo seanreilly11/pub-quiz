@@ -325,7 +325,7 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 - [ ] Map/List/Split view modes all work on desktop and persist in the URL; List is full-width and usable as a primary browse mode.
 - [ ] Every card shows exactly one headline-note line, truncated if long — cards stay uniform across listings with very different amounts of content.
 - [ ] Listing detail follows the fixed §7 order; empty sections don't render; status strip appears above the facts when it applies.
-- [ ] Listing detail shows all MVP fields, the trust stamp (correct state + copy), and the "how we know" trail.
+- [x] Listing detail shows all MVP fields, the trust stamp (correct state + copy), and the "how we know" trail.
 - [ ] Occurrence labels correct across weekly / fortnightly / monthly mocks; `On tonight` chip filters correctly; the exception mock displays its notice; `lib/occurrence.ts` unit-tested.
 - [ ] "Spot something wrong?" opens the report form and shows the stubbed thank-you state.
 - [ ] `/quiz/[city]/[venue]/[event]` is server-rendered and directly linkable; the two-quiz venue resolves correctly at both URLs.
@@ -335,7 +335,7 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 - [ ] Ended listing serves the ended-quiz page with nearby alternatives, not a 404.
 - [x] The label stays "On tonight" for the whole calendar day and flips only at midnight; it never depends on the time of day.
 - [ ] JSON-LD `Event` validates on listing pages; sitemap and robots generated; canonicals correct. (`ItemList`/`BreadcrumbList` belong to the deferred landing pages, not Phase 1.)
-- [ ] Listing routes sit under `/quiz/`; slug generator rejects all reserved words (day names, `quiz`, `meet`, `admin`, `themes`, `hosts`, `privacy`, `cookies`, `terms`, `api`, `bank-holidays`, and holiday slugs).
+- [x] Listing routes sit under `/quiz/`; reserved words (day names, `quiz`, `meet`, `admin`, `themes`, `hosts`, `privacy`, `cookies`, `terms`, `api`, `bank-holidays`, and holiday slugs) are enforced by `lib/reservedSlugs.ts` and asserted against every venue, area and city slug in the dataset. Holiday slugs are derived from `lib/holidays.ts`, not copied. Phase 1 has no slug *generator* — slugs are authored and stored (§7a) — so the guard ships ready for one.
 - [ ] The map's URL state (`?lat=&lng=&zoom=`, `?day=`, `?q=`, `?view=`) is not marked canonical, leaving `/london/tuesday` free to be the indexable version later.
 - [x] Map loads by viewport (bbox), not by city; geo goes to the user's actual location via an explicit "Near me" control; below minimum zoom it stops querying and prompts to zoom in; panning to an uncovered area shows the "where should we cover next?" capture.
 - [ ] `/meet` preview: drop pins → midpoint + ranked nearest venues; labelled "preview".

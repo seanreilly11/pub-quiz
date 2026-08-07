@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Marker, type MapRef } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import VenuePin from './VenuePin';
@@ -86,9 +86,16 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
   // Before the first onLoad there's no viewport to cluster against. Showing
   // every venue unclustered for that first moment beats showing nothing —
   // a blank map reads as broken, a momentarily busy one doesn't.
-  const items: MapItem[] = viewport
-    ? clusterVenues(venues, viewport.bounds, viewport.zoom)
-    : venues.map(v => ({ kind: 'venue' as const, id: v.id, lat: v.lat, lng: v.lng, venue: v }));
+  // Memoised on the two things it actually depends on: clusterVenues builds a
+  // fresh supercluster index every call, and without this a selection change —
+  // which touches no venue and no viewport — would rebuild it.
+  const items: MapItem[] = useMemo(
+    () =>
+      viewport
+        ? clusterVenues(venues, viewport.bounds, viewport.zoom)
+        : venues.map(v => ({ kind: 'venue' as const, id: v.id, lat: v.lat, lng: v.lng, venue: v })),
+    [venues, viewport]
+  );
 
   // A selected venue's neighbours can pull it into a cluster. clusterVenues
   // stays pure and ignorant of selection (it's tested standalone, see

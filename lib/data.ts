@@ -12,10 +12,16 @@ const RAW_VENUES: TriviaVenue[] = [
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
     themeRotation: 'Rotates: music, film, general',
     occurrences: [
-      { date: '2026-07-21', kind: 'themed', theme: '90s music' },
-      { date: '2026-07-28', kind: 'themed', theme: 'Film' },
-      { date: '2026-08-04', kind: 'themed', theme: 'General knowledge' },
-      { date: '2026-08-11', kind: 'themed', theme: 'Sport' },
+      // §9's "published run of upcoming themes". Kept ahead of the present on
+      // purpose: ThemeSchedule renders nothing below two upcoming entries, so
+      // a run that slips into the past silently removes the feature from the
+      // whole app. lib/__tests__/data.test.ts asserts this against `new Date()`
+      // so it fails loudly rather than rotting.
+      { date: '2026-09-01', kind: 'themed', theme: '90s music' },
+      { date: '2026-09-08', kind: 'themed', theme: 'Film' },
+      { date: '2026-09-15', kind: 'themed', theme: 'General knowledge' },
+      { date: '2026-09-22', kind: 'themed', theme: 'Sport' },
+      { date: '2026-09-29', kind: 'themed', theme: 'Geography' },
     ],
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'Classic 6-round format — picture, music, general knowledge. Prize is a tab. Tables of up to 6.',
@@ -29,7 +35,9 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'London Bridge', street: 'Tooley St', houseNumber: '114', postcode: 'SE1 2TF', city: 'London', lat: 51.5045, lng: -0.0865,
     day: 'wed', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-01',
-    occurrences: [{ date: '2026-07-22', kind: 'themed', theme: 'Christmas in July' }],
+    // §9's "only the next theme known" case — one dated theme and no run, so
+    // the status strip names it but ThemeSchedule stays silent.
+    occurrences: [{ date: '2026-09-02', kind: 'themed', theme: 'Christmas in September' }],
     entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
     generalNotes: 'Waterfront quiz with Thames views. 5 rounds, team of up to 8.',
     headlineNote: 'Thames-side terrace open in summer',
@@ -62,7 +70,12 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Bermondsey', street: 'Bermondsey St', houseNumber: '77', postcode: 'SE1 3XB', city: 'London', lat: 51.4985, lng: -0.0807,
     day: 'thu', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-02',
-    occurrences: [{ date: '2026-07-23', kind: 'special', note: 'Charity night — £5 entry' }],
+    // §9's near-term `special` with a note and no theme. It has to stay inside
+    // lib/headline.ts's 7-day horizon or the §7 precedence rule — a one-night
+    // note outranking the standing headlineNote — is unexercisable through
+    // real data. This venue carries a headlineNote too, so the override is
+    // actually observable on the card.
+    occurrences: [{ date: '2026-08-13', kind: 'special', note: 'Charity night — £5 entry' }],
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'South London staple. 7 rounds, picture round included.',
     headlineNote: 'Dog-friendly — the quiz runs in the back room',
@@ -547,6 +560,10 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Brixton', street: 'Effra Road', houseNumber: '88', postcode: 'SW2 1PS', city: 'London', lat: 51.4622, lng: -0.1122,
     day: 'mon', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
+    // Confirmed on for the summer bank holiday. UK bank holidays are mostly
+    // Mondays, so §7a's site banner ("N of M Monday quizzes confirmed on") only
+    // demonstrates the accuracy claim if some Monday venues actually settle it.
+    occurrences: [{ date: '2026-08-31', kind: 'special', note: 'Bank holiday — running as usual' }],
     entryFeeRaw: '£1 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'Monday night regulars, friendly and low-key.',
     headlineNote: 'Free bar snacks during the first round',
@@ -647,6 +664,9 @@ const RAW_VENUES: TriviaVenue[] = [
     area: 'Kennington', street: 'Kennington Road', houseNumber: '210', postcode: 'SE11 6QX', city: 'London', lat: 51.4899, lng: -0.1105,
     day: 'mon', startTime: '7:30pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-13',
+    // Confirmed OFF for the bank holiday — the other half of the banner. A
+    // sweep where nothing is ever cancelled would not prove we asked.
+    occurrences: [{ date: '2026-08-31', kind: 'cancelled', note: 'Closed for the bank holiday' }],
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
     generalNotes: 'Monday quiz to start the week, general knowledge.',
     headlineNote: 'Free chip butty for the last-place team',

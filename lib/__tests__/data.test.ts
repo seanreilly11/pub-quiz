@@ -4,6 +4,7 @@ import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
 import { confirmationState, lastCheckedDate } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
+import { headlineFor } from '../headline';
 import { DAY_FULL } from '../days';
 import { DEFAULT_WITHIN, MAX_WITHIN } from '../geo';
 import { parseFilters } from '../filters';
@@ -431,26 +432,52 @@ describe('mock data — §7 status and theme cases', () => {
     expect(states.size).toBeGreaterThanOrEqual(2);
   });
 
-  it('includes a venue with a published run of upcoming themes', () => {
-    const runs = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length >= 4);
-    expect(runs.length).toBeGreaterThanOrEqual(1);
+  // These assert against `new Date()`, not a frozen reference, on purpose.
+  // Every one of these fixtures is forward-dated, so pinning the clock lets the
+  // data quietly expire while the suite stays green — which is exactly what
+  // happened: the theme run decayed until ThemeSchedule rendered on no page in
+  // the app, and the "only the next theme" case started passing for a different
+  // venue than it was written for. Against the real clock they fail loudly and
+  // the mock data gets re-dated, which is the intended maintenance.
+  it('includes a venue with a published run of upcoming themes, today', () => {
+    // ThemeSchedule renders nothing below two entries, so a decayed run
+    // silently removes the feature from the entire app.
+    const runs = all().filter(v => upcomingThemes(v, new Date()).length >= 4);
+    expect(runs.length, 'no venue has a forward theme run — re-date lib/data.ts').toBeGreaterThanOrEqual(1);
   });
 
-  it('includes a venue with only the next theme known', () => {
-    const single = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length === 1);
+  it('includes a venue with only the next theme known, today', () => {
+    const single = all().filter(v => upcomingThemes(v, new Date()).length === 1);
     expect(single.length).toBeGreaterThanOrEqual(1);
   });
 
   it('includes a venue with no theme at all', () => {
-    const none = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length === 0);
+    const none = all().filter(v => upcomingThemes(v, new Date()).length === 0);
     expect(none.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('includes a special occurrence with a note but no theme', () => {
-    const specials = all()
-      .flatMap(v => v.occurrences ?? [])
-      .filter(o => o.kind === 'special' && o.note && !o.theme);
-    expect(specials.length).toBeGreaterThanOrEqual(1);
+  it('includes a NEAR-TERM special with a note and no theme', () => {
+    // §9 asks for this specifically to drive §7's precedence rule, where a
+    // one-night note outranks the standing headlineNote. Outside the 7-day
+    // horizon in lib/headline.ts the rule is unexercisable through real data,
+    // so merely existing somewhere in the dataset is not enough.
+    const soon = all().filter(v => {
+      const occ = nextOccurrence(v, new Date());
+      if (!occ?.overlay) return false;
+      const o = occ.overlay;
+      return o.kind === 'special' && !!o.note && !o.theme;
+    });
+    expect(soon.length, 'no near-term special — re-date lib/data.ts').toBeGreaterThanOrEqual(1);
+  });
+
+  it('actually overrides a standing headline note somewhere today', () => {
+    // The end-to-end proof of the precedence rule against real data.
+    const overridden = all().filter(v => {
+      if (!v.headlineNote) return false;
+      const line = headlineFor(v, new Date());
+      return line !== null && line !== v.headlineNote;
+    });
+    expect(overridden.length, 'no card shows an occurrence note today').toBeGreaterThanOrEqual(1);
   });
 
   it('gives every venue a themeRotation or none, never an empty string', () => {

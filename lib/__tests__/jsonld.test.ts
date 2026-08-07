@@ -78,7 +78,15 @@ describe('eventJsonLd', () => {
   });
 
   it('carries the theme in the description when the night is themed', () => {
-    expect(ld('the-foxed-badger-shoreditch', 'tuesday-quiz')!.description).toContain('90s music');
+    // Derived from the data rather than pinned to a date: the themes are
+    // forward-dated mock content and get re-dated as time passes, and a
+    // hard-coded reference silently stops exercising this branch when they do.
+    const venue = getEventBySlug('london', 'the-foxed-badger-shoreditch', 'tuesday-quiz')!;
+    const themed = venue.occurrences!.find(o => o.kind === 'themed')!;
+    const onTheNight = new Date(`${themed.date}T00:00:00Z`);
+
+    const json = eventJsonLd(venue, nextOccurrence(venue, onTheNight))!;
+    expect(json.description).toContain(themed.theme);
   });
 
   it('is EventRescheduled with previousStartDate when the occurrence engine moved the night', () => {

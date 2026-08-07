@@ -104,10 +104,10 @@ describe('HomeClient — holiday banner', () => {
     // Shape, not a hard-coded tally (see lib/__tests__/holidaySweep.test.ts
     // for why): the exact counts move every time the dataset grows, but the
     // banner must always state both an "on" and an "off" number together.
-    expect(html).toMatch(/\d+\s*on,\s*\d+\s*off/);
+    expect(html).toMatch(/[1-9]\d*\s*on,\s*\d+\s*off/);
     // §7a's whole point: this holiday genuinely leaves quizzes unsettled, so
     // the unconfirmed clause must actually be present, not silently dropped.
-    expect(html).toMatch(/\d+\s*unconfirmed/);
+    expect(html).toMatch(/[1-9]\d*\s*unconfirmed/);
   });
 
   it('omits the banner when no holiday is near', () => {
@@ -278,7 +278,7 @@ describe('HomeClient — desktop list layout', () => {
   });
 
   it('passes wide to ResultList in list view but not in split view', async () => {
-    // The Hopful (Islington, ~1.6mi, within the default 5mi filter) carries
+    // The Hopful (Islington, ~1.6mi, within the default radius) carries
     // foodDrinkDeals, which VenueCard only renders as its extra line when
     // wide=true. Absence/presence of that text is a direct, user-visible
     // proxy for whether `wide` actually reached ResultList.

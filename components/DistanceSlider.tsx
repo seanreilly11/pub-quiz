@@ -1,6 +1,9 @@
 'use client';
 
-import { MAX_WITHIN } from '@/lib/geo';
+// The distance filter retired in favour of the map viewport (Task 2) — this
+// slider no longer drives a query and MAX_WITHIN went with it. Task 3 removes
+// the slider itself; until then this local constant just keeps its old range.
+const MAX_MILES = 8;
 
 interface Props {
   value: number;
@@ -13,7 +16,7 @@ export default function DistanceSlider({ value, onChange }: Props) {
       <input
         type="range"
         min={0.5}
-        max={MAX_WITHIN}
+        max={MAX_MILES}
         step={0.5}
         value={value}
         onChange={e => onChange(Number(e.target.value))}

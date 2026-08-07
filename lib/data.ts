@@ -1,5 +1,7 @@
 import type { TriviaVenue, FilterState } from './types';
-import { distanceMilesFromUser, DEFAULT_WITHIN } from './geo';
+import type { Bounds } from './cluster';
+import { distanceMiles, type LatLng } from './geo';
+import { boundsContain, DEFAULT_VIEWPORT } from './viewport';
 import { nextOccurrence } from './occurrence';
 
 export type VenueWithDistance = TriviaVenue & { _distanceMiles: number };
@@ -715,40 +717,52 @@ const RAW_VENUES: TriviaVenue[] = [
   },
 ];
 
-function withDistance(venues: TriviaVenue[]): VenueWithDistance[] {
+function withDistance(venues: TriviaVenue[], origin: LatLng): VenueWithDistance[] {
   return venues
-    .map(v => ({ ...v, _distanceMiles: distanceMilesFromUser(v.lat, v.lng) }))
+    .map(v => ({ ...v, _distanceMiles: distanceMiles(origin, v) }))
     .sort((a, b) => a._distanceMiles - b._distanceMiles);
 }
 
 /**
- * Every listing, ended included, sorted by distance.
+ * Every listing, ended included, sorted by distance from the London viewport
+ * centre.
  *
  * Callers that render *choices* want `getVenues`; callers that render *the
  * record* — the listing page, the sitemap, the dataset assertions — want this.
  */
 export function allVenues(): VenueWithDistance[] {
-  return withDistance(RAW_VENUES);
+  return withDistance(RAW_VENUES, DEFAULT_VIEWPORT);
+}
+
+export interface VenueQuery extends Partial<FilterState> {
+  /** The visible map area. Omitted means "no geographic filter" — /meet and
+   *  the dataset assertions want everything. */
+  bounds?: Bounds;
+  /** What `_distanceMiles` is measured from. Defaults to the London viewport
+   *  centre so a server render with no map still produces sensible numbers. */
+  origin?: LatLng;
 }
 
 export function getVenues(
-  filters: Partial<FilterState> = {},
+  query: VenueQuery = {},
   now: Date = new Date()
 ): VenueWithDistance[] {
-  const { day = 'any', within = DEFAULT_WITHIN, q = '', tonight = false } = filters;
+  const { day = 'any', q = '', tonight = false, bounds, origin = DEFAULT_VIEWPORT } = query;
   const lower = q.toLowerCase();
 
   return withDistance(
     RAW_VENUES.filter(v => {
       // An ended quiz keeps its page (§7a) but is never somewhere to go.
       if (v.status !== 'live') return false;
+      if (bounds && !boundsContain(bounds, v.lat, v.lng)) return false;
       if (tonight && !nextOccurrence(v, now)?.isTonight) return false;
       if (!tonight && day !== 'any' && v.day !== day) return false;
       if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower))
         return false;
       return true;
-    })
-  ).filter(v => v._distanceMiles <= within);
+    }),
+    origin
+  );
 }
 
 /** One quiz, resolved from a full three-segment URL. Ended quizzes resolve. */

@@ -4,7 +4,7 @@ import { getVenues } from '../data';
 
 /** A bbox comfortably containing all of London. */
 const WORLD: [number, number, number, number] = [-1, 51, 1, 52];
-const venues = () => getVenues({ within: 100 });
+const venues = () => getVenues();
 
 describe('clusterVenues', () => {
   it('returns every venue as its own leaf when fully zoomed in', () => {

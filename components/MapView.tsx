@@ -6,11 +6,11 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import VenuePin from './VenuePin';
 import ClusterPin from './ClusterPin';
 import Legend from './Legend';
-import { USER_LAT, USER_LNG } from '@/lib/geo';
+import { DEFAULT_VIEWPORT } from '@/lib/viewport';
 import { clusterVenues, spreadCoincident, type Bounds, type MapItem } from '@/lib/cluster';
 import type { VenueWithDistance } from '@/lib/data';
 
-const LONDON_CENTER = { longitude: USER_LNG, latitude: USER_LAT };
+const LONDON_CENTER = { longitude: DEFAULT_VIEWPORT.lng, latitude: DEFAULT_VIEWPORT.lat };
 
 interface Props {
   venues: VenueWithDistance[];

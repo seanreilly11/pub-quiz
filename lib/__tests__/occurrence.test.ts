@@ -311,7 +311,7 @@ describe('mock data — exception notes tell the truth', () => {
     const { getVenues } = await import('../data');
     const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of getVenues()) {
       for (const e of v.occurrences ?? []) {
         const m = e.note?.match(/back (\d{1,2}) (\w{3})/i);
         if (!m) continue;

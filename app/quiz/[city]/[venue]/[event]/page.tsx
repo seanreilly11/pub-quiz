@@ -5,7 +5,8 @@ import ListingDetailStatic from '@/components/ListingDetailStatic';
 import EndedNotice from '@/components/EndedNotice';
 import JsonLd from '@/components/JsonLd';
 import { getEventBySlug, allVenues } from '@/lib/data';
-import { distanceMilesFromUser } from '@/lib/geo';
+import { distanceMiles } from '@/lib/geo';
+import { DEFAULT_VIEWPORT } from '@/lib/viewport';
 import { eventPath } from '@/lib/urls';
 import { resolveVenueAlias } from '@/lib/aliases';
 import { listingTitle, listingDescription } from '@/lib/listingMeta';
@@ -79,7 +80,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
       ) : (
         <ListingDetailStatic
           venue={venue}
-          distanceMiles={distanceMilesFromUser(venue.lat, venue.lng)}
+          distanceMiles={distanceMiles(DEFAULT_VIEWPORT, venue)}
           now={now}
         />
       )}

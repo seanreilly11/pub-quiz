@@ -81,7 +81,6 @@ export interface TriviaVenue {
 
 export interface FilterState {
   day: DayKey | 'any';
-  within: number;
   q: string;
   tonight: boolean;                // mutually exclusive with `day`
 }

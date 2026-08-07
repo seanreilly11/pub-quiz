@@ -17,7 +17,6 @@ import { holidaySweep } from '@/lib/holidaySweep';
 import { useMounted } from '@/lib/useMounted';
 import type { FilterState } from '@/lib/types';
 import { DEFAULT_VIEW, type ViewMode } from '@/lib/viewMode';
-import { DEFAULT_WITHIN } from '@/lib/geo';
 
 interface Props {
   initialFilters: FilterState;
@@ -32,6 +31,10 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>(initialView);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  // Distance retired as a filter — bounds decide what's on screen now (Task
+  // 2). The slider itself is Task 3's removal; until then it's inert local
+  // display state only, disconnected from both the query and the URL.
+  const [within, setWithin] = useState(2);
 
   // Before hydration, use the server's clock so the markup React hydrates
   // against is byte-identical to what the server sent. After mount, switch to
@@ -58,7 +61,6 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
     const f = filtersRef.current;
     const params = new URLSearchParams();
     if (f.day !== 'any') params.set('day', f.day);
-    if (f.within !== DEFAULT_WITHIN) params.set('within', String(f.within));
     if (f.q) params.set('q', f.q);
     if (f.tonight) params.set('tonight', '1');
     if (viewRef.current !== DEFAULT_VIEW) params.set('view', viewRef.current);
@@ -96,11 +98,11 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
         <FilterRail
           day={filters.day}
           tonight={filters.tonight}
-          within={filters.within}
+          within={within}
           q={filters.q}
           onDayChange={day => updateFilter({ day })}
           onTonightChange={tonight => updateFilter({ tonight })}
-          onWithinChange={within => updateFilter({ within })}
+          onWithinChange={setWithin}
           onQChange={q => updateFilter({ q })}
         />
         <ViewModeToggle value={view} onChange={updateView} />
@@ -185,9 +187,9 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
       {/* Mobile filter sheet (overlay) */}
       {filterSheetOpen && (
         <FilterSheet
-          within={filters.within}
+          within={within}
           q={filters.q}
-          onWithinChange={within => updateFilter({ within })}
+          onWithinChange={setWithin}
           onQChange={q => updateFilter({ q })}
           onClose={() => setFilterSheetOpen(false)}
         />

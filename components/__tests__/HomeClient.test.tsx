@@ -15,7 +15,7 @@ vi.mock('../MapView', () => ({
   default: () => <div data-testid="map" />,
 }));
 
-const filters: FilterState = { day: 'any', within: 5, q: '', tonight: false };
+const filters: FilterState = { day: 'any', q: '', tonight: false };
 // 21 Jul 2026 is a Tuesday — pinned so the venue list is deterministic.
 const SERVER_NOW = new Date(2026, 6, 21, 9).toISOString();
 
@@ -278,10 +278,9 @@ describe('HomeClient — desktop list layout', () => {
   });
 
   it('passes wide to ResultList in list view but not in split view', async () => {
-    // The Hopful (Islington, ~1.6mi, within the default radius) carries
-    // foodDrinkDeals, which VenueCard only renders as its extra line when
-    // wide=true. Absence/presence of that text is a direct, user-visible
-    // proxy for whether `wide` actually reached ResultList.
+    // The Hopful carries foodDrinkDeals, which VenueCard only renders as its
+    // extra line when wide=true. Absence/presence of that text is a direct,
+    // user-visible proxy for whether `wide` actually reached ResultList.
     const dealsText = 'Burger + pint deal available before the quiz.';
 
     render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);

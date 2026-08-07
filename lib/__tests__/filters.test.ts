@@ -1,37 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { parseFilters } from '../filters';
-import { DEFAULT_WITHIN, MAX_WITHIN } from '../geo';
 
-describe('parseFilters — radius', () => {
-  it('uses the shared default when none is given', () => {
-    // This entry point once defaulted to 3 while getVenues defaulted to 5, so
-    // the radius depended on whether you arrived through the URL. Nothing
-    // covered it, because the function was module-private in app/page.tsx.
-    expect(parseFilters({}).within).toBe(DEFAULT_WITHIN);
-  });
-
-  it('clamps a radius above the cap rather than trusting the URL', () => {
-    expect(parseFilters({ within: '20' }).within).toBe(MAX_WITHIN);
-  });
-
-  it('clamps a radius below the floor', () => {
-    expect(parseFilters({ within: '0' }).within).toBe(0.5);
-    expect(parseFilters({ within: '-4' }).within).toBe(0.5);
-  });
-
-  it('falls back to the default for a value that is not a number', () => {
-    expect(parseFilters({ within: 'lots' }).within).toBe(DEFAULT_WITHIN);
-  });
-
-  it('keeps a legitimate radius untouched', () => {
-    expect(parseFilters({ within: '4.5' }).within).toBe(4.5);
-  });
-
-  it('reaches the furthest venue at the cap', () => {
-    // The cap is only meaningful if the URL can actually express it.
-    expect(parseFilters({ within: String(MAX_WITHIN) }).within).toBe(MAX_WITHIN);
-  });
-});
+// A whole 'parseFilters — radius' describe block used to live here, covering
+// the default/clamp/floor/cap behaviour of the `within` query param. That
+// property doesn't exist any more: the viewport decides what's on screen now
+// (lib/viewport.ts's parseViewport + boundsFromViewport), and distance is no
+// longer something a URL can filter by at all. Deleted rather than adapted —
+// there's nothing left in the new model for these tests to protect.
 
 describe('parseFilters — day and tonight', () => {
   it('accepts a valid day', () => {

@@ -60,3 +60,48 @@ export function clusterVenues(
     return { kind: 'venue' as const, id: venue.id, lat, lng, venue };
   });
 }
+
+/** How far apart to nudge pins that would otherwise sit on the same point.
+ *  ~11 metres — invisible at the zooms where they would cluster anyway, and
+ *  roughly 18px apart at zoom 18, which is enough to hit either one. */
+const COINCIDENT_OFFSET_DEG = 0.0001;
+
+/**
+ * Fan out leaves that share exact coordinates.
+ *
+ * One pub can run two quizzes, and those rows legitimately hold identical
+ * lat/lng. Above supercluster's maxZoom nothing groups them, so both render as
+ * separate pins at the same point and one sits permanently underneath the
+ * other — unreachable, and its card's cross-highlight points at a pin nobody
+ * can see.
+ *
+ * Applied as a rendering step rather than inside `clusterVenues` so the
+ * grouping stays an honest statement about where venues are; this only decides
+ * where to *draw* them once two would collide.
+ */
+export function spreadCoincident(items: MapItem[]): MapItem[] {
+  const groups = new Map<string, MapItem[]>();
+  for (const item of items) {
+    const key = `${item.lat},${item.lng}`;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+
+  return items.map(item => {
+    const group = groups.get(`${item.lat},${item.lng}`)!;
+    if (group.length === 1) return item;
+
+    // Arrange the colliding pins evenly around a small circle. Index within
+    // the group rather than a running counter, so the same input always
+    // produces the same output — a pin that jumped position between renders
+    // would be worse than one hidden behind another.
+    const i = group.indexOf(item);
+    const angle = (2 * Math.PI * i) / group.length;
+    return {
+      ...item,
+      lat: item.lat + COINCIDENT_OFFSET_DEG * Math.sin(angle),
+      lng: item.lng + COINCIDENT_OFFSET_DEG * Math.cos(angle),
+    };
+  });
+}

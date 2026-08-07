@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clusterVenues } from '../cluster';
+import { clusterVenues, spreadCoincident, type MapItem } from '../cluster';
 import { getVenues } from '../data';
 
 /** A bbox comfortably containing all of London. */
@@ -65,5 +65,61 @@ describe('clusterVenues', () => {
       expect(cluster.expansionZoom).toBeGreaterThan(10);
       expect(cluster.expansionZoom).toBeLessThanOrEqual(18);
     }
+  });
+});
+
+describe('spreadCoincident', () => {
+  const at = (id: string, lat: number, lng: number): MapItem => ({
+    kind: 'venue',
+    id,
+    lat,
+    lng,
+    venue: { id } as never,
+  });
+
+  it('leaves a lone pin exactly where it is', () => {
+    // Only collisions get moved — everything else must stay truthful about
+    // where the venue actually is.
+    const [only] = spreadCoincident([at('a', 51.5, -0.1)]);
+    expect(only.lat).toBe(51.5);
+    expect(only.lng).toBe(-0.1);
+  });
+
+  it('separates two pins that share a point', () => {
+    // One pub, two quizzes: both rows hold identical coordinates, so without
+    // this one pin sits permanently under the other and cannot be clicked.
+    const out = spreadCoincident([at('a', 51.5, -0.1), at('b', 51.5, -0.1)]);
+    expect(out[0].lat === out[1].lat && out[0].lng === out[1].lng).toBe(false);
+  });
+
+  it('keeps them close enough to still read as the same place', () => {
+    const out = spreadCoincident([at('a', 51.5, -0.1), at('b', 51.5, -0.1)]);
+    for (const item of out) {
+      expect(Math.abs(item.lat - 51.5)).toBeLessThan(0.0002);
+      expect(Math.abs(item.lng - -0.1)).toBeLessThan(0.0002);
+    }
+  });
+
+  it('is stable across calls, so a pin never jumps between renders', () => {
+    const input = [at('a', 51.5, -0.1), at('b', 51.5, -0.1)];
+    expect(spreadCoincident(input)).toEqual(spreadCoincident(input));
+  });
+
+  it('loses nothing and changes no ids', () => {
+    const input = [at('a', 51.5, -0.1), at('b', 51.5, -0.1), at('c', 51.6, -0.2)];
+    const out = spreadCoincident(input);
+    expect(out).toHaveLength(3);
+    expect(out.map(i => i.id).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('separates the real two-quiz pub in the dataset', () => {
+    // the-brass-monkey-deptford runs a Monday and a Thursday quiz at one
+    // address, which is exactly the case this exists for.
+    const out = spreadCoincident(clusterVenues(venues(), WORLD, 20));
+    const brass = out.filter(
+      i => i.kind === 'venue' && i.venue.slug === 'the-brass-monkey-deptford'
+    );
+    expect(brass).toHaveLength(2);
+    expect(`${brass[0].lat},${brass[0].lng}`).not.toBe(`${brass[1].lat},${brass[1].lng}`);
   });
 });

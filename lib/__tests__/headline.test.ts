@@ -9,7 +9,7 @@ const base: TriviaVenue = {
   day: 'tue', startTime: '8:00pm',
   frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-07',
   headlineNote: 'Arrive by 7:45',
-  entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
+  entryFeeRaw: '£2 per person', bookingRequired: false, maxTeamSize: null, minAge: null, prize: null, host: 'In-house',
   generalNotes: 'Standing detail that never appears on a card.',
   websiteUrl: 'https://example.com',
   verification: { source: 'pub', foundDate: '2026-04-02', emailDate: '2026-04-05', confirmedDate: '2026-06-12' },

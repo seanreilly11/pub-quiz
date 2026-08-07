@@ -688,3 +688,40 @@ describe('slugs and the reserved namespace', () => {
     }
   });
 });
+
+describe('the three §9 facts fields', () => {
+  const all = () => allVenues();
+
+  it('has venues with and without a known max team size', () => {
+    expect(all().some(v => typeof v.maxTeamSize === 'number')).toBe(true);
+    expect(all().some(v => v.maxTeamSize === null)).toBe(true);
+  });
+
+  it('has venues with and without a known prize', () => {
+    expect(all().some(v => typeof v.prize === 'string')).toBe(true);
+    expect(all().some(v => v.prize === null)).toBe(true);
+  });
+
+  it('has at least one venue with a stated age limit, and many without', () => {
+    // Both paths need building: the row renders for the few that state one and
+    // is absent for everyone else.
+    expect(all().some(v => typeof v.minAge === 'number')).toBe(true);
+    expect(all().filter(v => v.minAge === null).length).toBeGreaterThan(40);
+  });
+
+  it('states a plausible age limit where it states one at all', () => {
+    for (const v of all()) {
+      if (v.minAge === null) continue;
+      expect(v.minAge, v.slug).toBeGreaterThanOrEqual(18);
+      expect(v.minAge, v.slug).toBeLessThanOrEqual(21);
+    }
+  });
+
+  it('keeps max team size a sane number', () => {
+    for (const v of all()) {
+      if (v.maxTeamSize === null) continue;
+      expect(v.maxTeamSize, v.slug).toBeGreaterThan(1);
+      expect(v.maxTeamSize, v.slug).toBeLessThanOrEqual(12);
+    }
+  });
+});

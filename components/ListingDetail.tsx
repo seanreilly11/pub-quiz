@@ -64,13 +64,19 @@ export default function ListingDetail({
 
   const fields: Field[] = [
     { label: 'Night', value: DAY_FULL[venue.day] },
+    { label: 'Frequency', value: venue.frequency },
     { label: 'Starts', value: venue.startTime },
     { label: 'Entry', value: venue.entryFeeRaw, accent: true },
-    { label: 'Frequency', value: venue.frequency },
-    { label: 'Host', value: venue.host },
     { label: 'Booking', value:
         venue.bookingRequired === null ? null
         : venue.bookingRequired ? 'Required' : 'Not required' },
+    { label: 'Max team size', value: venue.maxTeamSize === null ? null : String(venue.maxTeamSize) },
+    // Unlike the other rows, null here means no limit exists rather than an
+    // unknown — so the row is dropped entirely rather than passed to
+    // FactValue, the same treatment §7a gives a missing theme.
+    ...(venue.minAge === null ? [] : [{ label: 'Age limit', value: `${venue.minAge}+` }]),
+    { label: 'Prize', value: venue.prize },
+    { label: 'Host', value: venue.host },
   ];
 
   return (

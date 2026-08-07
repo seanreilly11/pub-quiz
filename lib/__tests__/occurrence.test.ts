@@ -11,7 +11,7 @@ function venue(overrides: Partial<TriviaVenue> = {}): TriviaVenue {
     day: 'tue', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly',
     anchorDate: '2026-07-07',        // a Tuesday
-    entryFeeRaw: 'Free entry', bookingRequired: false, host: 'In-house',
+    entryFeeRaw: 'Free entry', bookingRequired: false, maxTeamSize: null, minAge: null, prize: null, host: 'In-house',
     generalNotes: '', websiteUrl: 'https://x.co',
     verification: { source: 'pub', foundDate: '2 Apr', emailDate: '5 Apr', confirmedDate: '12 Jun' },
     status: 'live',

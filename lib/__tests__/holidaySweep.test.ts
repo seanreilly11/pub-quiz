@@ -27,7 +27,7 @@ function venue(overrides: Partial<TriviaVenue> = {}): TriviaVenue {
     lat: 51.5, lng: -0.09,
     day: 'mon', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-06',
-    entryFeeRaw: null, bookingRequired: null, host: null, generalNotes: null,
+    entryFeeRaw: null, bookingRequired: null, maxTeamSize: null, minAge: null, prize: null, host: null, generalNotes: null,
     websiteUrl: 'https://x.co', status: 'live',
     verification: { source: 'pub', foundDate: '2026-01-01', emailDate: '2026-01-02', confirmedDate: '2026-06-01' },
     ...overrides,

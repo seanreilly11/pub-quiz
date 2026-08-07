@@ -42,7 +42,7 @@ export default function ResultList({ venues, selectedId, onSelect, now, wide = f
         {venues.length === 0 ? (
           <div className="flex items-center justify-center h-full text-center px-6">
             <p className="text-chalk-dim text-sm leading-relaxed">
-              No quizzes match. Try another night or widen the distance.
+              No quizzes match. Try another night, or zoom out to search a wider area.
             </p>
           </div>
         ) : (

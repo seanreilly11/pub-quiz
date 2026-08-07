@@ -31,10 +31,6 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>(initialView);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
-  // Distance retired as a filter — bounds decide what's on screen now (Task
-  // 2). The slider itself is Task 3's removal; until then it's inert local
-  // display state only, disconnected from both the query and the URL.
-  const [within, setWithin] = useState(2);
 
   // Before hydration, use the server's clock so the markup React hydrates
   // against is byte-identical to what the server sent. After mount, switch to
@@ -98,11 +94,9 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
         <FilterRail
           day={filters.day}
           tonight={filters.tonight}
-          within={within}
           q={filters.q}
           onDayChange={day => updateFilter({ day })}
           onTonightChange={tonight => updateFilter({ tonight })}
-          onWithinChange={setWithin}
           onQChange={q => updateFilter({ q })}
         />
         <ViewModeToggle value={view} onChange={updateView} />
@@ -187,9 +181,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
       {/* Mobile filter sheet (overlay) */}
       {filterSheetOpen && (
         <FilterSheet
-          within={within}
           q={filters.q}
-          onWithinChange={setWithin}
           onQChange={q => updateFilter({ q })}
           onClose={() => setFilterSheetOpen(false)}
         />

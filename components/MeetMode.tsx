@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import Map, { Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { getVenues } from '@/lib/data';
-import { midpoint, haversineKm, kmToMiles, USER_LAT, USER_LNG } from '@/lib/geo';
+import { midpoint, haversineKm, kmToMiles, USER_LAT, USER_LNG, MAX_WITHIN } from '@/lib/geo';
 
 const COLORS = ['bg-brass text-ink', 'bg-[#7c6af7] text-white', 'bg-[#e06d9a] text-white', 'bg-[#4ac0c0] text-ink'];
 const LONDON_CENTER = { longitude: USER_LNG, latitude: USER_LAT };
@@ -21,7 +21,9 @@ export default function MeetMode() {
   }, [friends.length]);
 
   const mid = friends.length >= 2 ? midpoint(friends) : null;
-  const allVenues = getVenues({ within: 99 });
+  // MAX_WITHIN rather than a magic number: lib/geo.ts owns distance policy,
+  // and /meet ranks against every venue the slider can reach.
+  const allVenues = getVenues({ within: MAX_WITHIN });
 
   const ranked = mid
     ? [...allVenues]

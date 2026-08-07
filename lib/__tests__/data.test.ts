@@ -2,9 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { getVenues, allVenues, getEventBySlug, getVenueQuizzes } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
-import { confirmationState } from '../trust';
+import { confirmationState, lastCheckedDate } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
+import { headlineFor } from '../headline';
 import { DAY_FULL } from '../days';
+import { DEFAULT_WITHIN, MAX_WITHIN } from '../geo';
+import { parseFilters } from '../filters';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
@@ -13,7 +16,7 @@ const DAY_INDEX: Record<string, number> = {
 describe('getVenues', () => {
   it('returns every live venue inside the default radius and no others', () => {
     const expected = allVenues().filter(
-      v => v.status === 'live' && v._distanceMiles <= 5
+      v => v.status === 'live' && v._distanceMiles <= DEFAULT_WITHIN
     ).length;
     expect(getVenues()).toHaveLength(expected);
     expect(expected).toBeGreaterThan(0);
@@ -51,6 +54,31 @@ describe('getVenues', () => {
     for (let i = 1; i < distances.length; i++) {
       expect(distances[i]).toBeGreaterThanOrEqual(distances[i - 1]!);
     }
+  });
+});
+
+describe('distance defaults', () => {
+  it('defaults to a 2-mile radius', () => {
+    // §9: at ~50 venues across London the distance filter does real work —
+    // showing everything by default buries the near ones.
+    expect(getVenues().every(v => v._distanceMiles <= 2)).toBe(true);
+  });
+
+  it('can reach the furthest venue in the dataset', () => {
+    // A venue the slider cannot reach is dead data, and leaves a hole at the
+    // edge of the map. Whatever the cap is, it must clear the dataset.
+    const furthest = Math.max(...allVenues().map(v => v._distanceMiles));
+    expect(MAX_WITHIN).toBeGreaterThanOrEqual(furthest);
+    expect(getVenues({ within: MAX_WITHIN })).toHaveLength(
+      allVenues().filter(v => v.status === 'live').length
+    );
+  });
+
+  it('uses the same default as the URL parser, not one per entry point', () => {
+    // getVenues() defaulted to 5 while the URL parser defaulted to 3, so the
+    // radius depended on how you arrived. Comparing getVenues() against itself
+    // could never catch that — the two entry points have to be compared.
+    expect(getVenues()).toEqual(getVenues({ within: parseFilters({}).within }));
   });
 });
 
@@ -404,26 +432,52 @@ describe('mock data — §7 status and theme cases', () => {
     expect(states.size).toBeGreaterThanOrEqual(2);
   });
 
-  it('includes a venue with a published run of upcoming themes', () => {
-    const runs = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length >= 4);
-    expect(runs.length).toBeGreaterThanOrEqual(1);
+  // These assert against `new Date()`, not a frozen reference, on purpose.
+  // Every one of these fixtures is forward-dated, so pinning the clock lets the
+  // data quietly expire while the suite stays green — which is exactly what
+  // happened: the theme run decayed until ThemeSchedule rendered on no page in
+  // the app, and the "only the next theme" case started passing for a different
+  // venue than it was written for. Against the real clock they fail loudly and
+  // the mock data gets re-dated, which is the intended maintenance.
+  it('includes a venue with a published run of upcoming themes, today', () => {
+    // ThemeSchedule renders nothing below two entries, so a decayed run
+    // silently removes the feature from the entire app.
+    const runs = all().filter(v => upcomingThemes(v, new Date()).length >= 4);
+    expect(runs.length, 'no venue has a forward theme run — re-date lib/data.ts').toBeGreaterThanOrEqual(1);
   });
 
-  it('includes a venue with only the next theme known', () => {
-    const single = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length === 1);
+  it('includes a venue with only the next theme known, today', () => {
+    const single = all().filter(v => upcomingThemes(v, new Date()).length === 1);
     expect(single.length).toBeGreaterThanOrEqual(1);
   });
 
   it('includes a venue with no theme at all', () => {
-    const none = all().filter(v => upcomingThemes(v, new Date(2026, 6, 21)).length === 0);
+    const none = all().filter(v => upcomingThemes(v, new Date()).length === 0);
     expect(none.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('includes a special occurrence with a note but no theme', () => {
-    const specials = all()
-      .flatMap(v => v.occurrences ?? [])
-      .filter(o => o.kind === 'special' && o.note && !o.theme);
-    expect(specials.length).toBeGreaterThanOrEqual(1);
+  it('includes a NEAR-TERM special with a note and no theme', () => {
+    // §9 asks for this specifically to drive §7's precedence rule, where a
+    // one-night note outranks the standing headlineNote. Outside the 7-day
+    // horizon in lib/headline.ts the rule is unexercisable through real data,
+    // so merely existing somewhere in the dataset is not enough.
+    const soon = all().filter(v => {
+      const occ = nextOccurrence(v, new Date());
+      if (!occ?.overlay) return false;
+      const o = occ.overlay;
+      return o.kind === 'special' && !!o.note && !o.theme;
+    });
+    expect(soon.length, 'no near-term special — re-date lib/data.ts').toBeGreaterThanOrEqual(1);
+  });
+
+  it('actually overrides a standing headline note somewhere today', () => {
+    // The end-to-end proof of the precedence rule against real data.
+    const overridden = all().filter(v => {
+      if (!v.headlineNote) return false;
+      const line = headlineFor(v, new Date());
+      return line !== null && line !== v.headlineNote;
+    });
+    expect(overridden.length, 'no card shows an occurrence note today').toBeGreaterThanOrEqual(1);
   });
 
   it('gives every venue a themeRotation or none, never an empty string', () => {
@@ -463,6 +517,83 @@ describe('headline notes', () => {
     for (const v of all()) {
       if (!v.headlineNote) continue;
       expect(v.headlineNote.toLowerCase(), v.slug).not.toContain(v.startTime.toLowerCase());
+    }
+  });
+});
+
+describe('dataset coverage', () => {
+  const all = () => allVenues();
+
+  it('covers all seven nights', () => {
+    const nights = new Set(all().filter(v => v.status === 'live').map(v => v.day));
+    expect(nights.size).toBe(7);
+  });
+
+  it('is large enough to expose density problems', () => {
+    // §9: ~50 venues, because pin clustering and list density are not real
+    // problems at a handful.
+    expect(all().length).toBeGreaterThanOrEqual(45);
+  });
+
+  it('spreads venues across many areas', () => {
+    expect(new Set(all().map(v => v.area)).size).toBeGreaterThanOrEqual(15);
+  });
+
+  it('gives no two venues identical coordinates', () => {
+    // Stacked pins would make clustering untestable and hide listings behind
+    // each other. Two quizzes at ONE pub legitimately share a point, so
+    // compare venue slugs rather than rows.
+    const points = new Map<string, string>();
+    for (const v of all()) {
+      const key = `${v.lat},${v.lng}`;
+      const seen = points.get(key);
+      expect(seen === undefined || seen === v.slug, `${key} shared by ${seen} and ${v.slug}`).toBe(true);
+      points.set(key, v.slug);
+    }
+  });
+
+  it('has both trust sources', () => {
+    expect(new Set(all().map(v => v.verification.source))).toEqual(new Set(['pub', 'website']));
+  });
+
+  it('includes a fortnightly and a monthly quiz', () => {
+    const keys = new Set(all().map(v => v.frequencyKey));
+    expect(keys.has('fortnightly')).toBe(true);
+    expect(keys.has('monthly')).toBe(true);
+  });
+});
+
+describe('verification integrity', () => {
+  it('never claims a reply on a website-sourced listing', () => {
+    // types.ts defines confirmedDate as "null when never confirmed by reply",
+    // and source: 'pub' IS "confirmed by reply" — so the two together are a
+    // state the model forbids. Two rows once held it, and because
+    // lastCheckedDate did not check the source, the sitemap dated them from a
+    // reply the page itself reported as still pending.
+    for (const v of allVenues()) {
+      if (v.verification.source === 'website') {
+        expect(v.verification.confirmedDate, `${v.slug} is website-sourced`).toBeNull();
+      }
+    }
+  });
+
+  it('dates a listing from the same fact its badge shows', () => {
+    // lastCheckedDate feeds sitemap lastmod; confirmationState feeds the badge.
+    // If they disagree, we tell a crawler one thing and the reader another.
+    for (const v of allVenues()) {
+      expect(lastCheckedDate(v.verification), v.slug).toBe(
+        confirmationState(v.verification, new Date()).date
+      );
+    }
+  });
+
+  it('gives every postcode a valid UK format', () => {
+    // It reaches PostalAddress.postalCode in the JSON-LD, where a malformed
+    // value is a claim about a place that does not exist.
+    for (const v of allVenues()) {
+      expect(v.postcode, `${v.slug}: ${v.postcode}`).toMatch(
+        /^[A-Z]{1,2}\d[A-Z\d]? \d[ABD-HJLNP-UW-Z]{2}$/
+      );
     }
   });
 });

@@ -9,15 +9,30 @@ export function formatBadgeDate(iso: string | null): string | null {
 }
 
 /**
+ * The date a listing's accuracy actually rests on.
+ *
+ * The `source === 'pub'` check is load-bearing, not defensive. A reply is only
+ * a reply if a pub sent one; a website-sourced row carrying a stray
+ * `confirmedDate` must not be dated from it. Without this check the sitemap
+ * once told crawlers a listing was verified on a date the page itself reported
+ * as "Awaiting pub reply" — the exact kind of unbacked claim §7a exists to
+ * prevent.
+ *
+ * Shared by `lastCheckedDate` and `confirmationState` so the two cannot drift:
+ * a listing's badge and its `lastmod` are then the same fact by construction.
+ */
+function verifiedOn(v: Verification): string {
+  return v.source === 'pub' && v.confirmedDate !== null ? v.confirmedDate : v.foundDate;
+}
+
+/**
  * The date we last checked this listing was still accurate.
  *
- * A pub reply is the strong signal, so it wins whenever we have one; a scrape
- * date (`foundDate`) is the fallback for a website-sourced listing that has
- * never had a reply. Centralised because the sitemap and EndedNotice both
- * need "the date we last checked" and must agree on what that means.
+ * Centralised because the sitemap and EndedNotice both need "the date we last
+ * checked" and must agree on what that means.
  */
 export function lastCheckedDate(v: Verification): string {
-  return v.confirmedDate ?? v.foundDate;
+  return verifiedOn(v);
 }
 
 export type ConfirmationAge = 'fresh' | 'ageing' | 'stale';
@@ -44,7 +59,7 @@ const STALE_AFTER_DAYS = 182;
 export function confirmationState(v: Verification, now: Date): ConfirmationState {
   // A pub reply is the strong signal; without one, the scrape date is all we have.
   const confirmedByPub = v.source === 'pub' && v.confirmedDate !== null;
-  const date = confirmedByPub ? v.confirmedDate! : v.foundDate;
+  const date = verifiedOn(v);
 
   const days = dayDiff(parseISODate(date), startOfLocalDay(now));
   const age: ConfirmationAge =

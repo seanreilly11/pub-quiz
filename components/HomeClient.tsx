@@ -17,6 +17,7 @@ import { holidaySweep } from '@/lib/holidaySweep';
 import { useMounted } from '@/lib/useMounted';
 import type { FilterState } from '@/lib/types';
 import { DEFAULT_VIEW, type ViewMode } from '@/lib/viewMode';
+import { DEFAULT_WITHIN } from '@/lib/geo';
 
 interface Props {
   initialFilters: FilterState;
@@ -57,7 +58,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
     const f = filtersRef.current;
     const params = new URLSearchParams();
     if (f.day !== 'any') params.set('day', f.day);
-    if (f.within !== 3) params.set('within', String(f.within));
+    if (f.within !== DEFAULT_WITHIN) params.set('within', String(f.within));
     if (f.q) params.set('q', f.q);
     if (f.tonight) params.set('tonight', '1');
     if (viewRef.current !== DEFAULT_VIEW) params.set('view', viewRef.current);

@@ -73,7 +73,14 @@ export default function VenueCard({ venue, selected, onClick, showStreet = false
         <span className="text-line">·</span>
         <span>{venue._distanceMiles.toFixed(1)} mi</span>
         <span className="text-line">·</span>
-        <span className="text-brass font-medium">{venue.entryFeeRaw}</span>
+        {/* §7a: an unknown fee says so. Rendering `null` here left a dangling
+            separator and an empty span — silently absent, which reads as free.
+            Matches FactValue's dim italic treatment for unknowns. */}
+        {venue.entryFeeRaw === null ? (
+          <span data-unknown="true" className="text-chalk-dim italic">Fee not confirmed</span>
+        ) : (
+          <span className="text-brass font-medium">{venue.entryFeeRaw}</span>
+        )}
       </div>
       <HeadlineNote note={headline} />
       {extraLine && (

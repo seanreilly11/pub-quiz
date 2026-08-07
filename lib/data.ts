@@ -347,8 +347,9 @@ const RAW_VENUES: TriviaVenue[] = [
     generalNotes: 'Monday night quiz to start the week — casual format.',
     // No headlineNote: nothing notable enough to say.
     websiteUrl: 'https://tangledkitedalston.co.uk',
-    // Ageing: confirmed ~140 days before the 21 Jul 2026 reference.
-    verification: { source: 'website', foundDate: '2026-01-10', emailDate: '2026-01-12', confirmedDate: '2026-03-01' },
+    // Website-sourced and still awaiting a reply, so confirmedDate stays null —
+    // a scrape is not a confirmation. Ageing from the scrape date.
+    verification: { source: 'website', foundDate: '2026-04-09', emailDate: '2026-04-11', confirmedDate: null },
     status: 'live',
   },
   {
@@ -373,8 +374,8 @@ const RAW_VENUES: TriviaVenue[] = [
     generalNotes: 'Later Friday slot — quiz kicks off after the dinner rush.',
     headlineNote: 'Teams of up to 8, prize is bar credit',
     websiteUrl: 'https://irongriffincamden.co.uk',
-    // Ageing: confirmed ~155 days before the 21 Jul 2026 reference.
-    verification: { source: 'website', foundDate: '2026-02-01', emailDate: '2026-02-03', confirmedDate: '2026-02-15' },
+    // Website-sourced and still awaiting a reply, so confirmedDate stays null.
+    verification: { source: 'website', foundDate: '2026-04-10', emailDate: '2026-04-12', confirmedDate: null },
     status: 'live',
   },
   {
@@ -455,7 +456,7 @@ const RAW_VENUES: TriviaVenue[] = [
   },
   {
     id: '32', slug: 'the-drifting-swan-walthamstow', eventSlug: 'friday-quiz', name: 'The Drifting Swan',
-    area: 'Walthamstow', street: 'Hoe Street', houseNumber: '203', postcode: 'E17 7HC', city: 'London', lat: 51.5920, lng: -0.0130,
+    area: 'Walthamstow', street: 'Hoe Street', houseNumber: '203', postcode: 'E17 7HB', city: 'London', lat: 51.5920, lng: -0.0130,
     day: 'fri', startTime: '8:00pm',
     frequency: 'Weekly', frequencyKey: 'weekly', anchorDate: '2026-07-17',
     entryFeeRaw: '£2 per person', bookingRequired: false, host: 'In-house',
@@ -685,7 +686,9 @@ const RAW_VENUES: TriviaVenue[] = [
     // Fee unknown — the scrape never turned one up.
     entryFeeRaw: null, bookingRequired: false, host: 'In-house',
     generalNotes: 'Thursday night quiz, popular with students nearby.',
-    headlineNote: 'Student discount on entry with valid ID',
+    // Not a note about the fee: entryFeeRaw is null here, so a line about a
+    // discount would describe a price we have not confirmed exists.
+    headlineNote: 'Big student crowd — get there early in term time',
     websiteUrl: 'https://tangledfoxvauxhall.co.uk',
     verification: { source: 'website', foundDate: '2026-06-15', emailDate: '2026-06-17', confirmedDate: null },
     status: 'live',

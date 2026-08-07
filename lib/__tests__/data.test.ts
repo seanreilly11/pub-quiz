@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getVenues, allVenues, getEventBySlug, getVenueQuizzes } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
-import { confirmationState } from '../trust';
+import { confirmationState, lastCheckedDate } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
 import { DAY_FULL } from '../days';
 import { DEFAULT_WITHIN, MAX_WITHIN } from '../geo';
@@ -531,5 +531,40 @@ describe('dataset coverage', () => {
     const keys = new Set(all().map(v => v.frequencyKey));
     expect(keys.has('fortnightly')).toBe(true);
     expect(keys.has('monthly')).toBe(true);
+  });
+});
+
+describe('verification integrity', () => {
+  it('never claims a reply on a website-sourced listing', () => {
+    // types.ts defines confirmedDate as "null when never confirmed by reply",
+    // and source: 'pub' IS "confirmed by reply" — so the two together are a
+    // state the model forbids. Two rows once held it, and because
+    // lastCheckedDate did not check the source, the sitemap dated them from a
+    // reply the page itself reported as still pending.
+    for (const v of allVenues()) {
+      if (v.verification.source === 'website') {
+        expect(v.verification.confirmedDate, `${v.slug} is website-sourced`).toBeNull();
+      }
+    }
+  });
+
+  it('dates a listing from the same fact its badge shows', () => {
+    // lastCheckedDate feeds sitemap lastmod; confirmationState feeds the badge.
+    // If they disagree, we tell a crawler one thing and the reader another.
+    for (const v of allVenues()) {
+      expect(lastCheckedDate(v.verification), v.slug).toBe(
+        confirmationState(v.verification, new Date()).date
+      );
+    }
+  });
+
+  it('gives every postcode a valid UK format', () => {
+    // It reaches PostalAddress.postalCode in the JSON-LD, where a malformed
+    // value is a claim about a place that does not exist.
+    for (const v of allVenues()) {
+      expect(v.postcode, `${v.slug}: ${v.postcode}`).toMatch(
+        /^[A-Z]{1,2}\d[A-Z\d]? \d[ABD-HJLNP-UW-Z]{2}$/
+      );
+    }
   });
 });

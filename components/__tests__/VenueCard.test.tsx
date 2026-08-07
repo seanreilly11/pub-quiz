@@ -107,3 +107,26 @@ describe('VenueCard — headline note', () => {
     expect(container.querySelectorAll('p.truncate')).toHaveLength(2);
   });
 });
+
+describe('VenueCard — an unknown entry fee', () => {
+  // The detail page already got this right via FactValue; the card did not,
+  // and rendered `null` as an empty span after a dangling separator. §11:
+  // "Unknown fields render as 'not confirmed', never as free/absent."
+  const unknownFee: VenueWithDistance = { ...mockVenue, entryFeeRaw: null };
+
+  it('says the fee is not confirmed rather than showing nothing', () => {
+    render(<VenueCard venue={unknownFee} selected={false} onClick={() => {}} now={NOW} />);
+    expect(screen.getByText(/fee not confirmed/i)).toBeInTheDocument();
+  });
+
+  it('never lets an unknown fee read as free', () => {
+    render(<VenueCard venue={unknownFee} selected={false} onClick={() => {}} now={NOW} />);
+    expect(screen.queryByText(/free/i)).not.toBeInTheDocument();
+  });
+
+  it('leaves a known fee alone', () => {
+    render(<VenueCard venue={mockVenue} selected={false} onClick={() => {}} now={NOW} />);
+    expect(screen.getByText('£2 per person')).toBeInTheDocument();
+    expect(screen.queryByText(/not confirmed/i)).not.toBeInTheDocument();
+  });
+});

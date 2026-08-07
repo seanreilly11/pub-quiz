@@ -17,19 +17,33 @@ import { holidaySweep } from '@/lib/holidaySweep';
 import { useMounted } from '@/lib/useMounted';
 import type { FilterState } from '@/lib/types';
 import { DEFAULT_VIEW, type ViewMode } from '@/lib/viewMode';
+import { DEFAULT_VIEWPORT, boundsFromViewport, serialiseViewport, type Viewport } from '@/lib/viewport';
+import type { Bounds } from '@/lib/cluster';
 
 interface Props {
   initialFilters: FilterState;
   /** ISO timestamp from the server render. See the `now` note below. */
   serverNow: string;
   initialView: ViewMode;
+  initialViewport: Viewport;
 }
 
-export default function HomeClient({ initialFilters, serverNow, initialView }: Props) {
+/** Compared field-by-field, not by reference: `initialViewport` is a fresh
+ *  object built from parsed query params, never the `DEFAULT_VIEWPORT`
+ *  constant itself. */
+function isDefaultViewport(v: Viewport): boolean {
+  return v.lat === DEFAULT_VIEWPORT.lat && v.lng === DEFAULT_VIEWPORT.lng && v.zoom === DEFAULT_VIEWPORT.zoom;
+}
+
+export default function HomeClient({ initialFilters, serverNow, initialView, initialViewport }: Props) {
   const router = useRouter();
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>(initialView);
+  const [viewport, setViewport] = useState<Viewport>(initialViewport);
+  // The map hasn't reported its own bounds until its first onLoad. Null here
+  // means "no real bounds yet", not "empty bounds" — see the fallback below.
+  const [mapBounds, setMapBounds] = useState<Bounds | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   // Before hydration, use the server's clock so the markup React hydrates
@@ -37,22 +51,33 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
   // the live client clock so the tonight filter stays honest past midnight.
   const mounted = useMounted();
   const now = mounted ? new Date() : new Date(serverNow);
-  const venues = getVenues(filters, now);
+  // The server has no window to measure a real bbox with, and the client's
+  // first paint happens before Mapbox has loaded — in both cases `mapBounds`
+  // is still null. Falling back to the Mercator approximation there (rather
+  // than an empty bounds) is what keeps a crawler and the first paint from
+  // seeing zero venues; MapView overwrites it with the map's real
+  // `getBounds()` on its first onLoad. Nominal 1280x800 mirrors the values
+  // baked into `boundsFromViewport`'s own doc example.
+  const bounds = mapBounds ?? boundsFromViewport(viewport, 1280, 800);
+  const venues = getVenues({ ...filters, bounds, origin: viewport }, now);
   const sweep = holidaySweep(now);
   const selectedVenue = venues.find(v => v.id === selectedId) ?? null;
 
-  // Mirror `filters` and `view`, but update synchronously. Enforcing the
-  // tonight/day exclusivity takes two calls from the same handler, and
-  // reading React state there would give both the same pre-update value —
-  // the second URL would overwrite the first with a stale field, silently
-  // dropping a filter from a link that is the only way to share one.
+  // Mirror `filters`, `view` and `viewport`, but update synchronously.
+  // Enforcing the tonight/day exclusivity takes two calls from the same
+  // handler, and reading React state there would give both the same
+  // pre-update value — the second URL would overwrite the first with a stale
+  // field, silently dropping a filter from a link that is the only way to
+  // share one. The viewport is a third independent writer of the same query
+  // string, so it needs the same treatment.
   const filtersRef = useRef(filters);
   const viewRef = useRef(view);
+  const viewportRef = useRef(viewport);
 
-  // One writer for the whole query string. `view` and the filters are two
-  // independent things updating the same URL, so each must serialise from the
-  // other's current value — building params from only one of them is how a
-  // shared link silently loses the other.
+  // One writer for the whole query string. Filters, view and viewport are
+  // three independent things updating the same URL, so each must serialise
+  // from the others' current values — building params from only one is how a
+  // shared link silently loses the rest.
   const pushUrl = useCallback(() => {
     const f = filtersRef.current;
     const params = new URLSearchParams();
@@ -60,6 +85,14 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
     if (f.q) params.set('q', f.q);
     if (f.tonight) params.set('tonight', '1');
     if (viewRef.current !== DEFAULT_VIEW) params.set('view', viewRef.current);
+    // `?lat=51.514&lng=-0.09&zoom=13` on every first load makes every shared
+    // link longer and says nothing, so the default viewport stays out of it.
+    if (!isDefaultViewport(viewportRef.current)) {
+      const { lat, lng, zoom } = serialiseViewport(viewportRef.current);
+      params.set('lat', lat);
+      params.set('lng', lng);
+      params.set('zoom', zoom);
+    }
     router.replace(params.toString() ? `/?${params}` : '/', { scroll: false });
   }, [router]);
 
@@ -84,6 +117,19 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
   const handleSelect = useCallback((id: string) => {
     setSelectedId(prev => (prev === id ? null : id));
   }, []);
+
+  // The map's own report of where it is. `onMoveEnd` already only fires once
+  // movement has stopped (not on every intermediate frame of a drag or a
+  // fly-to), so this needs no extra throttling on top.
+  const handleViewportChange = useCallback(
+    (v: Viewport, b: Bounds) => {
+      viewportRef.current = v;
+      setViewport(v);
+      setMapBounds(b);
+      pushUrl();
+    },
+    [pushUrl]
+  );
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
@@ -125,7 +171,12 @@ export default function HomeClient({ initialFilters, serverNow, initialView }: P
             the Mapbox GL context and loses pin state on every toggle. Hidden
             (not removed) whenever List is the active view, mobile or desktop. */}
         <div className={['flex-1 relative', view === 'list' ? 'hidden' : 'flex'].join(' ')}>
-          <MapView venues={venues} selectedId={selectedId} onSelect={handleSelect} />
+          <MapView
+            venues={venues}
+            selectedId={selectedId}
+            onSelect={handleSelect}
+            onViewportChange={handleViewportChange}
+          />
 
           {/* Mobile bottom sheet — only relevant while the map pane is showing */}
           {view !== 'list' && (

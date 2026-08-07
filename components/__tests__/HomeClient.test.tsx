@@ -1,18 +1,27 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, act } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import HomeClient from '../HomeClient';
 import type { FilterState } from '@/lib/types';
+import { DEFAULT_VIEWPORT, type Viewport } from '@/lib/viewport';
+import type { Bounds } from '@/lib/cluster';
 
 const replaceMock = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: replaceMock }),
 }));
 
-// MapView pulls in mapbox-gl, which needs a real WebGL canvas.
+// MapView pulls in mapbox-gl, which needs a real WebGL canvas. This stand-in
+// captures onViewportChange so a test can fire it directly, standing in for
+// the map reporting a real pan/zoom (see MapView.test.tsx's own mock for the
+// same idea one level down).
+let capturedOnViewportChange: ((viewport: Viewport, bounds: Bounds) => void) | undefined;
 vi.mock('../MapView', () => ({
-  default: () => <div data-testid="map" />,
+  default: (props: { onViewportChange?: (viewport: Viewport, bounds: Bounds) => void }) => {
+    capturedOnViewportChange = props.onViewportChange;
+    return <div data-testid="map" />;
+  },
 }));
 
 const filters: FilterState = { day: 'any', q: '', tonight: false };
@@ -21,12 +30,26 @@ const SERVER_NOW = new Date(2026, 6, 21, 9).toISOString();
 
 describe('HomeClient — listing detail', () => {
   it('renders no detail dialog until a venue is selected', () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('opens the detail dialog when a venue card is clicked', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
 
     const dialog = screen.getByRole('dialog');
@@ -35,7 +58,14 @@ describe('HomeClient — listing detail', () => {
   });
 
   it('renders the detail full-screen on mobile and as a side panel on desktop', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
 
     const dialog = screen.getByRole('dialog');
@@ -48,7 +78,14 @@ describe('HomeClient — listing detail', () => {
   });
 
   it('closes the detail dialog via the close button', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getAllByText('The Foxed Badger')[0]!);
     // Scoped to the dialog: an unrelated card's accessible name can legitimately
     // contain "close" (e.g. a headline note about kitchen closing times), so a
@@ -69,7 +106,12 @@ describe('HomeClient — server render honours the tonight filter', () => {
 
   it('renders only tonight\'s venues, not all of them', () => {
     const html = renderToString(
-      <HomeClient initialFilters={tonightFilters} serverNow={SERVER_NOW} initialView="split" />
+      <HomeClient
+        initialFilters={tonightFilters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
     );
     // 21 Jul 2026 is a Tuesday: The Foxed Badger and Wickham Tavern run then.
     expect(html).toContain('The Foxed Badger');
@@ -80,7 +122,12 @@ describe('HomeClient — server render honours the tonight filter', () => {
 
   it('renders every venue when the tonight filter is off', () => {
     const html = renderToString(
-      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
     );
     expect(html).toContain('The Foxed Badger');
     expect(html).toContain('The Bell &amp; Whistle');
@@ -98,7 +145,12 @@ describe('HomeClient — holiday banner', () => {
 
   it('renders the banner when a holiday is within the lookahead window', () => {
     const html = renderToString(
-      <HomeClient initialFilters={filters} serverNow={BANK_HOLIDAY_ADJACENT_NOW} initialView="split" />
+      <HomeClient
+        initialFilters={filters}
+        serverNow={BANK_HOLIDAY_ADJACENT_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
     );
     expect(html).toContain('Summer bank holiday');
     // Shape, not a hard-coded tally (see lib/__tests__/holidaySweep.test.ts
@@ -113,7 +165,12 @@ describe('HomeClient — holiday banner', () => {
   it('omits the banner when no holiday is near', () => {
     // SERVER_NOW (21 Jul 2026) is more than 10 days from every mock holiday.
     const html = renderToString(
-      <HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
     );
     expect(html).not.toContain('bank holiday');
   });
@@ -131,6 +188,7 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
         initialFilters={{ ...filters, day: 'wed', tonight: false }}
         serverNow={SERVER_NOW}
         initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'On tonight' }));
@@ -146,6 +204,7 @@ describe('HomeClient — URL sync across the exclusivity switch', () => {
         initialFilters={{ ...filters, day: 'any', tonight: true }}
         serverNow={SERVER_NOW}
         initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
       />
     );
     await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
@@ -163,7 +222,14 @@ describe('HomeClient — view mode URL sync', () => {
   beforeEach(() => replaceMock.mockClear());
 
   it('puts a non-default view in the URL', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
 
     const url = replaceMock.mock.calls.at(-1)![0] as string;
@@ -176,6 +242,7 @@ describe('HomeClient — view mode URL sync', () => {
         initialFilters={{ ...filters, day: 'tue' }}
         serverNow={SERVER_NOW}
         initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
       />
     );
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
@@ -186,7 +253,14 @@ describe('HomeClient — view mode URL sync', () => {
   });
 
   it('keeps the view when a filter changes', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="list"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
 
     const url = replaceMock.mock.calls.at(-1)![0] as string;
@@ -195,7 +269,14 @@ describe('HomeClient — view mode URL sync', () => {
   });
 
   it('omits the default view from the URL', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="list"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getByRole('radio', { name: 'Split' }));
 
     const url = replaceMock.mock.calls.at(-1)![0] as string;
@@ -215,21 +296,42 @@ describe('HomeClient — mobile Map tab', () => {
     // The bug: tapping Map while the real view is 'split' called
     // updateView('map'), which appended ?view=map — so a link shared as the
     // desktop split default silently lost split for whoever opened it.
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Map' }));
     const lastUrl = replaceMock.mock.calls.at(-1)?.[0] as string | undefined;
     expect(lastUrl ?? '').not.toContain('view=map');
   });
 
   it('still switches to List when the List tab is tapped from split view', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getByRole('button', { name: 'List' }));
     const url = replaceMock.mock.calls.at(-1)![0] as string;
     expect(url).toContain('view=list');
   });
 
   it('still switches back to Map from an actual list view', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="list"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Map' }));
     const url = replaceMock.mock.calls.at(-1)![0] as string;
     expect(url).not.toContain('view=list');
@@ -260,30 +362,63 @@ describe('HomeClient — desktop list layout', () => {
   }
 
   it('gives the desktop wrapper a grow class in list view, so it fills the row', () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="list" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="list"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     const wrapper = desktopResultWrapper();
     expect(wrapper.className.split(' ')).toContain('flex-1');
   });
 
   it('leaves the split-mode wrapper markup unchanged — no grow class, fixed 340px rail', () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     const wrapper = desktopResultWrapper();
     expect(wrapper.className.split(' ')).not.toContain('flex-1');
     expect(wrapper.className).toBe('hidden md:flex');
   });
 
   it('does not render the desktop result rail at all in map view', () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="map" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="map"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     expect(() => desktopResultWrapper()).toThrow();
   });
 
   it('passes wide to ResultList in list view but not in split view', async () => {
-    // The Hopful carries foodDrinkDeals, which VenueCard only renders as its
-    // extra line when wide=true. Absence/presence of that text is a direct,
-    // user-visible proxy for whether `wide` actually reached ResultList.
-    const dealsText = 'Burger + pint deal available before the quiz.';
+    // The Crooked Anchor carries foodDrinkDeals, which VenueCard only renders
+    // as its extra line when wide=true. Absence/presence of that text is a
+    // direct, user-visible proxy for whether `wide` actually reached
+    // ResultList. Picked over The Hopful (which also has foodDrinkDeals)
+    // because The Hopful's Islington coordinates sit just outside the default
+    // viewport's bbox at zoom 13 — since Task 5 the list is geography-filtered
+    // like the map, so a borderline venue would make this assertion depend on
+    // Mercator rounding rather than the `wide` prop it's meant to test.
+    const dealsText = 'Two-for-one on house pints until the first round.';
 
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     expect(screen.queryByText(dealsText)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
@@ -298,7 +433,14 @@ describe('HomeClient — desktop list layout', () => {
 // across a full cycle.
 describe('HomeClient — map identity across view changes', () => {
   it('keeps the same map DOM node across a Split → List → Split cycle', async () => {
-    render(<HomeClient initialFilters={filters} serverNow={SERVER_NOW} initialView="split" />);
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
     const before = screen.getByTestId('map');
 
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
@@ -306,5 +448,110 @@ describe('HomeClient — map identity across view changes', () => {
 
     const after = screen.getByTestId('map');
     expect(after).toBe(before);
+  });
+});
+
+// The viewport is a THIRD writer of the one query string, alongside filters
+// and view mode. `pushUrl` exists because two writers each serialised from
+// stale state and the second clobbered the first, silently dropping a filter
+// from a shared link — see its comment in HomeClient.tsx. These tests guard
+// the same failure mode in the new direction: moving the map wiping a filter,
+// or a filter change teleporting the map back to its last-known position.
+describe('HomeClient — viewport URL sync', () => {
+  beforeEach(() => {
+    replaceMock.mockClear();
+    capturedOnViewportChange = undefined;
+  });
+
+  const CAMDEN: Viewport = { lat: 51.539, lng: -0.143, zoom: 14 };
+  const CAMDEN_BOUNDS: Bounds = [-0.2, 51.5, -0.08, 51.58];
+
+  function moveMap(viewport: Viewport, bounds: Bounds = CAMDEN_BOUNDS) {
+    act(() => capturedOnViewportChange?.(viewport, bounds));
+  }
+
+  it('puts the viewport in the URL after the map moves', () => {
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    moveMap(CAMDEN);
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('lat=51.539');
+    expect(url).toContain('lng=-0.143');
+    expect(url).toContain('zoom=14');
+  });
+
+  it('keeps the filters when the viewport changes', () => {
+    render(
+      <HomeClient
+        initialFilters={{ ...filters, day: 'tue' }}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    moveMap(CAMDEN);
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('day=tue');
+    expect(url).toContain('lat=51.539');
+  });
+
+  it('keeps the viewport when a filter changes', async () => {
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={CAMDEN}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('day=thu');
+    expect(url).toContain('lat=51.539');
+  });
+
+  it('keeps the view mode when the viewport changes', () => {
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="list"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    moveMap(CAMDEN);
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).toContain('view=list');
+    expect(url).toContain('lat=51.539');
+  });
+
+  it('omits the default viewport from the URL', async () => {
+    // `?lat=51.514&lng=-0.09&zoom=13` on every first load makes every shared
+    // link longer and says nothing.
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Thu' }));
+
+    const url = replaceMock.mock.calls.at(-1)![0] as string;
+    expect(url).not.toContain('lat=');
+    expect(url).not.toContain('lng=');
+    expect(url).not.toContain('zoom=');
   });
 });

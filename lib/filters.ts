@@ -6,6 +6,11 @@ export interface SearchParams {
   q?: string;
   tonight?: string;
   view?: string;
+  /** Parsed by `parseViewport`, not here — this type just has to carry the
+   *  three parts through from `searchParams` to that call. */
+  lat?: string;
+  lng?: string;
+  zoom?: string;
 }
 
 const VALID_DAYS = new Set<string>(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);

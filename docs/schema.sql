@@ -1,12 +1,12 @@
 -- =============================================================
--- Pub Trivia Finder — Database Schema
+-- Pub Trivia Finder - Database Schema
 -- PostgreSQL 15+ / PostGIS  (target: Supabase)
 -- Draft v1.0 · 27 June 2026
 --
 -- Design intent: capture as much provenance as reasonably possible
 -- now (scrapes, emails, every proposed change + its proof) so we
 -- never lose recoverable data. Later-generated features (favourites,
--- reviews, meetups) are clean additive extensions — see schema-design.md.
+-- reviews, meetups) are clean additive extensions - see schema-design.md.
 -- =============================================================
 
 -- ---------- Extensions ----------
@@ -124,7 +124,7 @@ create table quiz_companies (
   slug          text unique,
   name          text not null,
   website_url   text,
-  venues_page_url text,   -- page listing all their venues — one scrape confirms many listings
+  venues_page_url text,   -- page listing all their venues - one scrape confirms many listings
   notes         text,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
@@ -147,11 +147,11 @@ create table quiz_companies (
 -- whose location falls inside `bounds` (or within `radius_m` of `centroid`).
 -- So one pub legitimately appears on both its neighbourhood and its borough
 -- page. venues.area_id records only the most specific area, for display and
--- breadcrumbs — never for page membership.
+-- breadcrumbs - never for page membership.
 create table areas (
   id            uuid primary key default gen_random_uuid(),
   city_id       uuid not null references cities(id),
-  slug          text not null,        -- 'shoreditch' — becomes a URL segment
+  slug          text not null,        -- 'shoreditch' - becomes a URL segment
   name          text not null,        -- 'Shoreditch'
   kind          area_kind not null default 'neighbourhood',
   centroid      geography(Point,4326),
@@ -171,7 +171,7 @@ create table venues (
   id            uuid primary key default gen_random_uuid(),
   city_id       uuid not null references cities(id),
   -- Slug must be unique per city. UK pub names collide constantly (multiple
-  -- Red Lions / Crowns / Albions per city), so the AREA IS ALWAYS INCLUDED —
+  -- Red Lions / Crowns / Albions per city), so the AREA IS ALWAYS INCLUDED -
   -- for every venue, not just duplicates: 'the-red-lion-peckham',
   -- 'the-hopful-stoke-newington'. This means a new duplicate never forces a
   -- rename of an existing venue, no pub arbitrarily "wins" the clean URL by
@@ -183,12 +183,12 @@ create table venues (
 
   -- address (kept granular for filtering + SEO area pages)
   -- Sourced from the places API at DISCOVERY time, never geocoded from a
-  -- scraped address string — a partial string ("The Red Lion, London")
+  -- scraped address string - a partial string ("The Red Lion, London")
   -- geocodes to a plausible-looking wrong pin.
   address_line1 text,
   address_line2 text,
   locality      text,            -- town / neighbourhood (free text; see areas below)
-  area_id       uuid,            -- FK to areas added below — the controlled
+  area_id       uuid,            -- FK to areas added below - the controlled
                                  -- taxonomy that becomes SEO page slugs
   postcode      text,
   country_code  char(2) not null default 'GB',
@@ -240,7 +240,7 @@ create unique index venue_contacts_email_uq
 -- Retired slugs. Slugs are generated once and shouldn't change, but if one
 -- ever does (a correction, a rename, a merged duplicate), the old value lives
 -- here so the route can 301 instead of 404. A retired slug is NEVER reused
--- for a different venue — that would silently send old links to the wrong pub.
+-- for a different venue - that would silently send old links to the wrong pub.
 create table venue_slug_aliases (
   slug       text primary key,          -- unique across the city namespace
   city_id    uuid not null references cities(id),
@@ -259,7 +259,7 @@ create table email_suppressions (
 );
 
 -- =============================================================
--- Trivia events (the heart) — a venue can have more than one
+-- Trivia events (the heart) - a venue can have more than one
 -- =============================================================
 
 create table trivia_events (
@@ -277,10 +277,10 @@ create table trivia_events (
   starts_on         date,             -- known start of the series
   ends_on           date,             -- if known to end
 
-  -- commercials (real-world pub data is messy — keep structured + raw)
+  -- commercials (real-world pub data is messy - keep structured + raw)
   -- NULL MEANS UNKNOWN, NOT FREE/NONE. A pub with no entry fee has
   -- entry_fee_amount = 0 and entry_fee_basis = 'free'; a pub we haven't
-  -- confirmed has NULL. The UI must render these differently — treating
+  -- confirmed has NULL. The UI must render these differently - treating
   -- unknown as free is exactly the confident-but-wrong data we exist to avoid.
   entry_fee_amount   numeric(8,2),
   entry_fee_currency char(3) default 'GBP',
@@ -355,7 +355,7 @@ create table venue_tags (
 -- Occurrence engine: per-date overlays
 -- The recurring pattern lives on trivia_events (frequency, week_of_month,
 -- starts_on). "Next actual date" is COMPUTED at read time from that
--- pattern, then overlaid with rows here — one optional row per specific
+-- pattern, then overlaid with rows here - one optional row per specific
 -- date answering "is there anything to say about this particular night?"
 -- Covers cancellations, moves, AND rotating themes.
 --
@@ -410,7 +410,7 @@ create index user_reports_event_idx on user_reports(event_id, reported_at desc);
 
 -- Every scrape is kept (raw + extracted) so we can diff and prove.
 -- A snapshot belongs to a venue OR a quiz company (whose venues page
--- can confirm many listings in one scrape) — exactly one must be set.
+-- can confirm many listings in one scrape) - exactly one must be set.
 create table scrape_snapshots (
   id              uuid primary key default gen_random_uuid(),
   venue_id        uuid references venues(id) on delete cascade,
@@ -459,7 +459,7 @@ create index messages_event_idx on messages(event_id, created_at desc);
 -- Public holidays & special days.
 -- UK bank holidays are overwhelmingly MONDAYS (Easter Monday, early
 -- May, late May, August), so Monday quizzes are disproportionately
--- disrupted — plus Christmas/New Year hits every day of the week.
+-- disrupted - plus Christmas/New Year hits every day of the week.
 -- Drives the pre-emptive holiday sweep (see agent-outreach-spec).
 -- =============================================================
 
@@ -467,10 +467,10 @@ create table public_holidays (
   id            uuid primary key default gen_random_uuid(),
   holiday_date  date not null,
   name          text not null,               -- 'Early May bank holiday'
-  slug          text not null,               -- 'early-may-bank-holiday' — the
+  slug          text not null,               -- 'early-may-bank-holiday' - the
                                              -- canonical URL segment for the
                                              -- holiday landing page
-  aliases       text[],                      -- {'may-day','labour-day'} — 301 to slug
+  aliases       text[],                      -- {'may-day','labour-day'} - 301 to slug
   country_code  char(2) not null default 'GB',
   region        text,                        -- 'England and Wales' | 'Scotland' | null
   -- how likely is this to disrupt a pub's normal schedule?
@@ -483,7 +483,7 @@ create index public_holidays_date_idx on public_holidays(holiday_date);
 
 -- =============================================================
 -- Outreach cycles: one row per confirmation attempt per event.
--- This is the follow-up engine's source of truth — "who needs a
+-- This is the follow-up engine's source of truth - "who needs a
 -- nudge" and "whose turn is next" are simple indexed queries, not
 -- derivations from the message log. Messages remain the raw record;
 -- the cycle is the workflow state over them.
@@ -527,7 +527,7 @@ create index outreach_cycles_event_idx
   on outreach_cycles(event_id, created_at desc);
 -- One live cycle per event PER KIND: a holiday check can run alongside a
 -- quarterly cycle, but the sender must still never send two emails in a
--- day — if a quarterly cycle is already open, fold the holiday question
+-- day - if a quarterly cycle is already open, fold the holiday question
 -- into it instead of opening a second one (see agent-outreach-spec §4a).
 create unique index outreach_cycles_one_active_uq
   on outreach_cycles(event_id, kind)

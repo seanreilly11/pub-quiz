@@ -1,34 +1,48 @@
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
-import Map, { Marker } from 'react-map-gl/mapbox';
-import 'mapbox-gl/dist/mapbox-gl.css';
-import { getVenues } from '@/lib/data';
-import { midpoint, distanceMiles } from '@/lib/geo';
-import { DEFAULT_VIEWPORT } from '@/lib/viewport';
+import { useState, useCallback } from "react";
+import Map, { Marker } from "react-map-gl/mapbox";
+import "mapbox-gl/dist/mapbox-gl.css";
+import { getVenues } from "@/lib/data";
+import { midpoint, distanceMiles } from "@/lib/geo";
+import { DEFAULT_VIEWPORT } from "@/lib/viewport";
 
-const COLORS = ['bg-brass text-ink', 'bg-[#7c6af7] text-white', 'bg-[#e06d9a] text-white', 'bg-[#4ac0c0] text-ink'];
-const LONDON_CENTER = { longitude: DEFAULT_VIEWPORT.lng, latitude: DEFAULT_VIEWPORT.lat };
+const COLORS = [
+  "bg-brass text-ink",
+  "bg-[#7c6af7] text-white",
+  "bg-[#e06d9a] text-white",
+  "bg-[#4ac0c0] text-ink",
+];
+const LONDON_CENTER = {
+  longitude: DEFAULT_VIEWPORT.lng,
+  latitude: DEFAULT_VIEWPORT.lat,
+};
 
-interface Friend { lat: number; lng: number }
+interface Friend {
+  lat: number;
+  lng: number;
+}
 
 export default function MeetMode() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
-  const handleMapClick = useCallback((e: { lngLat: { lat: number; lng: number } }) => {
-    if (friends.length >= 4) return;
-    setFriends(prev => [...prev, { lat: e.lngLat.lat, lng: e.lngLat.lng }]);
-  }, [friends.length]);
+  const handleMapClick = useCallback(
+    (e: { lngLat: { lat: number; lng: number } }) => {
+      if (friends.length >= 4) return;
+      setFriends((prev) => [...prev, { lat: e.lngLat.lat, lng: e.lngLat.lng }]);
+    },
+    [friends.length],
+  );
 
   const mid = friends.length >= 2 ? midpoint(friends) : null;
   // No bounds: the radius filter is gone, so getVenues() with no args is the
-  // whole live dataset — /meet ranks against everything, same as before.
+  // whole live dataset - /meet ranks against everything, same as before.
   const allVenues = getVenues();
 
   const ranked = mid
     ? [...allVenues]
-        .map(v => ({ ...v, _midDist: distanceMiles(mid, v) }))
+        .map((v) => ({ ...v, _midDist: distanceMiles(mid, v) }))
         .sort((a, b) => a._midDist - b._midDist)
         .slice(0, 5)
     : [];
@@ -39,15 +53,17 @@ export default function MeetMode() {
         <Map
           mapboxAccessToken={token}
           initialViewState={{ ...LONDON_CENTER, zoom: 12 }}
-          style={{ width: '100%', height: '100%' }}
+          style={{ width: "100%", height: "100%" }}
           mapStyle="mapbox://styles/mapbox/dark-v11"
           onClick={handleMapClick}
-          cursor={friends.length < 4 ? 'crosshair' : 'default'}
+          cursor={friends.length < 4 ? "crosshair" : "default"}
         >
           {friends.map((f, i) => (
             <Marker key={i} longitude={f.lng} latitude={f.lat} anchor="center">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-display font-bold text-sm shadow-lg ${COLORS[i]}`}>
-                {i === 0 ? 'Y' : String.fromCharCode(65 + i)}
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-display font-bold text-sm shadow-lg ${COLORS[i]}`}
+              >
+                {i === 0 ? "Y" : String.fromCharCode(65 + i)}
               </div>
             </Marker>
           ))}
@@ -63,8 +79,13 @@ export default function MeetMode() {
             </Marker>
           )}
 
-          {ranked.slice(0, 3).map(v => (
-            <Marker key={v.id} longitude={v.lng} latitude={v.lat} anchor="center">
+          {ranked.slice(0, 3).map((v) => (
+            <Marker
+              key={v.id}
+              longitude={v.lng}
+              latitude={v.lat}
+              anchor="center"
+            >
               <div className="w-2.5 h-2.5 rounded-full bg-confirmed shadow-[0_0_6px_rgba(111,190,142,0.6)]" />
             </Marker>
           ))}
@@ -109,23 +130,31 @@ export default function MeetMode() {
   );
 }
 
-function RankedList({ ranked }: { ranked: Array<{ id: string; name: string; _midDist: number }> }) {
+function RankedList({
+  ranked,
+}: {
+  ranked: Array<{ id: string; name: string; _midDist: number }>;
+}) {
   return (
     <div className="flex flex-col gap-2">
       {ranked.map((v, i) => (
         <div
           key={v.id}
           className={[
-            'flex items-center gap-3 bg-ink border rounded-xl p-3',
-            i === 0 ? 'border-confirmed bg-confirmed/5' : 'border-line',
-          ].join(' ')}
+            "flex items-center gap-3 bg-ink border rounded-xl p-3",
+            i === 0 ? "border-confirmed bg-confirmed/5" : "border-line",
+          ].join(" ")}
         >
-          <span className={`font-display text-lg font-bold w-5 text-center ${i === 0 ? 'text-confirmed' : 'text-line'}`}>
+          <span
+            className={`font-display text-lg font-bold w-5 text-center ${i === 0 ? "text-confirmed" : "text-line"}`}
+          >
             {i + 1}
           </span>
           <div>
             <p className="text-[12px] font-semibold text-chalk">{v.name}</p>
-            <p className="text-[10px] text-chalk-dim">{v._midDist.toFixed(1)} mi from midpoint</p>
+            <p className="text-[10px] text-chalk-dim">
+              {v._midDist.toFixed(1)} mi from midpoint
+            </p>
             {i === 0 && (
               <span className="inline-block mt-1 text-[9px] font-semibold bg-confirmed/15 border border-confirmed/30 text-confirmed rounded-full px-2 py-0.5">
                 Fairest for everyone

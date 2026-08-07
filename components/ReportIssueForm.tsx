@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Flag } from 'lucide-react';
+import { useState } from "react";
+import { Flag } from "lucide-react";
 
 const REASONS = [
-  { value: 'not_running', label: "It's not running" },
-  { value: 'details_wrong', label: 'Details are wrong' },
-  { value: 'venue_closed', label: 'Venue closed' },
-  { value: 'other', label: 'Other' },
+  { value: "not_running", label: "It's not running" },
+  { value: "details_wrong", label: "Details are wrong" },
+  { value: "venue_closed", label: "Venue closed" },
+  { value: "other", label: "Other" },
 ] as const;
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
 }
 
 /**
- * §7 section 9 — the crowd accuracy signal that fills the gap between
+ * §7 section 9 - the crowd accuracy signal that fills the gap between
  * quarterly email sweeps.
  *
  * Phase 1 is UI only: §2 forbids backend calls and browser storage, so submit
@@ -30,7 +30,7 @@ export default function ReportIssueForm({ venueName }: Props) {
   if (sent) {
     return (
       <p className="mt-5 rounded-lg border border-confirmed/25 bg-confirmed/8 px-3 py-2.5 text-[12px] text-chalk">
-        Thanks — we&apos;ll check this with {venueName}.
+        Thanks - we&apos;ll check this with {venueName}.
       </p>
     );
   }
@@ -54,8 +54,11 @@ export default function ReportIssueForm({ venueName }: Props) {
           What&apos;s wrong?
         </legend>
         <div role="radiogroup" className="flex flex-col gap-1.5 mb-3">
-          {REASONS.map(r => (
-            <label key={r.value} className="flex items-center gap-2 text-[12px] text-chalk cursor-pointer">
+          {REASONS.map((r) => (
+            <label
+              key={r.value}
+              className="flex items-center gap-2 text-[12px] text-chalk cursor-pointer"
+            >
               <input
                 type="radio"
                 name="reason"
@@ -70,7 +73,10 @@ export default function ReportIssueForm({ venueName }: Props) {
         </div>
       </fieldset>
 
-      <label className="block text-[11px] text-chalk-dim mb-1" htmlFor="report-comment">
+      <label
+        className="block text-[11px] text-chalk-dim mb-1"
+        htmlFor="report-comment"
+      >
         Anything else? (optional)
       </label>
       <textarea

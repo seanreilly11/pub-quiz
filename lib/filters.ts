@@ -1,4 +1,4 @@
-import type { FilterState, DayKey } from './types';
+import type { FilterState, DayKey } from "./types";
 
 /** The query-string shape `/` accepts. Every field optional and untrusted. */
 export interface SearchParams {
@@ -6,23 +6,31 @@ export interface SearchParams {
   q?: string;
   tonight?: string;
   view?: string;
-  /** Parsed by `parseViewport`, not here — this type just has to carry the
+  /** Parsed by `parseViewport`, not here - this type just has to carry the
    *  three parts through from `searchParams` to that call. */
   lat?: string;
   lng?: string;
   zoom?: string;
 }
 
-const VALID_DAYS = new Set<string>(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
+const VALID_DAYS = new Set<string>([
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
+]);
 
 /**
  * Turn an untrusted query string into filters.
  *
  * Lives in `lib/` rather than inside the route so it can be tested directly.
  * It previously sat module-private in `app/page.tsx`, where nothing covered it
- * — which is how it came to hold a different default radius from `getVenues`,
+ * - which is how it came to hold a different default radius from `getVenues`,
  * making the result set depend on whether you arrived via the URL. The
- * radius is gone now — the viewport decides what's on screen — so there is no
+ * radius is gone now - the viewport decides what's on screen - so there is no
  * longer a default to keep in sync.
  *
  * Never throws on a hand-edited URL: an unknown day falls back to 'any',
@@ -30,9 +38,12 @@ const VALID_DAYS = new Set<string>(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 's
  * not be able to break the page.
  */
 export function parseFilters(params: SearchParams): FilterState {
-  const tonight = params.tonight === '1';
+  const tonight = params.tonight === "1";
   // Tonight and a day filter are mutually exclusive; tonight wins if both appear.
-  const day = !tonight && VALID_DAYS.has(params.day ?? '') ? (params.day as DayKey) : 'any';
-  const q = typeof params.q === 'string' ? params.q : '';
+  const day =
+    !tonight && VALID_DAYS.has(params.day ?? "")
+      ? (params.day as DayKey)
+      : "any";
+  const q = typeof params.q === "string" ? params.q : "";
   return { day, q, tonight };
 }

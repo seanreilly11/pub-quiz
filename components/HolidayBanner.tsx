@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { X } from 'lucide-react';
-import type { HolidaySweep } from '@/lib/holidaySweep';
-import { formatShort, parseISODate } from '@/lib/dates';
+import { useState } from "react";
+import { X } from "lucide-react";
+import type { HolidaySweep } from "@/lib/holidaySweep";
+import { formatShort, parseISODate } from "@/lib/dates";
 
 interface Props {
   sweep: HolidaySweep;
@@ -15,12 +15,12 @@ interface Props {
  * settled either way.
  *
  * The three-way split (rather than "N of M confirmed") is deliberate: it was
- * exactly this kind of collapsed number — cancelled quizzes counted as
- * "confirmed" alongside running ones — that made the old copy false. Every
+ * exactly this kind of collapsed number - cancelled quizzes counted as
+ * "confirmed" alongside running ones - that made the old copy false. Every
  * number here means exactly one thing, so it cannot be misread as a claim
  * this component doesn't hold.
  *
- * Dismissal is in-memory only — a Phase-1 acceptance criterion is no browser
+ * Dismissal is in-memory only - a Phase-1 acceptance criterion is no browser
  * storage at all, so this deliberately returns on reload rather than
  * persisting a preference.
  */
@@ -34,7 +34,7 @@ export default function HolidayBanner({ sweep }: Props) {
     <div className="flex items-center gap-3 border-b border-line bg-brass/10 px-4 md:px-5 py-2 text-[12px] text-chalk">
       <p className="flex-1">
         <strong className="font-semibold">{sweep.holidayName}</strong>
-        {`, ${dateLabel} — ${sweep.on} on, ${sweep.off} off`}
+        {`, ${dateLabel} - ${sweep.on} on, ${sweep.off} off`}
         {sweep.unconfirmed > 0 && `, ${sweep.unconfirmed} unconfirmed`}
       </p>
       <button

@@ -1,17 +1,17 @@
-import Link from 'next/link';
-import type { ReactNode } from 'react';
+import Link from "next/link";
+import type { ReactNode } from "react";
 
 interface Props {
   href: string;
-  /** Left-hand label — a day name in the chooser, a venue name in EndedNotice. */
+  /** Left-hand label - a day name in the chooser, a venue name in EndedNotice. */
   primary: string;
-  /** Right-hand detail — a start time in the chooser, "{area} · {miles} mi" in
+  /** Right-hand detail - a start time in the chooser, "{area} · {miles} mi" in
    *  EndedNotice. A node rather than a string since it differs in shape, not
    *  just content, between the two call sites. */
   detail: ReactNode;
 }
 
-/** One row in a list of quiz links — QuizChooser and EndedNotice both render
+/** One row in a list of quiz links - QuizChooser and EndedNotice both render
  *  this exact row, differing only in what goes in each slot. */
 export default function QuizLinkRow({ href, primary, detail }: Props) {
   return (

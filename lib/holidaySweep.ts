@@ -1,8 +1,8 @@
-import { allVenues } from './data';
-import { nextOccurrence } from './occurrence';
-import { holidayState } from './status';
-import { publicHolidayOn } from './holidays';
-import { startOfLocalDay, addDays } from './dates';
+import { allVenues } from "./data";
+import { nextOccurrence } from "./occurrence";
+import { holidayState } from "./status";
+import { publicHolidayOn } from "./holidays";
+import { startOfLocalDay, addDays } from "./dates";
 
 /** How far ahead to look. Long enough to be useful for planning, short enough
  *  that the banner is about *this* holiday rather than a distant one. */
@@ -23,7 +23,7 @@ export interface HolidaySweep {
    * Of those, confirmed NOT running on the holiday date. Folds in 'moved':
    * a moved quiz still happens, just not on the holiday itself, and the
    * question this number answers is "will you find a quiz running here on
-   * that date" — a move answers no, same as a cancellation, even though the
+   * that date" - a move answers no, same as a cancellation, even though the
    * pub isn't closed and the quiz isn't dead. `holidayState` still exposes
    * the distinct 'moved' kind (with its "Moved to {day}" label) to anyone
    * reading a single listing; only this site-wide tally collapses it.
@@ -40,7 +40,7 @@ export interface HolidaySweep {
  * §7a calls this the most visible proof of the accuracy claim: on a bank
  * holiday Monday, saying "6 on, 2 off, 1 unconfirmed" out of 9 Monday
  * quizzes is a claim no competitor can make. Off and unconfirmed are kept
- * apart from on deliberately — collapsing them (as the old `confirmed`
+ * apart from on deliberately - collapsing them (as the old `confirmed`
  * field did, counting on+off+moved together) is exactly the kind of
  * confidently-wrong number this product exists to prevent: a cancelled
  * quiz is not "confirmed" in any sense a reader would want to travel on.
@@ -59,18 +59,18 @@ export function holidaySweep(now: Date): HolidaySweep | null {
     for (const venue of allVenues()) {
       // An ended quiz keeps its page (§7a) but is never somewhere to go, so
       // it must not inflate any count.
-      if (venue.status !== 'live') continue;
+      if (venue.status !== "live") continue;
       const occ = nextOccurrence(venue, now);
       if (!occ) continue;
       const state = holidayState(venue, occ);
       if (!state || state.holidayName !== holiday.name) continue;
       affected++;
       switch (state.kind) {
-        case 'on':
+        case "on":
           on++;
           break;
-        case 'off':
-        case 'moved':
+        case "off":
+        case "moved":
           off++;
           break;
         default:
@@ -79,7 +79,14 @@ export function holidaySweep(now: Date): HolidaySweep | null {
     }
 
     if (affected === 0) continue;
-    return { holidayName: holiday.name, date: holiday.date, affected, on, off, unconfirmed };
+    return {
+      holidayName: holiday.name,
+      date: holiday.date,
+      affected,
+      on,
+      off,
+      unconfirmed,
+    };
   }
 
   return null;

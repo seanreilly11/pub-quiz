@@ -6,13 +6,13 @@
  * how a reserved word slips through: `isReservedSlug` would be testing a
  * different string from the one that ends up in the URL.
  *
- * Apostrophes are dropped rather than hyphenated — "New Year's Day" is
+ * Apostrophes are dropped rather than hyphenated - "New Year's Day" is
  * `new-years-day`, not `new-year-s-day`.
  */
 export function slugify(name: string): string {
   return name
     .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }

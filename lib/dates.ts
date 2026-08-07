@@ -1,7 +1,17 @@
-const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 const MS_PER_DAY = 86_400_000;
@@ -14,14 +24,14 @@ export function startOfLocalDay(d: Date): Date {
 
 /** Parse 'YYYY-MM-DD' to a UTC-midnight Date. */
 export function parseISODate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
+  const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d));
 }
 
 /** Format a UTC-midnight Date as 'YYYY-MM-DD'. */
 export function toISODate(d: Date): string {
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
   return `${d.getUTCFullYear()}-${m}-${day}`;
 }
 
@@ -62,7 +72,7 @@ export function nthWeekdayOfMonth(
   year: number,
   month: number,
   weekday: number,
-  nth: number
+  nth: number,
 ): Date | null {
   const first = new Date(Date.UTC(year, month, 1));
   const offset = (weekday - first.getUTCDay() + 7) % 7;
@@ -74,7 +84,7 @@ export function nthWeekdayOfMonth(
  * A display time like '8:00pm' as 24-hour 'HH:mm'.
  *
  * Returns null when the string is not a clock time. JSON-LD `startDate` is
- * machine-read, so an unparseable time must drop the field rather than guess —
+ * machine-read, so an unparseable time must drop the field rather than guess -
  * a wrong startDate is worse for rich results than a missing one.
  */
 export function to24Hour(display: string): string | null {
@@ -87,8 +97,8 @@ export function to24Hour(display: string): string | null {
   if (hours < 1 || hours > 12) return null;
   if (Number(minutes) > 59) return null;
 
-  if (meridiem === 'pm' && hours !== 12) hours += 12;
-  if (meridiem === 'am' && hours === 12) hours = 0;
+  if (meridiem === "pm" && hours !== 12) hours += 12;
+  if (meridiem === "am" && hours === 12) hours = 0;
 
-  return `${String(hours).padStart(2, '0')}:${minutes}`;
+  return `${String(hours).padStart(2, "0")}:${minutes}`;
 }

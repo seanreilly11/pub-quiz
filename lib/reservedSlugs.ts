@@ -1,35 +1,35 @@
-import { HOLIDAYS } from './holidays';
-import { slugify } from './slugify';
+import { HOLIDAYS } from "./holidays";
+import { slugify } from "./slugify";
 
 /** Route words and section names that own a slot in `/[city]/[segment]`. */
 const ROUTE_WORDS = [
-  'quiz',
-  'meet',
-  'admin',
-  'themes',
-  'hosts',
-  'privacy',
-  'cookies',
-  'terms',
-  'api',
-  'bank-holidays',
+  "quiz",
+  "meet",
+  "admin",
+  "themes",
+  "hosts",
+  "privacy",
+  "cookies",
+  "terms",
+  "api",
+  "bank-holidays",
 ];
 
 const DAY_NAMES = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
 ];
 
 /**
  * Slugs a venue, area or city may never take.
  *
  * §6a defers the SEO landing pages but reserves their namespace now: they will
- * live at `/[city]/[segment]` — `/london/tuesday`, `/london/shoreditch`. An
+ * live at `/[city]/[segment]` - `/london/tuesday`, `/london/shoreditch`. An
  * area slugged `tuesday` would collide with a day page, and §7a forbids ever
  * changing a slug once issued. So the cost of getting this wrong is not a bug
  * that can be patched; it is a URL that can never be fixed.
@@ -40,7 +40,7 @@ const DAY_NAMES = [
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   ...DAY_NAMES,
   ...ROUTE_WORDS,
-  ...HOLIDAYS.map(h => slugify(h.name)),
+  ...HOLIDAYS.map((h) => slugify(h.name)),
 ]);
 
 /**

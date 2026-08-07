@@ -1,40 +1,40 @@
-import { describe, it, expect } from 'vitest';
-import { parseFilters } from '../filters';
+import { describe, it, expect } from "vitest";
+import { parseFilters } from "../filters";
 
-// A whole 'parseFilters — radius' describe block used to live here, covering
+// A whole 'parseFilters - radius' describe block used to live here, covering
 // the default/clamp/floor/cap behaviour of the `within` query param. That
 // property doesn't exist any more: the viewport decides what's on screen now
 // (lib/viewport.ts's parseViewport + boundsFromViewport), and distance is no
-// longer something a URL can filter by at all. Deleted rather than adapted —
+// longer something a URL can filter by at all. Deleted rather than adapted -
 // there's nothing left in the new model for these tests to protect.
 
-describe('parseFilters — day and tonight', () => {
-  it('accepts a valid day', () => {
-    expect(parseFilters({ day: 'tue' }).day).toBe('tue');
+describe("parseFilters - day and tonight", () => {
+  it("accepts a valid day", () => {
+    expect(parseFilters({ day: "tue" }).day).toBe("tue");
   });
 
-  it('ignores a day it does not recognise', () => {
-    expect(parseFilters({ day: 'funday' }).day).toBe('any');
+  it("ignores a day it does not recognise", () => {
+    expect(parseFilters({ day: "funday" }).day).toBe("any");
   });
 
-  it('lets tonight win over a day, since the two are exclusive', () => {
-    const f = parseFilters({ day: 'tue', tonight: '1' });
+  it("lets tonight win over a day, since the two are exclusive", () => {
+    const f = parseFilters({ day: "tue", tonight: "1" });
     expect(f.tonight).toBe(true);
-    expect(f.day).toBe('any');
+    expect(f.day).toBe("any");
   });
 
-  it('treats any tonight value other than 1 as off', () => {
-    expect(parseFilters({ tonight: 'true' }).tonight).toBe(false);
-    expect(parseFilters({ tonight: '0' }).tonight).toBe(false);
+  it("treats any tonight value other than 1 as off", () => {
+    expect(parseFilters({ tonight: "true" }).tonight).toBe(false);
+    expect(parseFilters({ tonight: "0" }).tonight).toBe(false);
   });
 });
 
-describe('parseFilters — search', () => {
-  it('passes a query through', () => {
-    expect(parseFilters({ q: 'crown' }).q).toBe('crown');
+describe("parseFilters - search", () => {
+  it("passes a query through", () => {
+    expect(parseFilters({ q: "crown" }).q).toBe("crown");
   });
 
-  it('defaults to an empty query rather than undefined', () => {
-    expect(parseFilters({}).q).toBe('');
+  it("defaults to an empty query rather than undefined", () => {
+    expect(parseFilters({}).q).toBe("");
   });
 });

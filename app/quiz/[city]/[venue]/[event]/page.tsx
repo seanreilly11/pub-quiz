@@ -1,23 +1,27 @@
-import type { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
-import PageShell from '@/components/PageShell';
-import ListingDetailStatic from '@/components/ListingDetailStatic';
-import EndedNotice from '@/components/EndedNotice';
-import JsonLd from '@/components/JsonLd';
-import { getEventBySlug, allVenues } from '@/lib/data';
-import { distanceMiles } from '@/lib/geo';
-import { DEFAULT_VIEWPORT } from '@/lib/viewport';
-import { eventPath } from '@/lib/urls';
-import { resolveVenueAlias } from '@/lib/aliases';
-import { listingTitle, listingDescription } from '@/lib/listingMeta';
-import { eventJsonLd } from '@/lib/jsonld';
-import { nextOccurrence } from '@/lib/occurrence';
+import type { Metadata } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
+import PageShell from "@/components/PageShell";
+import ListingDetailStatic from "@/components/ListingDetailStatic";
+import EndedNotice from "@/components/EndedNotice";
+import JsonLd from "@/components/JsonLd";
+import { getEventBySlug, allVenues } from "@/lib/data";
+import { distanceMiles } from "@/lib/geo";
+import { DEFAULT_VIEWPORT } from "@/lib/viewport";
+import { eventPath } from "@/lib/urls";
+import { resolveVenueAlias } from "@/lib/aliases";
+import { listingTitle, listingDescription } from "@/lib/listingMeta";
+import { eventJsonLd } from "@/lib/jsonld";
+import { nextOccurrence } from "@/lib/occurrence";
 
-interface Params { city: string; venue: string; event: string }
+interface Params {
+  city: string;
+  venue: string;
+  event: string;
+}
 
 // nextOccurrence(venue, new Date()) is read during render, so without a
 // revalidation window Next would prerender once at build time and bake in that
-// day's date — the JSON-LD startDate would go stale the next morning.
+// day's date - the JSON-LD startDate would go stale the next morning.
 //
 // An hour, not force-dynamic: these are the pages we most want a crawler to get
 // from cache, and the value only moves when a calendar day turns over, so
@@ -25,7 +29,11 @@ interface Params { city: string; venue: string; event: string }
 // which paths exist.
 export const revalidate = 3600;
 
-export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Params>;
+}): Promise<Metadata> {
   const { city, venue: venueSlug, event } = await params;
   const venue = getEventBySlug(city, venueSlug, event);
   if (!venue) return {};
@@ -37,25 +45,29 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title,
     description,
     alternates: { canonical: eventPath(venue) },
-    openGraph: { title, description, type: 'website', url: eventPath(venue) },
+    openGraph: { title, description, type: "website", url: eventPath(venue) },
   };
 }
 
 export function generateStaticParams(): Params[] {
   // Ended listings included on purpose: §7a keeps their page rather than
   // 404ing it, which only works if the page is actually built.
-  return allVenues().map(v => ({
+  return allVenues().map((v) => ({
     city: v.city.toLowerCase(),
     venue: v.slug,
     event: v.eventSlug,
   }));
 }
 
-export default async function ListingPage({ params }: { params: Promise<Params> }) {
+export default async function ListingPage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
   const { city, venue: venueSlug, event } = await params;
   const venue = getEventBySlug(city, venueSlug, event);
   if (!venue) {
-    // Only redirect when the destination actually resolves — a retired venue
+    // Only redirect when the destination actually resolves - a retired venue
     // slug paired with an event slug that was never real (or lived on a
     // different venue) must not 308 to a page that itself 404s. A 308 is
     // cached near-permanently, so that would be a permanent redirect to a
@@ -75,7 +87,7 @@ export default async function ListingPage({ params }: { params: Promise<Params> 
   return (
     <PageShell>
       {ld && <JsonLd data={ld} />}
-      {venue.status === 'ended' ? (
+      {venue.status === "ended" ? (
         <EndedNotice venue={venue} />
       ) : (
         <ListingDetailStatic

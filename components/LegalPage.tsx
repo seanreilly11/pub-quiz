@@ -1,5 +1,5 @@
-import PageShell from './PageShell';
-import { formatDateWithYear, parseISODate } from '@/lib/dates';
+import PageShell from "./PageShell";
+import { formatDateWithYear, parseISODate } from "@/lib/dates";
 
 interface Props {
   title: string;
@@ -8,7 +8,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-/** The legal pages (privacy, cookies, terms) — three near-identical pages
+/** The legal pages (privacy, cookies, terms) - three near-identical pages
  *  differ only in their words, per the CLAUDE.md duplication rule. Page chrome
  *  itself lives in PageShell, shared with the quiz routes. */
 export default function LegalPage({ title, updated, children }: Props) {

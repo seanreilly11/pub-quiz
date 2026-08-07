@@ -1,16 +1,16 @@
-import { Suspense } from 'react';
-import type { Metadata } from 'next';
-import Header from '@/components/Header';
-import HomeClient from '@/components/HomeClient';
-import { parseViewMode, type ViewMode } from '@/lib/viewMode';
-import { parseFilters, type SearchParams } from '@/lib/filters';
-import { parseViewport } from '@/lib/viewport';
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Header from "@/components/Header";
+import HomeClient from "@/components/HomeClient";
+import { parseViewMode, type ViewMode } from "@/lib/viewMode";
+import { parseFilters, type SearchParams } from "@/lib/filters";
+import { parseViewport } from "@/lib/viewport";
 
 export const metadata: Metadata = {
   // Filters are query parameters and the detail overlay does not change the
   // URL, so every permutation of `/` is the same document. §4 requires the
   // overlay never to become a second indexable copy of a listing.
-  alternates: { canonical: '/' },
+  alternates: { canonical: "/" },
 };
 
 export default async function HomePage({
@@ -24,8 +24,8 @@ export default async function HomePage({
   const initialViewport = parseViewport(params);
 
   // This route is dynamic, so server time is current. Handing it to the client
-  // lets `?tonight=1` be filtered correctly in the server HTML — a shared link
-  // must not load showing every venue and then snap to the filtered set — while
+  // lets `?tonight=1` be filtered correctly in the server HTML - a shared link
+  // must not load showing every venue and then snap to the filtered set - while
   // still giving the first client render an identical value to hydrate against.
   const serverNow = new Date().toISOString();
 

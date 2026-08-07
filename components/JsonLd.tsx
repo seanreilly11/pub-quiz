@@ -6,7 +6,7 @@ interface Props {
  * Renders structured data as an `application/ld+json` script.
  *
  * `JSON.stringify` output is escaped for `<` because a `</script>` sequence
- * inside any string field would otherwise close the tag early — the standard
+ * inside any string field would otherwise close the tag early - the standard
  * XSS vector for inline JSON.
  */
 export default function JsonLd({ data }: Props) {
@@ -14,7 +14,7 @@ export default function JsonLd({ data }: Props) {
     <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: JSON.stringify(data).replace(/</g, '\\u003c'),
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
       }}
     />
   );

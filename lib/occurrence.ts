@@ -1,4 +1,4 @@
-import type { TriviaVenue, EventOccurrence } from './types';
+import type { TriviaVenue, EventOccurrence } from "./types";
 import {
   startOfLocalDay,
   parseISODate,
@@ -8,12 +8,12 @@ import {
   formatShort,
   nthWeekdayOfMonth,
   toISODate,
-} from './dates';
+} from "./dates";
 
 export interface Occurrence {
   /** UTC-midnight Date standing for the local calendar day the quiz next runs. */
   date: Date;
-  /** Display time — a 'moved' overlay can override the venue's startTime. */
+  /** Display time - a 'moved' overlay can override the venue's startTime. */
   time: string;
   /** 'On tonight' | 'Tomorrow' | 'Next: Tue 28 Jul' */
   label: string;
@@ -28,13 +28,18 @@ export interface Occurrence {
 const MAX_CANDIDATES = 12;
 
 function labelFor(daysAway: number, date: Date): string {
-  if (daysAway === 0) return 'On tonight';
-  if (daysAway === 1) return 'Tomorrow';
+  if (daysAway === 0) return "On tonight";
+  if (daysAway === 1) return "Tomorrow";
   return `Next: ${formatShort(date)}`;
 }
 
 /** The nth candidate date from a weekly/fortnightly pattern, at or after `start`. */
-function strideCandidate(anchor: Date, start: Date, stride: number, n: number): Date {
+function strideCandidate(
+  anchor: Date,
+  start: Date,
+  stride: number,
+  n: number,
+): Date {
   const elapsed = dayDiff(anchor, start);
   const cycles = Math.max(0, Math.ceil(elapsed / stride));
   return addDays(anchor, (cycles + n) * stride);
@@ -47,19 +52,21 @@ function monthlyCandidate(
   anchor: Date,
   start: Date,
   weekOfMonth: number,
-  n: number
+  n: number,
 ): Date | null {
   const weekday = weekdayIndex(anchor);
   let found = -1;
 
-  // 60 months is a five-year horizon — far beyond any real pattern gap.
+  // 60 months is a five-year horizon - far beyond any real pattern gap.
   for (let i = 0; i < 60; i++) {
-    const probe = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+    const probe = new Date(
+      Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1),
+    );
     const candidate = nthWeekdayOfMonth(
       probe.getUTCFullYear(),
       probe.getUTCMonth(),
       weekday,
-      weekOfMonth
+      weekOfMonth,
     );
     if (!candidate || dayDiff(start, candidate) < 0) continue;
     found++;
@@ -69,9 +76,12 @@ function monthlyCandidate(
   return null;
 }
 
-function overlayFor(venue: TriviaVenue, date: Date): EventOccurrence | undefined {
+function overlayFor(
+  venue: TriviaVenue,
+  date: Date,
+): EventOccurrence | undefined {
   const iso = toISODate(date);
-  return venue.occurrences?.find(o => o.date === iso);
+  return venue.occurrences?.find((o) => o.date === iso);
 }
 
 /**
@@ -82,21 +92,24 @@ function overlayFor(venue: TriviaVenue, date: Date): EventOccurrence | undefined
  *
  * Returns null only if every candidate within MAX_CANDIDATES is cancelled.
  */
-export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | null {
+export function nextOccurrence(
+  venue: TriviaVenue,
+  from: Date,
+): Occurrence | null {
   const start = startOfLocalDay(from);
   const anchor = parseISODate(venue.anchorDate);
-  const stride = venue.frequencyKey === 'fortnightly' ? 14 : 7;
+  const stride = venue.frequencyKey === "fortnightly" ? 14 : 7;
 
   // The FIRST overlay that caused a candidate to be skipped, carried forward
   // so the returned occurrence can say *why* it isn't the date you'd expect.
   // First rather than most recent: someone checking on 20 Dec is expecting the
-  // 22nd, so a run of closures should explain that date — the note on it
-  // ("Closed for Christmas — back 5 Jan") describes the whole run anyway.
+  // 22nd, so a run of closures should explain that date - the note on it
+  // ("Closed for Christmas - back 5 Jan") describes the whole run anyway.
   let skippedBy: EventOccurrence | undefined;
 
   for (let n = 0; n < MAX_CANDIDATES; n++) {
     const candidate =
-      venue.frequencyKey === 'monthly'
+      venue.frequencyKey === "monthly"
         ? monthlyCandidate(anchor, start, venue.weekOfMonth ?? 1, n)
         : strideCandidate(anchor, start, stride, n);
 
@@ -105,7 +118,7 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
     const overlay = overlayFor(venue, candidate);
 
     // Only 'cancelled' removes a night.
-    if (overlay?.kind === 'cancelled') {
+    if (overlay?.kind === "cancelled") {
       skippedBy ??= overlay;
       continue;
     }
@@ -114,8 +127,8 @@ export function nextOccurrence(venue: TriviaVenue, from: Date): Occurrence | nul
     let time = venue.startTime;
 
     // Only 'moved' relocates one. 'themed' and 'special' deliberately do
-    // neither — they annotate the night the pattern already produced.
-    if (overlay?.kind === 'moved') {
+    // neither - they annotate the night the pattern already produced.
+    if (overlay?.kind === "moved") {
       const moved = parseISODate(overlay.newDate);
       // A move into the past is no use to someone looking for the next quiz.
       if (dayDiff(start, moved) < 0) {

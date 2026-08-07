@@ -6,19 +6,40 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import VenuePin from './VenuePin';
 import ClusterPin from './ClusterPin';
 import Legend from './Legend';
-import { USER_LAT, USER_LNG } from '@/lib/geo';
+import { DEFAULT_VIEWPORT, type Viewport } from '@/lib/viewport';
 import { clusterVenues, spreadCoincident, type Bounds, type MapItem } from '@/lib/cluster';
 import type { VenueWithDistance } from '@/lib/data';
-
-const LONDON_CENTER = { longitude: USER_LNG, latitude: USER_LAT };
 
 interface Props {
   venues: VenueWithDistance[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Where the camera opens. Comes from `?lat=&lng=&zoom=` so a shared link
+   *  lands where it says it will — without this the map always started at
+   *  DEFAULT_VIEWPORT and its first onLoad reported that back up, which wiped
+   *  the shared coordinates out of the URL a moment after the page loaded.
+   *
+   *  Read once, on the first paint only: binding the live viewport here would
+   *  fight the user's own panning. */
+  initialViewport?: Viewport;
+  /** Fires on load and on every onMoveEnd with the map's own centre/zoom and
+   *  its real bounds (not the Mercator approximation — the map can measure
+   *  itself once it's live). The parent uses this to keep the URL and the
+   *  venue query in sync with where the map actually is. */
+  onViewportChange?: (viewport: Viewport, bounds: Bounds) => void;
+  /** Set (to a fresh object) whenever the parent wants the camera to jump
+   *  here programmatically — Near Me finding the user's location, currently
+   *  the only caller. Distinct from `initialViewState`, which only governs
+   *  the very first paint: this can fire at any point after the map is
+   *  already live, the same way a cluster tap's own easeTo/jumpTo does. Zoom
+   *  is deliberately not part of this — Near Me changes *where* you are, not
+   *  how far zoomed in, so the camera keeps whatever zoom it already had. */
+  flyTo?: { lat: number; lng: number } | null;
 }
 
-type Viewport = { bounds: Bounds; zoom: number };
+/** The clustering source of truth — kept distinct from the lib `Viewport`
+ *  (lat/lng/zoom) because supercluster wants a bbox, not a centre point. */
+type ClusterViewport = { bounds: Bounds; zoom: number };
 
 /**
  * The rest of the codebase leans on Tailwind's `motion-safe:` variant (see
@@ -31,11 +52,18 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export default function MapView({ venues, selectedId, onSelect }: Props) {
+export default function MapView({
+  venues,
+  selectedId,
+  onSelect,
+  initialViewport,
+  onViewportChange,
+  flyTo,
+}: Props) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState<Viewport | null>(null);
+  const [viewport, setViewport] = useState<ClusterViewport | null>(null);
 
   // The map stays mounted across Map/Split/List so pin state survives view
   // changes, but that means this pane's *width* is no longer fixed — Split
@@ -66,11 +94,22 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
     const map = mapRef.current?.getMap();
     const bounds = map?.getBounds();
     if (!map || !bounds) return;
+
     // LngLatBounds#toArray() is [[west, south], [east, north]] (checked
     // against mapbox-gl's own type declarations and doc examples, not
     // assumed) — .flat() gives exactly the [w, s, e, n] clusterVenues wants.
-    setViewport({ bounds: bounds.toArray().flat() as Bounds, zoom: map.getZoom() });
-  }, []);
+    const boundsArr = bounds.toArray().flat() as Bounds;
+    const zoom = map.getZoom();
+    setViewport({ bounds: boundsArr, zoom });
+
+    // The map's own getCenter()/getBounds() are authoritative once it's
+    // live — boundsFromViewport's Mercator approximation exists only for
+    // the server, which has no window to measure against.
+    if (onViewportChange) {
+      const center = map.getCenter();
+      onViewportChange({ lat: center.lat, lng: center.lng, zoom }, boundsArr);
+    }
+  }, [onViewportChange]);
 
   const handleClusterClick = useCallback((cluster: Extract<MapItem, { kind: 'cluster' }>) => {
     const map = mapRef.current?.getMap();
@@ -82,6 +121,25 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
       map.easeTo(target);
     }
   }, []);
+
+  // Near Me's camera move. Keyed on the `flyTo` object's own identity, not
+  // its lat/lng values, so a second click to the exact same resolved
+  // position still moves the camera — the parent hands over a fresh object
+  // per request for exactly this reason. Guarded on `map` being live so a
+  // flyTo that arrives before the first onLoad is a silent no-op rather than
+  // a crash; there is no queue to replay it once the map does load, which is
+  // an acceptable gap given how briefly that window is open in practice.
+  useEffect(() => {
+    if (!flyTo) return;
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    const target = { center: [flyTo.lng, flyTo.lat] as [number, number], zoom: map.getZoom() };
+    if (prefersReducedMotion()) {
+      map.jumpTo(target);
+    } else {
+      map.easeTo(target);
+    }
+  }, [flyTo]);
 
   // Before the first onLoad there's no viewport to cluster against. Showing
   // every venue unclustered for that first moment beats showing nothing —
@@ -113,7 +171,11 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
       <Map
         ref={mapRef}
         mapboxAccessToken={token}
-        initialViewState={{ ...LONDON_CENTER, zoom: 13 }}
+        initialViewState={{
+          longitude: (initialViewport ?? DEFAULT_VIEWPORT).lng,
+          latitude: (initialViewport ?? DEFAULT_VIEWPORT).lat,
+          zoom: (initialViewport ?? DEFAULT_VIEWPORT).zoom,
+        }}
         style={{ width: '100%', height: '100%' }}
         mapStyle="mapbox://styles/mapbox/dark-v11"
         onLoad={updateViewport}

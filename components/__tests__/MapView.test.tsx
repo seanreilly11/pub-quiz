@@ -5,6 +5,7 @@ import React from 'react';
 import MapView from '../MapView';
 import { clusterVenues, type Bounds, type MapItem } from '@/lib/cluster';
 import type { VenueWithDistance } from '@/lib/data';
+import type { Viewport } from '@/lib/viewport';
 
 // The real Map component needs a WebGL canvas mapbox-gl can't get in jsdom
 // (see HomeClient.test.tsx's own note on this). MapView only touches a
@@ -21,6 +22,7 @@ const jumpToMock = vi.fn();
 // real map.
 let mockBounds: Bounds = [-0.3, 51.4, 0.1, 51.6];
 let mockZoom = 13;
+let mockCenter = { lat: 51.5, lng: -0.1 };
 
 let capturedOnLoad: (() => void) | undefined;
 let capturedOnMoveEnd: (() => void) | undefined;
@@ -30,6 +32,7 @@ type MockMapRef = {
   getMap: () => {
     getBounds: () => { toArray: () => [[number, number], [number, number]] };
     getZoom: () => number;
+    getCenter: () => { lat: number; lng: number };
     easeTo: (opts: { center: [number, number]; zoom: number }) => void;
     jumpTo: (opts: { center: [number, number]; zoom: number }) => void;
   };
@@ -52,6 +55,7 @@ vi.mock('react-map-gl/mapbox', () => {
           ],
         }),
         getZoom: () => mockZoom,
+        getCenter: () => mockCenter,
         easeTo: easeToMock,
         jumpTo: jumpToMock,
       }),
@@ -101,6 +105,7 @@ beforeEach(() => {
   capturedOnMoveEnd = undefined;
   mockBounds = [-0.3, 51.4, 0.1, 51.6];
   mockZoom = 13;
+  mockCenter = { lat: 51.5, lng: -0.1 };
   vi.stubGlobal('ResizeObserver', MockResizeObserver);
   stubMatchMedia(false);
 });
@@ -237,5 +242,115 @@ describe('MapView — clustering', () => {
     });
 
     expect(screen.getAllByRole('button')).toHaveLength(venues.length);
+  });
+});
+
+describe('MapView — reporting the viewport to its parent', () => {
+  const venues: VenueWithDistance[] = [];
+
+  it("calls onViewportChange on load with the map's centre, zoom and real bounds", () => {
+    const onViewportChange = vi.fn();
+    mockCenter = { lat: 51.55, lng: -0.12 };
+    mockZoom = 14;
+    mockBounds = [-0.2, 51.45, 0.0, 51.65];
+
+    render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} onViewportChange={onViewportChange} />
+    );
+    act(() => capturedOnLoad?.());
+
+    const expectedViewport: Viewport = { lat: 51.55, lng: -0.12, zoom: 14 };
+    expect(onViewportChange).toHaveBeenCalledWith(expectedViewport, [-0.2, 51.45, 0.0, 51.65]);
+  });
+
+  it('calls it again on onMoveEnd, with the updated values', () => {
+    const onViewportChange = vi.fn();
+    render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} onViewportChange={onViewportChange} />
+    );
+    act(() => capturedOnLoad?.());
+    onViewportChange.mockClear();
+
+    mockCenter = { lat: 51.6, lng: -0.05 };
+    mockZoom = 16;
+    mockBounds = [-0.1, 51.55, 0.0, 51.65];
+    act(() => capturedOnMoveEnd?.());
+
+    const expectedViewport: Viewport = { lat: 51.6, lng: -0.05, zoom: 16 };
+    expect(onViewportChange).toHaveBeenCalledWith(expectedViewport, [-0.1, 51.55, 0.0, 51.65]);
+  });
+
+  it('does not call onViewportChange on an unrelated re-render (e.g. a selectedId change)', () => {
+    const onViewportChange = vi.fn();
+    const { rerender } = render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} onViewportChange={onViewportChange} />
+    );
+    act(() => capturedOnLoad?.());
+    onViewportChange.mockClear();
+
+    rerender(
+      <MapView venues={venues} selectedId="some-id" onSelect={() => {}} onViewportChange={onViewportChange} />
+    );
+
+    expect(onViewportChange).not.toHaveBeenCalled();
+  });
+});
+
+// §6/§7: Near Me needs the camera to actually move to a position HomeClient
+// decides on (the user's real location), not just one the map itself
+// reached by panning. Mirrors the existing cluster-tap camera control
+// (handleClusterClick) one level up: a prop rather than a ref, consistent
+// with how `onViewportChange` already crosses this boundary as data.
+describe('MapView — flyTo (programmatic recentring)', () => {
+  const venues: VenueWithDistance[] = [];
+
+  it("eases the camera to the given position, keeping the map's current zoom", () => {
+    mockZoom = 15;
+    render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+
+    expect(easeToMock).toHaveBeenCalledWith({ center: [-0.05, 51.6], zoom: 15 });
+    expect(jumpToMock).not.toHaveBeenCalled();
+  });
+
+  it('jumps instead of easing under prefers-reduced-motion', () => {
+    stubMatchMedia(true);
+    mockZoom = 12;
+    render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+
+    expect(jumpToMock).toHaveBeenCalledWith({ center: [-0.05, 51.6], zoom: 12 });
+    expect(easeToMock).not.toHaveBeenCalled();
+  });
+
+  it('does not move the camera when flyTo is absent', () => {
+    render(<MapView venues={venues} selectedId={null} onSelect={() => {}} />);
+    expect(easeToMock).not.toHaveBeenCalled();
+    expect(jumpToMock).not.toHaveBeenCalled();
+  });
+
+  it('does not re-fire on an unrelated re-render — only a new flyTo value moves the camera', () => {
+    const target = { lat: 51.6, lng: -0.05 };
+    const { rerender } = render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={target} />
+    );
+    expect(easeToMock).toHaveBeenCalledTimes(1);
+
+    rerender(<MapView venues={venues} selectedId="some-id" onSelect={() => {}} flyTo={target} />);
+    expect(easeToMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires again for a genuinely new flyTo value, even a repeated click to the same spot', () => {
+    const { rerender } = render(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+    expect(easeToMock).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MapView venues={venues} selectedId={null} onSelect={() => {}} flyTo={{ lat: 51.6, lng: -0.05 }} />
+    );
+    expect(easeToMock).toHaveBeenCalledTimes(2);
   });
 });

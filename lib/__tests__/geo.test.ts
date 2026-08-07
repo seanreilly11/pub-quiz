@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { haversineKm, kmToMiles, midpoint, distanceMilesFromUser } from '../geo';
+import { haversineKm, kmToMiles, midpoint, distanceMiles } from '../geo';
 
 describe('haversineKm', () => {
   it('returns 0 for same point', () => {
@@ -36,8 +36,22 @@ describe('midpoint', () => {
   });
 });
 
-describe('distanceMilesFromUser', () => {
-  it('returns 0 for the user origin', () => {
-    expect(distanceMilesFromUser(51.5140, -0.0900)).toBeCloseTo(0, 2);
+describe('distanceMiles', () => {
+  it('returns 0 for the same point', () => {
+    const p = { lat: 51.5140, lng: -0.0900 };
+    expect(distanceMiles(p, p)).toBeCloseTo(0, 2);
+  });
+
+  it('measures between two arbitrary points, not from a fixed origin', () => {
+    // distanceMilesFromUser only ever measured from the module-constant
+    // USER_LAT/USER_LNG. This replaced it — both endpoints are now
+    // parameters, which is the whole point: the origin moves with the map.
+    const bank = { lat: 51.5140, lng: -0.0900 };
+    const shoreditch = { lat: 51.5220, lng: -0.0780 };
+    const d = distanceMiles(bank, shoreditch);
+    expect(d).toBeCloseTo(
+      kmToMiles(haversineKm(bank.lat, bank.lng, shoreditch.lat, shoreditch.lng)),
+      5
+    );
   });
 });

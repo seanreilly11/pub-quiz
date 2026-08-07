@@ -1,6 +1,6 @@
 import type { TriviaVenue } from './types';
 import { allVenues } from './data';
-import { haversineKm, kmToMiles } from './geo';
+import { distanceMiles } from './geo';
 
 export type NearbyVenue = TriviaVenue & { _distanceMiles: number };
 
@@ -15,7 +15,7 @@ export function nearestLive(from: TriviaVenue, limit: number): NearbyVenue[] {
     .filter(v => v.id !== from.id && v.status === 'live')
     .map(v => ({
       ...v,
-      _distanceMiles: kmToMiles(haversineKm(from.lat, from.lng, v.lat, v.lng)),
+      _distanceMiles: distanceMiles(from, v),
     }))
     .sort((a, b) => a._distanceMiles - b._distanceMiles)
     .slice(0, limit);

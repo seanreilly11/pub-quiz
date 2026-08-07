@@ -1,37 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { getVenues, allVenues, getEventBySlug, getVenueQuizzes } from '../data';
+import { getVenues, allVenues, coverageBounds, getEventBySlug, getVenueQuizzes } from '../data';
 import { parseISODate, weekdayIndex } from '../dates';
 import { nextOccurrence } from '../occurrence';
 import { confirmationState, lastCheckedDate } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
 import { headlineFor } from '../headline';
 import { DAY_FULL } from '../days';
-import { DEFAULT_WITHIN, MAX_WITHIN } from '../geo';
-import { parseFilters } from '../filters';
+import type { Bounds } from '../cluster';
+import { boundsContain } from '../viewport';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
 };
 
 describe('getVenues', () => {
-  it('returns every live venue inside the default radius and no others', () => {
-    const expected = allVenues().filter(
-      v => v.status === 'live' && v._distanceMiles <= DEFAULT_WITHIN
-    ).length;
-    expect(getVenues()).toHaveLength(expected);
-    expect(expected).toBeGreaterThan(0);
-  });
-
   it('filters by day', () => {
     const results = getVenues({ day: 'tue' });
     expect(results.every(v => v.day === 'tue')).toBe(true);
     expect(results.length).toBeGreaterThan(0);
-  });
-
-  it('filters by distance', () => {
-    const tight = getVenues({ within: 0.5 });
-    const wide = getVenues({ within: 5 });
-    expect(tight.length).toBeLessThanOrEqual(wide.length);
   });
 
   it('filters by search query (pub name)', () => {
@@ -57,28 +43,99 @@ describe('getVenues', () => {
   });
 });
 
-describe('distance defaults', () => {
-  it('defaults to a 2-mile radius', () => {
-    // §9: at ~50 venues across London the distance filter does real work —
-    // showing everything by default buries the near ones.
-    expect(getVenues().every(v => v._distanceMiles <= 2)).toBe(true);
+describe('getVenues — geography', () => {
+  it('returns only venues inside the bounds', () => {
+    const bounds: Bounds = [-0.12, 51.5, -0.05, 51.56];
+    const out = getVenues({ bounds });
+    expect(out.length).toBeGreaterThan(0);
+    for (const v of out) {
+      expect(boundsContain(bounds, v.lat, v.lng), v.slug).toBe(true);
+    }
   });
 
-  it('can reach the furthest venue in the dataset', () => {
-    // A venue the slider cannot reach is dead data, and leaves a hole at the
-    // edge of the map. Whatever the cap is, it must clear the dataset.
-    const furthest = Math.max(...allVenues().map(v => v._distanceMiles));
-    expect(MAX_WITHIN).toBeGreaterThanOrEqual(furthest);
-    expect(getVenues({ within: MAX_WITHIN })).toHaveLength(
-      allVenues().filter(v => v.status === 'live').length
-    );
+  it('excludes venues outside the bounds', () => {
+    // The whole point: panning away from an area must drop it from the results.
+    const bounds: Bounds = [-0.12, 51.5, -0.05, 51.56];
+    const outside = allVenues().filter(v => !boundsContain(bounds, v.lat, v.lng));
+    expect(outside.length).toBeGreaterThan(0);
+    const slugs = new Set(getVenues({ bounds }).map(v => v.slug));
+    for (const v of outside) expect(slugs.has(v.slug), v.slug).toBe(false);
   });
 
-  it('uses the same default as the URL parser, not one per entry point', () => {
-    // getVenues() defaulted to 5 while the URL parser defaulted to 3, so the
-    // radius depended on how you arrived. Comparing getVenues() against itself
-    // could never catch that — the two entry points have to be compared.
-    expect(getVenues()).toEqual(getVenues({ within: parseFilters({}).within }));
+  it('returns every live venue when no bounds are given', () => {
+    // /meet and the dataset assertions want the whole set; geography is the
+    // map's concern, not the data layer's default.
+    expect(getVenues()).toHaveLength(allVenues().filter(v => v.status === 'live').length);
+  });
+
+  it('measures distance from the supplied origin, not a fixed point', () => {
+    // Panning to Camden must not leave every card reading its distance from
+    // the old hard-coded origin.
+    const camden = { lat: 51.539, lng: -0.143 };
+    const all = getVenues({ origin: camden });
+    const near = all.find(v => v.area === 'Camden');
+    const far = all.find(v => v.area === 'Greenwich');
+    expect(near).toBeDefined();
+    expect(far).toBeDefined();
+    expect(near!._distanceMiles).toBeLessThan(far!._distanceMiles);
+  });
+
+  it('still sorts by distance from that origin', () => {
+    const d = getVenues({ origin: { lat: 51.539, lng: -0.143 } }).map(v => v._distanceMiles);
+    expect(d).toEqual([...d].sort((a, b) => a - b));
+  });
+
+  it('applies day and bounds together', () => {
+    const bounds: Bounds = [-0.2, 51.4, 0.05, 51.6];
+    const out = getVenues({ bounds, day: 'tue' });
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.every(v => v.day === 'tue')).toBe(true);
+  });
+
+  it('still hides ended quizzes regardless of bounds', () => {
+    const bounds: Bounds = [-1, 51, 1, 52];
+    expect(getVenues({ bounds }).some(v => v.status === 'ended')).toBe(false);
+  });
+});
+
+describe('coverageBounds', () => {
+  // §6's third empty state ("we don't cover here") needs a box to test the
+  // viewport against. Derived from the data rather than hard-coded so it
+  // stays true as the dataset grows — these tests pin that against the real
+  // dataset, not a synthetic fixture, so a change to venue coordinates that
+  // shrinks coverage would fail here too.
+
+  it('contains every venue in the dataset', () => {
+    const bounds = coverageBounds();
+    for (const v of allVenues()) {
+      expect(boundsContain(bounds, v.lat, v.lng), v.slug).toBe(true);
+    }
+  });
+
+  it('pads outward from the raw bounding box, on all four sides', () => {
+    const lats = allVenues().map(v => v.lat);
+    const lngs = allVenues().map(v => v.lng);
+    const rawWest = Math.min(...lngs);
+    const rawEast = Math.max(...lngs);
+    const rawSouth = Math.min(...lats);
+    const rawNorth = Math.max(...lats);
+
+    const [west, south, east, north] = coverageBounds();
+    expect(west).toBeLessThan(rawWest);
+    expect(south).toBeLessThan(rawSouth);
+    expect(east).toBeGreaterThan(rawEast);
+    expect(north).toBeGreaterThan(rawNorth);
+  });
+
+  it('does not cover a different city entirely (New York)', () => {
+    expect(boundsContain(coverageBounds(), 40.7, -74)).toBe(false);
+  });
+
+  it('still counts standing just past the outermost venue as covered', () => {
+    // The padding's whole point: one street past the last mapped pub must
+    // not flip straight to "we don't cover here".
+    const rawNorth = Math.max(...allVenues().map(v => v.lat));
+    expect(boundsContain(coverageBounds(), rawNorth + 0.01, -0.09)).toBe(true);
   });
 });
 
@@ -86,7 +143,7 @@ describe('ended quizzes', () => {
   it('are hidden from results', () => {
     // §7a: an ended quiz keeps its page but must not be offered as somewhere
     // to go tonight.
-    expect(getVenues({ within: 100 }).some(v => v.status === 'ended')).toBe(false);
+    expect(getVenues().some(v => v.status === 'ended')).toBe(false);
   });
 
   it('are still in the full dataset', () => {
@@ -135,47 +192,47 @@ describe('getVenueQuizzes', () => {
 
 describe('mock data — recurrence fields', () => {
   it('gives every venue a frequencyKey and an anchorDate', () => {
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of getVenues()) {
       expect(v.frequencyKey).toBeDefined();
       expect(v.anchorDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
 
   it('keeps anchorDate\'s weekday consistent with the `day` field', () => {
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of getVenues()) {
       expect(weekdayIndex(parseISODate(v.anchorDate))).toBe(DAY_INDEX[v.day]);
     }
   });
 
   it('gives every monthly venue a weekOfMonth', () => {
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of getVenues()) {
       if (v.frequencyKey === 'monthly') expect(v.weekOfMonth).toBeGreaterThan(0);
     }
   });
 
   it('covers all three frequency patterns', () => {
-    const keys = new Set(getVenues({ within: 100 }).map(v => v.frequencyKey));
+    const keys = new Set(getVenues().map(v => v.frequencyKey));
     expect(keys).toContain('weekly');
     expect(keys).toContain('fortnightly');
     expect(keys).toContain('monthly');
   });
 
   it('includes at least one venue with an occurrence', () => {
-    const withOccurrence = getVenues({ within: 100 }).filter(v => v.occurrences?.length);
+    const withOccurrence = getVenues().filter(v => v.occurrences?.length);
     expect(withOccurrence.length).toBeGreaterThan(0);
   });
 
   it('resolves a next occurrence for every venue', () => {
-    for (const v of getVenues({ within: 100 })) {
+    for (const v of getVenues()) {
       expect(nextOccurrence(v, new Date(2026, 6, 21))).not.toBeNull();
     }
   });
 });
 
 describe('mock data — variant coverage', () => {
-  // allVenues(), not getVenues({ within: 100 }): the latter filters out
-  // status !== 'live', which dropped the ended listing's day/address/note
-  // invariants out of this suite's coverage without changing the test count.
+  // allVenues(), not getVenues(): the latter filters out status !== 'live',
+  // which dropped the ended listing's day/address/note invariants out of
+  // this suite's coverage without changing the test count.
   const all = () => allVenues();
 
   it('covers every day of the week, so no day chip is a dead end', () => {
@@ -247,28 +304,28 @@ describe('getVenues — tonight filter', () => {
   const tuesday = new Date(2026, 6, 21, 9);
 
   it('returns only venues running today', () => {
-    const results = getVenues({ tonight: true, within: 100 }, tuesday);
+    const results = getVenues({ tonight: true }, tuesday);
     expect(results.length).toBeGreaterThan(0);
     expect(results.every(v => v.day === 'tue')).toBe(true);
   });
 
   it('returns everything when tonight is off', () => {
-    const all = getVenues({ within: 100 }, tuesday);
-    const tonight = getVenues({ tonight: true, within: 100 }, tuesday);
+    const all = getVenues({}, tuesday);
+    const tonight = getVenues({ tonight: true }, tuesday);
     expect(tonight.length).toBeLessThan(all.length);
   });
 
   it('excludes a venue whose occurrence today is cancelled', () => {
     // Venue 8 is cancelled on 22 Dec 2026, a Tuesday
-    const results = getVenues({ tonight: true, within: 100 }, new Date(2026, 11, 22, 9));
+    const results = getVenues({ tonight: true }, new Date(2026, 11, 22, 9));
     expect(results.some(v => v.slug === 'wickham-tavern-bethnal-green')).toBe(false);
   });
 });
 
 describe('venue slugs', () => {
-  // allVenues(), not getVenues({ within: 100 }): the latter now filters out
-  // status !== 'live', which silently dropped the ended listing's slug from
-  // every invariant below.
+  // allVenues(), not getVenues(): the latter now filters out status !==
+  // 'live', which silently dropped the ended listing's slug from every
+  // invariant below.
   it('includes the area in every slug, not only duplicates', () => {
     // Always, so a new duplicate never disturbs an existing URL and no venue
     // wins the clean slug by scrape order. `includes` rather than `endsWith`:
@@ -399,7 +456,7 @@ describe('mock data — §7a required edge cases', () => {
 });
 
 describe('mock data — §7 status and theme cases', () => {
-  // allVenues(), not getVenues({ within: 100 }) — see the note above.
+  // allVenues(), not getVenues() — see the note above.
   const all = () => allVenues();
 
   it('covers ALL FOUR holiday states somewhere in the dataset', () => {

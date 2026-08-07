@@ -4,10 +4,11 @@ import { useState, useCallback } from 'react';
 import Map, { Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { getVenues } from '@/lib/data';
-import { midpoint, haversineKm, kmToMiles, USER_LAT, USER_LNG, MAX_WITHIN } from '@/lib/geo';
+import { midpoint, distanceMiles } from '@/lib/geo';
+import { DEFAULT_VIEWPORT } from '@/lib/viewport';
 
 const COLORS = ['bg-brass text-ink', 'bg-[#7c6af7] text-white', 'bg-[#e06d9a] text-white', 'bg-[#4ac0c0] text-ink'];
-const LONDON_CENTER = { longitude: USER_LNG, latitude: USER_LAT };
+const LONDON_CENTER = { longitude: DEFAULT_VIEWPORT.lng, latitude: DEFAULT_VIEWPORT.lat };
 
 interface Friend { lat: number; lng: number }
 
@@ -21,13 +22,13 @@ export default function MeetMode() {
   }, [friends.length]);
 
   const mid = friends.length >= 2 ? midpoint(friends) : null;
-  // MAX_WITHIN rather than a magic number: lib/geo.ts owns distance policy,
-  // and /meet ranks against every venue the slider can reach.
-  const allVenues = getVenues({ within: MAX_WITHIN });
+  // No bounds: the radius filter is gone, so getVenues() with no args is the
+  // whole live dataset — /meet ranks against everything, same as before.
+  const allVenues = getVenues();
 
   const ranked = mid
     ? [...allVenues]
-        .map(v => ({ ...v, _midDist: kmToMiles(haversineKm(mid.lat, mid.lng, v.lat, v.lng)) }))
+        .map(v => ({ ...v, _midDist: distanceMiles(mid, v) }))
         .sort((a, b) => a._midDist - b._midDist)
         .slice(0, 5)
     : [];

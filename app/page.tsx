@@ -4,6 +4,7 @@ import Header from '@/components/Header';
 import HomeClient from '@/components/HomeClient';
 import { parseViewMode, type ViewMode } from '@/lib/viewMode';
 import { parseFilters, type SearchParams } from '@/lib/filters';
+import { parseViewport } from '@/lib/viewport';
 
 export const metadata: Metadata = {
   // Filters are query parameters and the detail overlay does not change the
@@ -20,6 +21,7 @@ export default async function HomePage({
   const params = await searchParams;
   const initialFilters = parseFilters(params);
   const initialView: ViewMode = parseViewMode(params.view);
+  const initialViewport = parseViewport(params);
 
   // This route is dynamic, so server time is current. Handing it to the client
   // lets `?tonight=1` be filtered correctly in the server HTML — a shared link
@@ -31,7 +33,12 @@ export default async function HomePage({
     <div className="flex flex-col h-screen overflow-hidden">
       <Header />
       <Suspense>
-        <HomeClient initialFilters={initialFilters} serverNow={serverNow} initialView={initialView} />
+        <HomeClient
+          initialFilters={initialFilters}
+          serverNow={serverNow}
+          initialView={initialView}
+          initialViewport={initialViewport}
+        />
       </Suspense>
     </div>
   );

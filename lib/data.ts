@@ -1,5 +1,7 @@
 import type { TriviaVenue, FilterState } from './types';
-import { distanceMilesFromUser, DEFAULT_WITHIN } from './geo';
+import type { Bounds } from './cluster';
+import { distanceMiles, type LatLng } from './geo';
+import { boundsContain, DEFAULT_VIEWPORT } from './viewport';
 import { nextOccurrence } from './occurrence';
 
 export type VenueWithDistance = TriviaVenue & { _distanceMiles: number };
@@ -715,40 +717,97 @@ const RAW_VENUES: TriviaVenue[] = [
   },
 ];
 
-function withDistance(venues: TriviaVenue[]): VenueWithDistance[] {
+function withDistance(venues: TriviaVenue[], origin: LatLng): VenueWithDistance[] {
   return venues
-    .map(v => ({ ...v, _distanceMiles: distanceMilesFromUser(v.lat, v.lng) }))
+    .map(v => ({ ...v, _distanceMiles: distanceMiles(origin, v) }))
     .sort((a, b) => a._distanceMiles - b._distanceMiles);
 }
 
 /**
- * Every listing, ended included, sorted by distance.
+ * Every listing, ended included, sorted by distance from the London viewport
+ * centre.
  *
  * Callers that render *choices* want `getVenues`; callers that render *the
  * record* — the listing page, the sitemap, the dataset assertions — want this.
  */
 export function allVenues(): VenueWithDistance[] {
-  return withDistance(RAW_VENUES);
+  return withDistance(RAW_VENUES, DEFAULT_VIEWPORT);
+}
+
+/**
+ * The dataset's own geographic footprint (over every listing, ended
+ * included — coverage is about where we operate, not what's live today),
+ * padded outward.
+ *
+ * §6 needs to tell "somewhere we cover, but filters exclude everything" (the
+ * ordinary empty-list state) apart from "somewhere we don't cover at all"
+ * (the capture) — two states an empty venue array alone can't distinguish.
+ * Deriving it from the data beats a hard-coded London box only while coverage
+ * is one contiguous blob.
+ *
+ * **This does not survive a second city, and must be replaced before one.** A
+ * single box around London + Manchester spans `[-2.80, 50.95, 0.56, 53.99]`,
+ * which swallows Birmingham, Leeds, Bristol, Oxford, Nottingham and the Peak
+ * District — every one of them reported as covered. Someone in Leeds would get
+ * "no quizzes match, try another night" instead of the capture, losing exactly
+ * the expansion-demand signal this exists to collect. A disjoint dataset needs
+ * per-cluster boxes, a convex hull, or an explicit city list.
+ *
+ * Padding is a FRACTION of each axis's own span, not a fixed number of
+ * degrees, so it scales with coverage rather than becoming vanishingly small
+ * once the dataset spans several cities. 25% is enough that standing a
+ * street or two past the outermost mapped pub — still recognisably London —
+ * doesn't flip straight to "we don't cover here". The floor exists for a
+ * geographically tiny early dataset, where 25% of a small span would pad by
+ * almost nothing.
+ */
+const COVERAGE_PADDING_FACTOR = 0.25;
+const MIN_COVERAGE_PADDING_DEG = 0.03; // ~2 miles at London's latitude
+
+export function coverageBounds(): Bounds {
+  const venues = allVenues();
+  const lats = venues.map(v => v.lat);
+  const lngs = venues.map(v => v.lng);
+  const west = Math.min(...lngs);
+  const east = Math.max(...lngs);
+  const south = Math.min(...lats);
+  const north = Math.max(...lats);
+
+  const latPad = Math.max((north - south) * COVERAGE_PADDING_FACTOR, MIN_COVERAGE_PADDING_DEG);
+  const lngPad = Math.max((east - west) * COVERAGE_PADDING_FACTOR, MIN_COVERAGE_PADDING_DEG);
+
+  return [west - lngPad, south - latPad, east + lngPad, north + latPad];
+}
+
+export interface VenueQuery extends Partial<FilterState> {
+  /** The visible map area. Omitted means "no geographic filter" — /meet and
+   *  the dataset assertions want everything. */
+  bounds?: Bounds;
+  /** What `_distanceMiles` is measured from. Defaults to the London viewport
+   *  centre so a server render with no map still produces sensible numbers. */
+  origin?: LatLng;
 }
 
 export function getVenues(
-  filters: Partial<FilterState> = {},
+  query: VenueQuery = {},
   now: Date = new Date()
 ): VenueWithDistance[] {
-  const { day = 'any', within = DEFAULT_WITHIN, q = '', tonight = false } = filters;
+  const { day = 'any', q = '', tonight = false, bounds, origin = DEFAULT_VIEWPORT } = query;
   const lower = q.toLowerCase();
 
   return withDistance(
     RAW_VENUES.filter(v => {
       // An ended quiz keeps its page (§7a) but is never somewhere to go.
       if (v.status !== 'live') return false;
+      if (bounds && !boundsContain(bounds, v.lat, v.lng)) return false;
       if (tonight && !nextOccurrence(v, now)?.isTonight) return false;
       if (!tonight && day !== 'any' && v.day !== day) return false;
       if (q && !v.name.toLowerCase().includes(lower) && !v.area.toLowerCase().includes(lower))
         return false;
       return true;
-    })
-  ).filter(v => v._distanceMiles <= within);
+    }),
+    origin
+  );
 }
 
 /** One quiz, resolved from a full three-segment URL. Ended quizzes resolve. */

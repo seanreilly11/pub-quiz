@@ -53,59 +53,41 @@ The full data model is in the companion `schema.sql` / `schema-design.md`. Phase
 - `/admin` — placeholder only in Phase 1 (built later).
 - `/privacy`, `/cookies`, `/terms` — stub pages. Mapbox plus any analytics triggers UK cookie-consent obligations, and the outreach loop needs a public privacy policy to point pubs at (UK GDPR). Cheaper to stub now than retrofit.
 
-**SEO requirements.** Discovery carries this product, so treat these as first-class, not polish:
+**SEO requirements.** Discovery carries this product, so treat these as first-class, not polish. Full page architecture in §6a.
 
 - **JSON-LD `Event` structured data** on every listing page (name, startDate from the computed next occurrence, location, offers/price, url, eventStatus). This is the single highest-leverage cheap SEO win available and makes listings eligible for rich results.
 - Per-page `<title>` and meta descriptions built from real data ("Tuesday pub quiz at The Foxed Badger, Shoreditch — 8pm, £2").
 - `sitemap.xml` and `robots.txt` generated from the dataset.
 - Canonical URLs; the overlay on `/` must not duplicate listing content at a second indexable URL.
-- **Themed nights are searchable.** "Film quiz London" is a real query, and forward-dated themes let us answer it when nobody else can. Include upcoming themes in the listing page's indexable content; a future `/themes/[theme]/[city]` route is a strong later play (not Phase 1).
+- **Themed nights are searchable.** "Film quiz London" is a real query, and forward-dated themes let us answer it when nobody else can. Include upcoming themes in the listing page's indexable content.
 
 Filters (`day`, `within`, `q`, `view`) are reflected in the URL on `/`.
 
 ---
 
-## 5. Design system
+## 6a. SEO landing pages — DEFERRED, do not build in Phase 1
 
-The look is "after-dark pub" — keep it; do not drift to a generic template.
+City, day, area and theme landing pages (`/london/tuesday`, `/london/shoreditch`) are specified separately in **`seo-landing-pages-spec.md`** and are **not part of Phase 1**. They need real listing data behind them; built against mock data they'd be thin pages, which harm the whole domain.
 
-**Palette**
+Three things Phase 1 must do so they slot in cleanly later:
 
-```
-ink        #13201B   app background (dark green-black)
-bottle     #1C3328   panels / cards
-bottle2    #24412F   raised / hover
-brass      #D8A33B   primary accent (lamplight), CTAs, wordmark
-brassSoft  #E8C77E   highlights
-chalk      #F1EAD9   primary text
-chalkDim   #A89F8B   secondary text
-confirmed  #6FBE8E   pub-confirmed trust state
-website    #D89B4C   from-website trust state (used as dashed outline)
-line       rgba(241,234,217,0.12)  hairlines
-```
-
-**Type:** Oswald for wordmark, headers, and small tracked-out eyebrow labels; Inter for body, controls, and data.
-
-**Signature element — the verification stamp.** Trust is shown like a landlord stamping a night as correct:
-
-- **Pub-confirmed:** solid green seal, slightly rotated, "Checked with the pub", presses in on detail open.
-- **From website:** dashed amber outline, "From their website", "awaiting pub reply".
-  Differentiate the two states by **shape/treatment as well as colour** (solid vs dashed) so it survives a colourblind check.
-
-**Trust badge copy (exact):**
-
-- Pill (cards/list): `Checked with the pub · {date}` / `From the pub's site · {date}`
-- Stamp (detail): `CHECKED WITH THE PUB` + `confirmed by reply · {date}` / `FROM THEIR WEBSITE` + `awaiting pub reply · since {date}`
-
-**Motion (restrained):** pins drop in staggered on load; selected pin scales up; the confirmed stamp presses in; card hover lifts. **Respect `prefers-reduced-motion`.**
-
-**Accessibility:** semantic HTML; visible `focus-visible` outlines (brass); WCAG-AA contrast; map pins are real buttons with `aria-label`; trust never relies on colour alone.
+- **Keep listing routes under `/quiz/`.** This reserves the `/[city]/[segment]` namespace for landing pages, so areas and venues can never collide.
+- **Reserve slug words.** Venue, area and city slugs must never take: the seven day names, `quiz`, `meet`, `admin`, `themes`, `hosts`, `privacy`, `cookies`, `terms`, `api`, `bank-holidays`, and all holiday slugs (`early-may-bank-holiday`, `boxing-day`, `easter-monday`, `christmas`, `new-years-eve`…). Enforce this in the slug generator rather than assuming it.
+- **Treat the home map's filter state as non-canonical.** `?day=tuesday` on `/` is a filter; `/london/tuesday` will be the indexable version of that view.
 
 ---
 
 ## 6. Feature: discovery (home `/`)
 
 A **map-first home** where browse, search, and map coexist (all three weighted equally — that was a deliberate decision):
+
+**The map is viewport-driven, not city-driven.** It loads whatever venues fall inside the current bounding box, straight off the PostGIS index — it does not need to know which city it's looking at. Geo drops the user at their actual location rather than snapping to a city centre; panning anywhere is free. City remains the key route for landing pages (`/london/tuesday`), but that's a separate access pattern: **the map queries by geography, landing pages query by city.**
+
+Three consequences to build:
+
+- **Viewport in query params** — `?lat=&lng=&zoom=` so a view is shareable. Mark it **non-canonical**: it's a viewport, not a page, and infinite coordinate URLs must not be indexed.
+- **Minimum zoom guard** — below a set zoom the bbox query would ask for every venue on Earth. Stop querying and show "zoom in to see quizzes".
+- **Empty-area prompt** — panning somewhere with no coverage shows "No quizzes here yet — where should we cover next?" with the same email capture used on the 404 page (`seo-landing-pages-spec` §6). Turns a dead end into expansion demand data.
 
 - **View modes — Map / List / Split.** The map answers _where_; the list answers _what_. **Split is the desktop default** (map + filter rail + results, as now), but **List must be a first-class full-width view**, not just a mobile fallback — it's the right tool when someone is comparing five pubs on detail rather than on location. Mobile keeps the Map/List toggle. The chosen mode persists in the URL.
 - **Map** (Mapbox, dark style) with a pin per venue. Pins are colour/shape-coded by trust state. Selecting a pin or a list card cross-highlights the other and opens detail.
@@ -145,7 +127,7 @@ On cards, the single headline line follows precedence: **a near-term occurrence 
 
 **3. Trust stamp** (§5) — solid seal or dashed outline.
 
-**4. The facts** — night + frequency, start time, entry fee (raw string as captured), booking, host. Fixed rows, consistent every time.
+**4. The facts** — night + frequency, start time, entry fee (raw string as captured), booking, max team size, age limit (only when one is stated), prize, host. Fixed rows, consistent every time; rows for null values render as "not confirmed" per §7a.
 
 **5. Good to know** — `general_notes`, short and curated.
 
@@ -171,9 +153,7 @@ This product's entire claim is that it doesn't state things it can't back up. Th
 
 The day rolls at **midnight local time**. A Tuesday 8pm quiz is "On tonight" from 00:00 Tuesday until 23:59 Tuesday, then becomes past. Simple, predictable, matches how people read a calendar.
 
-_Consequence, accepted deliberately:_ at 11pm the label still reads "On tonight" for a quiz that started three hours ago. **This is intended — the label stays "On tonight" for the whole day and flips only at midnight.** A quiz night routinely runs well past its start, so "started" is not "over", and the calendar day is the unit people think in. The label therefore depends only on the date, never the clock, which keeps `lib/occurrence.ts` free of time-of-day logic and trivially testable.
-
-Rejected alternative: switching to "Started 8:00pm" once the start time passes. It reads as more precise but is not more accurate — it discourages someone setting off at 8:15 to a quiz running until 10.
+_Consequence to handle:_ at 11pm the label still says "On tonight" for a quiz that started three hours ago. Soften it rather than lie — once the start time has passed, switch the label to **"Started 8:00pm"** so it's clearly still today but no longer an invitation to set off.
 
 ### Unknown ≠ absent ≠ free
 
@@ -276,6 +256,9 @@ interface TriviaVenue {
   entryFeeRaw: string | null; // null = UNKNOWN, render "not confirmed".
   // 'Free entry' is a known value, not a null.
   bookingRequired: boolean | null; // null = unknown
+  maxTeamSize: number | null;
+  minAge: number | null; // 18 = over-18s only; null = no stated limit
+  prize: string | null; // free-text: '£50 bar tab', 'rollover jackpot'
   host: string | null;
   headlineNote: string; // ONE short line for the card — the single most useful
   // thing a stranger should know. Keep under ~60 chars.
@@ -344,12 +327,15 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 - [ ] Occurrence labels correct across weekly / fortnightly / monthly mocks; `On tonight` chip filters correctly; the exception mock displays its notice; `lib/occurrence.ts` unit-tested.
 - [ ] "Spot something wrong?" opens the report form and shows the stubbed thank-you state.
 - [ ] `/quiz/[city]/[venue]/[event]` is server-rendered and directly linkable; the two-quiz venue resolves correctly at both URLs.
-- [ ] `/quiz/[city]/[venue]` redirects (307) to the single quiz where there's one, and renders a chooser where there are two. Each page is canonical to itself: the one-quiz case never renders, and the chooser is a real destination listing both quizzes — pointing its canonical at one of them would tell search engines the other is a duplicate, and which one "wins" would be decided by dataset order.
+- [ ] `/quiz/[city]/[venue]` redirects (307) to the single quiz where there's one, and renders a chooser where there are two; canonical points at the event page in both cases.
 - [ ] Unknown fields render as "not confirmed", never as free/absent; null and "Free entry" are visibly different.
 - [ ] Trust staleness derives from date in `lib/trust.ts`: fresh / ageing / stale all render distinctly.
 - [ ] Ended listing serves the ended-quiz page with nearby alternatives, not a 404.
-- [ ] The label stays "On tonight" for the whole calendar day and flips only at midnight; it never depends on the time of day.
-- [ ] JSON-LD `Event` validates on listing pages; sitemap and robots generated; canonicals correct.
+- [ ] After a quiz's start time has passed, the label reads "Started 8:00pm" rather than "On tonight"; day rolls at midnight.
+- [ ] JSON-LD `Event` validates on listing pages; sitemap and robots generated; canonicals correct. (`ItemList`/`BreadcrumbList` belong to the deferred landing pages, not Phase 1.)
+- [ ] Listing routes sit under `/quiz/`; slug generator rejects all reserved words (day names, `quiz`, `meet`, `admin`, `themes`, `hosts`, `privacy`, `cookies`, `terms`, `api`, `bank-holidays`, and holiday slugs).
+- [ ] The map's URL state (`?lat=&lng=&zoom=`, `?day=`, `?within=`) is not marked canonical, leaving `/london/tuesday` free to be the indexable version later.
+- [ ] Map loads by viewport (bbox), not by city; geo goes to the user's actual location; below minimum zoom it stops querying and prompts to zoom in; panning to an uncovered area shows the "where should we cover next?" capture.
 - [ ] `/meet` preview: drop pins → midpoint + ranked nearest venues; labelled "preview".
 - [ ] Fully responsive; mobile Map/List toggle; detail as full-screen sheet on mobile.
 - [ ] Trust states distinguishable without colour; keyboard-navigable; `prefers-reduced-motion` respected; AA contrast.
@@ -362,6 +348,7 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 1. **Backend wiring** — Supabase (Postgres + PostGIS); swap `lib/data.ts` from mock to live queries; distance via `ST_DWithin`.
 2. **Verification bot** — Playwright scrape → Claude extraction → listing goes live as `live_unverified`; Postmark email loop, **quarterly** re-confirmation, **2 follow-ups (3 emails)** before "no reply"; every change recorded with proof. Includes **quiz-company scraping**: companies running quizzes across many venues have a venues page — one scrape confirms many listings at once (`quiz_companies.venues_page_url`, company-level `scrape_snapshots`); high-leverage relative to pub-by-pub.
    2b. **User reports wired** — the report form posts to `user_reports`; reports surface in the admin review queue for triage into a `change_proposal` (source `user_report`, the report as proof) or dismissal. Rate-limit via hashed client fingerprint; a report can also trigger an off-cycle confirmation email to the pub.
+   2c. **SEO landing pages** — city / day / area / theme / holiday pages per `seo-landing-pages-spec`, once London has real coverage.
 3. **Admin app** (`/admin`) — per-admin auth + roles; review queue with field-diff + proof; **review mode per city** (calibration "review all" → "auto-approve majority", with closures and low-confidence parses always reviewed); city + radius → discover → approve list → scrape; full audit trail.
 4. **Meet in the middle, full** — shareable links, no login.
 5. **Accounts** — saved favourites, notifications.
@@ -390,7 +377,9 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 | Occurrence engine             | Compute actual next dates + exception overrides; show "On tonight / Next: date"                                                                                                      | "Weekly on Tuesday" isn't a date — fortnightly/monthly and holiday skips break accuracy exactly when users check                                                                                                                                                              |
 | Content hierarchy             | Fixed section order + status strip above the facts; one headline note per card; Map/List/Split views                                                                                 | Listing content varies hugely per pub — a fixed order with empty sections hidden is what stops that becoming a layout problem. Time-sensitive states must sit above the entry fee. The map answers _where_, but not _what_, so List has to be first-class                     |
 | Themed occurrences            | One `event_occurrences` table covers cancellations, moves and themes; show a **forward schedule** where pubs have planned ahead; themes auto-apply and never affect the trust badge  | All three are keyed on (event, date) — two tables would duplicate the access pattern. Pubs often plan themes weeks out, so a schedule is a planning tool and searchable content ("film quiz London"), while a wrong theme is still only a mild surprise, not a wasted journey |
-| Accuracy rules                | Midnight rollover (label stays "On tonight" all day); null = "not confirmed", never defaulted; confirmations decay after 3/6 months; ended quizzes keep their page with nearby alternatives | Each is a case where the natural implementation is quietly dishonest — a 16-month-old badge that looks fresh, or an unknown fee shown as free, undermines the one thing we sell                                                                                               |
+| Map is viewport-driven        | `/` loads by bounding box, geo goes to the user's real location, panning is unrestricted; city routing is for landing pages only                                                     | A map that snapped to cities would fight the fact that it's a map. Two access patterns over one dataset: geography for the map, city for the pages. Keeps `/` the only map and the only interactive surface                                                                   |
+| SEO landing pages             | Deferred to a later phase (`seo-landing-pages-spec`); Phase 1 only reserves the namespace and slug words                                                                             | They need real listings behind them — built against mock data they'd be thin pages, which harm the domain. But the `/quiz/` prefix and reserved slugs must be right from day one or retrofitting means changing every URL                                                     |
+| Accuracy rules                | Midnight rollover ("Started 8pm" once passed); null = "not confirmed", never defaulted; confirmations decay after 3/6 months; ended quizzes keep their page with nearby alternatives | Each is a case where the natural implementation is quietly dishonest — a 16-month-old badge that looks fresh, or an unknown fee shown as free, undermines the one thing we sell                                                                                               |
 | Listing route                 | `/quiz/[city]/[venue]/[event]`, with `/quiz/[city]/[venue]` redirecting (307) to the single quiz or rendering a chooser for multiple                                                 | A venue can host multiple quizzes; venue and event slugs are separate in the schema. The venue-level URL is what pubs and shared links naturally point at. The redirect is temporary because a one-quiz venue can gain a second — a cached 301 would be unfixable             |
 | Venue slugs                   | Area always included, for every venue (`the-red-lion-peckham`); fallbacks street, then street number; retired slugs 301 and are never reused                                         | First-come-first-served would make URLs depend on scrape order — one pub arbitrarily wins the clean slug and later duplicates force renames. Always including area means a new duplicate never disturbs an existing URL, and area is a real local-SEO signal                  |
 | Holiday sweep                 | Pre-emptively email affected pubs 3–5 weeks before public holidays; show per-listing holiday states + a site banner                                                                  | UK bank holidays are mostly Mondays, so Monday quizzes are hit repeatedly. It's also the most useful email we send — obviously for the pub's benefit, not ours — so expect a better reply rate than routine checks                                                            |

@@ -7,7 +7,7 @@ import VenuePin from './VenuePin';
 import ClusterPin from './ClusterPin';
 import Legend from './Legend';
 import { USER_LAT, USER_LNG } from '@/lib/geo';
-import { clusterVenues, type Bounds, type MapItem } from '@/lib/cluster';
+import { clusterVenues, spreadCoincident, type Bounds, type MapItem } from '@/lib/cluster';
 import type { VenueWithDistance } from '@/lib/data';
 
 const LONDON_CENTER = { longitude: USER_LNG, latitude: USER_LAT };
@@ -89,13 +89,15 @@ export default function MapView({ venues, selectedId, onSelect }: Props) {
   // Memoised on the two things it actually depends on: clusterVenues builds a
   // fresh supercluster index every call, and without this a selection change —
   // which touches no venue and no viewport — would rebuild it.
-  const items: MapItem[] = useMemo(
-    () =>
-      viewport
-        ? clusterVenues(venues, viewport.bounds, viewport.zoom)
-        : venues.map(v => ({ kind: 'venue' as const, id: v.id, lat: v.lat, lng: v.lng, venue: v })),
-    [venues, viewport]
-  );
+  const items: MapItem[] = useMemo(() => {
+    const grouped = viewport
+      ? clusterVenues(venues, viewport.bounds, viewport.zoom)
+      : venues.map(v => ({ kind: 'venue' as const, id: v.id, lat: v.lat, lng: v.lng, venue: v }));
+    // Above supercluster's maxZoom nothing groups, so a pub running two
+    // quizzes would draw both pins on the same point with one unreachable
+    // underneath the other.
+    return spreadCoincident(grouped);
+  }, [venues, viewport]);
 
   // A selected venue's neighbours can pull it into a cluster. clusterVenues
   // stays pure and ignorant of selection (it's tested standalone, see

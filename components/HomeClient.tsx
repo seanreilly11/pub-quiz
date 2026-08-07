@@ -23,8 +23,8 @@ import { DEFAULT_VIEW, type ViewMode } from '@/lib/viewMode';
 import {
   DEFAULT_VIEWPORT,
   MIN_QUERY_ZOOM,
-  boundsContain,
   boundsFromViewport,
+  boundsIntersect,
   serialiseViewport,
   type Viewport,
 } from '@/lib/viewport';
@@ -38,11 +38,17 @@ interface Props {
   initialViewport: Viewport;
 }
 
-/** Compared field-by-field, not by reference: `initialViewport` is a fresh
- *  object built from parsed query params, never the `DEFAULT_VIEWPORT`
- *  constant itself. */
+/** Compared on the *serialised* form, not on raw floats.
+ *
+ *  What goes in the URL is rounded to 4dp, so a camera sitting at
+ *  51.51400001 is byte-identical to the default once written — but a raw
+ *  float comparison calls it different and writes it out anyway, putting the
+ *  default viewport in the URL, which is the one thing this check exists to
+ *  prevent. Compare what actually gets serialised. */
 function isDefaultViewport(v: Viewport): boolean {
-  return v.lat === DEFAULT_VIEWPORT.lat && v.lng === DEFAULT_VIEWPORT.lng && v.zoom === DEFAULT_VIEWPORT.zoom;
+  const a = serialiseViewport(v);
+  const b = serialiseViewport(DEFAULT_VIEWPORT);
+  return a.lat === b.lat && a.lng === b.lng && a.zoom === b.zoom;
 }
 
 /** §6's two guard states, distinct from the ordinary "in coverage, filters
@@ -112,7 +118,11 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
   // matches the filters": two states an empty venue array can't tell apart
   // on its own, so `emptyReason` carries which one applies, if either.
   const belowMinZoom = viewport.zoom < MIN_QUERY_ZOOM;
-  const withinCoverage = boundsContain(coverageBounds(), viewport.lat, viewport.lng);
+  // Judged on the bbox, not the centre point. A viewport straddling the edge
+  // of coverage has venues in view, and testing only its centre showed pins on
+  // the map with "No quizzes here yet" printed beside them — 147 such centres
+  // exist over London at zoom 13 alone.
+  const withinCoverage = boundsIntersect(bounds, coverageBounds());
   const emptyReason: EmptyReason = belowMinZoom ? 'zoomedOut' : withinCoverage ? null : 'uncovered';
 
   // Near Me's whole point: once resolved, cards read distance from where the
@@ -186,7 +196,15 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
     (v: Viewport, b: Bounds) => {
       viewportRef.current = v;
       setViewport(v);
-      setMapBounds(b);
+      // Bounds reported while the map pane is `display:none` (List view) are
+      // a lie: a 0x0 container makes mapbox-gl fall back to a hard-coded
+      // 400x300 box rather than degenerating, and reporting that upward cut
+      // List view from 17 venues to 3. Map#resize() also fires `moveend`, so
+      // the Split->List toggle hit the same path. The centre and zoom are
+      // still true — only the extent is meaningless — so keep those and let
+      // `bounds` fall back to the Mercator approximation, which at least
+      // describes a viewport someone could actually be looking at.
+      if (viewRef.current !== 'list') setMapBounds(b);
       pushUrl();
     },
     [pushUrl]
@@ -272,6 +290,7 @@ export default function HomeClient({ initialFilters, serverNow, initialView, ini
             venues={venues}
             selectedId={selectedId}
             onSelect={handleSelect}
+            initialViewport={initialViewport}
             onViewportChange={handleViewportChange}
             flyTo={flyTo}
           />

@@ -742,8 +742,16 @@ export function allVenues(): VenueWithDistance[] {
  * §6 needs to tell "somewhere we cover, but filters exclude everything" (the
  * ordinary empty-list state) apart from "somewhere we don't cover at all"
  * (the capture) — two states an empty venue array alone can't distinguish.
- * A hard-coded London box would do it, but would lie the day the dataset
- * grows into a second city; deriving it from the data instead keeps it true.
+ * Deriving it from the data beats a hard-coded London box only while coverage
+ * is one contiguous blob.
+ *
+ * **This does not survive a second city, and must be replaced before one.** A
+ * single box around London + Manchester spans `[-2.80, 50.95, 0.56, 53.99]`,
+ * which swallows Birmingham, Leeds, Bristol, Oxford, Nottingham and the Peak
+ * District — every one of them reported as covered. Someone in Leeds would get
+ * "no quizzes match, try another night" instead of the capture, losing exactly
+ * the expansion-demand signal this exists to collect. A disjoint dataset needs
+ * per-cluster boxes, a convex hull, or an explicit city list.
  *
  * Padding is a FRACTION of each axis's own span, not a fixed number of
  * degrees, so it scales with coverage rather than becoming vanishingly small

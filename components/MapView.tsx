@@ -10,12 +10,18 @@ import { DEFAULT_VIEWPORT, type Viewport } from '@/lib/viewport';
 import { clusterVenues, spreadCoincident, type Bounds, type MapItem } from '@/lib/cluster';
 import type { VenueWithDistance } from '@/lib/data';
 
-const LONDON_CENTER = { longitude: DEFAULT_VIEWPORT.lng, latitude: DEFAULT_VIEWPORT.lat };
-
 interface Props {
   venues: VenueWithDistance[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Where the camera opens. Comes from `?lat=&lng=&zoom=` so a shared link
+   *  lands where it says it will — without this the map always started at
+   *  DEFAULT_VIEWPORT and its first onLoad reported that back up, which wiped
+   *  the shared coordinates out of the URL a moment after the page loaded.
+   *
+   *  Read once, on the first paint only: binding the live viewport here would
+   *  fight the user's own panning. */
+  initialViewport?: Viewport;
   /** Fires on load and on every onMoveEnd with the map's own centre/zoom and
    *  its real bounds (not the Mercator approximation — the map can measure
    *  itself once it's live). The parent uses this to keep the URL and the
@@ -46,7 +52,14 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export default function MapView({ venues, selectedId, onSelect, onViewportChange, flyTo }: Props) {
+export default function MapView({
+  venues,
+  selectedId,
+  onSelect,
+  initialViewport,
+  onViewportChange,
+  flyTo,
+}: Props) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const mapRef = useRef<MapRef>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -81,6 +94,7 @@ export default function MapView({ venues, selectedId, onSelect, onViewportChange
     const map = mapRef.current?.getMap();
     const bounds = map?.getBounds();
     if (!map || !bounds) return;
+
     // LngLatBounds#toArray() is [[west, south], [east, north]] (checked
     // against mapbox-gl's own type declarations and doc examples, not
     // assumed) — .flat() gives exactly the [w, s, e, n] clusterVenues wants.
@@ -157,7 +171,11 @@ export default function MapView({ venues, selectedId, onSelect, onViewportChange
       <Map
         ref={mapRef}
         mapboxAccessToken={token}
-        initialViewState={{ ...LONDON_CENTER, zoom: 13 }}
+        initialViewState={{
+          longitude: (initialViewport ?? DEFAULT_VIEWPORT).lng,
+          latitude: (initialViewport ?? DEFAULT_VIEWPORT).lat,
+          zoom: (initialViewport ?? DEFAULT_VIEWPORT).zoom,
+        }}
         style={{ width: '100%', height: '100%' }}
         mapStyle="mapbox://styles/mapbox/dark-v11"
         onLoad={updateViewport}

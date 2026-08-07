@@ -21,13 +21,16 @@ vi.mock('next/navigation', () => ({
 // MapView's own real camera logic (covered separately in MapView.test.tsx).
 let capturedOnViewportChange: ((viewport: Viewport, bounds: Bounds) => void) | undefined;
 let capturedFlyTo: { lat: number; lng: number } | null | undefined;
+let capturedInitialViewport: Viewport | undefined;
 vi.mock('../MapView', () => ({
   default: (props: {
+    initialViewport?: Viewport;
     onViewportChange?: (viewport: Viewport, bounds: Bounds) => void;
     flyTo?: { lat: number; lng: number } | null;
   }) => {
     capturedOnViewportChange = props.onViewportChange;
     capturedFlyTo = props.flyTo;
+    capturedInitialViewport = props.initialViewport;
     return <div data-testid="map" />;
   },
 }));
@@ -834,5 +837,68 @@ describe('HomeClient — near me', () => {
     );
     expect(screen.queryByRole('button', { name: /near me/i })).not.toBeInTheDocument();
     expect(screen.getAllByText('The Foxed Badger').length).toBeGreaterThan(0);
+  });
+});
+
+describe('HomeClient — the shared link actually reaches the map', () => {
+  const camden: Viewport = { lat: 51.539, lng: -0.143, zoom: 14 };
+
+  it('hands the URL viewport to the map as its opening camera', () => {
+    // The defect this guards: MapView hard-coded initialViewState to London,
+    // so a shared link rendered correctly on the server and then, the moment
+    // the map loaded, jumped to Shoreditch and stripped lat/lng/zoom back out
+    // of the URL. SSR honoured the link; the client destroyed it.
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={camden}
+      />
+    );
+    expect(capturedInitialViewport).toEqual(camden);
+  });
+});
+
+describe('HomeClient — bounds reported while the map is hidden', () => {
+  it('ignores them in list view, where the pane is display:none', () => {
+    // A 0x0 container makes mapbox-gl substitute a hard-coded 400x300 box
+    // rather than degenerating, and reporting that upward cut list view from
+    // 17 venues to 3. Map#resize() fires moveend too, so the Split->List
+    // toggle hit the same path.
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="list"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+    const before = screen.getAllByRole('button', { name: /quiz|·/i }).length;
+
+    act(() => {
+      // A phantom 400x300 bbox around the default centre.
+      capturedOnViewportChange?.(DEFAULT_VIEWPORT, [-0.1, 51.5, -0.08, 51.53]);
+    });
+
+    expect(screen.getAllByRole('button', { name: /quiz|·/i }).length).toBe(before);
+  });
+
+  it('accepts them in split view, where the map is really on screen', () => {
+    render(
+      <HomeClient
+        initialFilters={filters}
+        serverNow={SERVER_NOW}
+        initialView="split"
+        initialViewport={DEFAULT_VIEWPORT}
+      />
+    );
+
+    act(() => {
+      capturedOnViewportChange?.(DEFAULT_VIEWPORT, [-0.095, 51.512, -0.085, 51.516]);
+    });
+
+    // A genuinely tiny visible viewport SHOULD narrow the list.
+    expect(screen.queryByText('The Foxed Badger')).not.toBeInTheDocument();
   });
 });

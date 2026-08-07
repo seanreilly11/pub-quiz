@@ -88,3 +88,16 @@ export function boundsContain(b: Bounds, lat: number, lng: number): boolean {
   const [west, south, east, north] = b;
   return lng >= west && lng <= east && lat >= south && lat <= north;
 }
+
+/**
+ * Do two boxes overlap at all?
+ *
+ * Coverage has to be judged on the same geometry the venue query uses. Testing
+ * only the centre point meant a viewport straddling the edge of coverage could
+ * show pins on the map and "No quizzes here yet" beside them at the same time.
+ */
+export function boundsIntersect(a: Bounds, b: Bounds): boolean {
+  const [aw, as, ae, an] = a;
+  const [bw, bs, be, bn] = b;
+  return aw <= be && ae >= bw && as <= bn && an >= bs;
+}

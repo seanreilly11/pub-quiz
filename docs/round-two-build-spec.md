@@ -344,7 +344,7 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 - [ ] Occurrence labels correct across weekly / fortnightly / monthly mocks; `On tonight` chip filters correctly; the exception mock displays its notice; `lib/occurrence.ts` unit-tested.
 - [ ] "Spot something wrong?" opens the report form and shows the stubbed thank-you state.
 - [ ] `/quiz/[city]/[venue]/[event]` is server-rendered and directly linkable; the two-quiz venue resolves correctly at both URLs.
-- [ ] `/quiz/[city]/[venue]` redirects (307) to the single quiz where there's one, and renders a chooser where there are two; canonical points at the event page in both cases.
+- [ ] `/quiz/[city]/[venue]` redirects (307) to the single quiz where there's one, and renders a chooser where there are two. Each page is canonical to itself: the one-quiz case never renders, and the chooser is a real destination listing both quizzes — pointing its canonical at one of them would tell search engines the other is a duplicate, and which one "wins" would be decided by dataset order.
 - [ ] Unknown fields render as "not confirmed", never as free/absent; null and "Free entry" are visibly different.
 - [ ] Trust staleness derives from date in `lib/trust.ts`: fresh / ageing / stale all render distinctly.
 - [ ] Ended listing serves the ended-quiz page with nearby alternatives, not a 404.

@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import Map, { Marker } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { getVenues } from '@/lib/data';
-import { midpoint, haversineKm, kmToMiles } from '@/lib/geo';
+import { midpoint, distanceMiles } from '@/lib/geo';
 import { DEFAULT_VIEWPORT } from '@/lib/viewport';
 
 const COLORS = ['bg-brass text-ink', 'bg-[#7c6af7] text-white', 'bg-[#e06d9a] text-white', 'bg-[#4ac0c0] text-ink'];
@@ -28,7 +28,7 @@ export default function MeetMode() {
 
   const ranked = mid
     ? [...allVenues]
-        .map(v => ({ ...v, _midDist: kmToMiles(haversineKm(mid.lat, mid.lng, v.lat, v.lng)) }))
+        .map(v => ({ ...v, _midDist: distanceMiles(mid, v) }))
         .sort((a, b) => a._midDist - b._midDist)
         .slice(0, 5)
     : [];

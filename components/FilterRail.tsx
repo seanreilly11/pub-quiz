@@ -35,7 +35,6 @@ export default function FilterRail({
         />
       </div>
 
-
       <div className="hidden md:flex border-l border-line pl-5">
         <SearchBox value={q} onChange={onQChange} />
       </div>

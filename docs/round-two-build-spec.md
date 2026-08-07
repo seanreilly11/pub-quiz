@@ -61,7 +61,7 @@ The full data model is in the companion `schema.sql` / `schema-design.md`. Phase
 - Canonical URLs; the overlay on `/` must not duplicate listing content at a second indexable URL.
 - **Themed nights are searchable.** "Film quiz London" is a real query, and forward-dated themes let us answer it when nobody else can. Include upcoming themes in the listing page's indexable content.
 
-Filters (`day`, `within`, `q`, `view`) are reflected in the URL on `/`.
+Filters (`day`, `q`, `view`) and the map viewport (`lat`, `lng`, `zoom`) are reflected in the URL on `/`. None of them is canonical — see §6a.
 
 ---
 
@@ -334,7 +334,7 @@ Keep `TrustPill` / `TrustStamp` / `VerificationTrail` reusable — they're the b
 - [ ] After a quiz's start time has passed, the label reads "Started 8:00pm" rather than "On tonight"; day rolls at midnight.
 - [ ] JSON-LD `Event` validates on listing pages; sitemap and robots generated; canonicals correct. (`ItemList`/`BreadcrumbList` belong to the deferred landing pages, not Phase 1.)
 - [ ] Listing routes sit under `/quiz/`; slug generator rejects all reserved words (day names, `quiz`, `meet`, `admin`, `themes`, `hosts`, `privacy`, `cookies`, `terms`, `api`, `bank-holidays`, and holiday slugs).
-- [ ] The map's URL state (`?lat=&lng=&zoom=`, `?day=`, `?within=`) is not marked canonical, leaving `/london/tuesday` free to be the indexable version later.
+- [ ] The map's URL state (`?lat=&lng=&zoom=`, `?day=`, `?q=`, `?view=`) is not marked canonical, leaving `/london/tuesday` free to be the indexable version later.
 - [x] Map loads by viewport (bbox), not by city; geo goes to the user's actual location via an explicit "Near me" control; below minimum zoom it stops querying and prompts to zoom in; panning to an uncovered area shows the "where should we cover next?" capture.
 - [ ] `/meet` preview: drop pins → midpoint + ranked nearest venues; labelled "preview".
 - [ ] Fully responsive; mobile Map/List toggle; detail as full-screen sheet on mobile.

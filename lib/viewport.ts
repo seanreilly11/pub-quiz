@@ -7,7 +7,7 @@ export interface Viewport {
 }
 
 /** Central London. Where `/` opens before anyone tells it otherwise. */
-export const DEFAULT_VIEWPORT: Viewport = { lat: 51.514, lng: -0.09, zoom: 13 };
+export const DEFAULT_VIEWPORT: Viewport = Object.freeze({ lat: 51.514, lng: -0.09, zoom: 13 });
 
 /**
  * Below this the bbox is large enough to ask for every venue on Earth, so the

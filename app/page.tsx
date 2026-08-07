@@ -2,17 +2,8 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import HomeClient from '@/components/HomeClient';
-import type { FilterState, DayKey } from '@/lib/types';
 import { parseViewMode, type ViewMode } from '@/lib/viewMode';
-import { DEFAULT_WITHIN, MAX_WITHIN } from '@/lib/geo';
-
-interface SearchParams {
-  day?: string;
-  within?: string;
-  q?: string;
-  tonight?: string;
-  view?: string;
-}
+import { parseFilters, type SearchParams } from '@/lib/filters';
 
 export const metadata: Metadata = {
   // Filters are query parameters and the detail overlay does not change the
@@ -20,17 +11,6 @@ export const metadata: Metadata = {
   // overlay never to become a second indexable copy of a listing.
   alternates: { canonical: '/' },
 };
-
-const VALID_DAYS = new Set(['mon','tue','wed','thu','fri','sat','sun']);
-
-function parseFilters(params: SearchParams): FilterState {
-  const tonight = params.tonight === '1';
-  // Tonight and a day filter are mutually exclusive; tonight wins if both appear.
-  const day = !tonight && VALID_DAYS.has(params.day ?? '') ? (params.day as DayKey) : 'any';
-  const within = Math.min(MAX_WITHIN, Math.max(0.5, Number(params.within) || DEFAULT_WITHIN));
-  const q = typeof params.q === 'string' ? params.q : '';
-  return { day, within, q, tonight };
-}
 
 export default async function HomePage({
   searchParams,

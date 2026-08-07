@@ -6,6 +6,7 @@ import { confirmationState, lastCheckedDate } from '../trust';
 import { holidayState, upcomingThemes } from '../status';
 import { DAY_FULL } from '../days';
 import { DEFAULT_WITHIN, MAX_WITHIN } from '../geo';
+import { parseFilters } from '../filters';
 
 const DAY_INDEX: Record<string, number> = {
   sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6,
@@ -72,10 +73,11 @@ describe('distance defaults', () => {
     );
   });
 
-  it('uses one default everywhere, not one per entry point', () => {
+  it('uses the same default as the URL parser, not one per entry point', () => {
     // getVenues() defaulted to 5 while the URL parser defaulted to 3, so the
-    // radius depended on how you arrived.
-    expect(getVenues()).toEqual(getVenues({ within: DEFAULT_WITHIN }));
+    // radius depended on how you arrived. Comparing getVenues() against itself
+    // could never catch that — the two entry points have to be compared.
+    expect(getVenues()).toEqual(getVenues({ within: parseFilters({}).within }));
   });
 });
 

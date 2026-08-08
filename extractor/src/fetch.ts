@@ -4,6 +4,7 @@ import { stripPage } from "./strip";
 
 export const USER_AGENT = "Round Two Bot/0.1 (+https://roundtwo.example/bot)";
 const NAV_TIMEOUT_MS = 20_000;
+const NETWORK_IDLE_CAP_MS = 5_000;
 const MIN_DOMAIN_INTERVAL_MS = 3_000;
 
 export interface FetchOutcome {
@@ -86,7 +87,14 @@ async function loadPage(
   url: string,
 ): Promise<{ html: string; text: string; page: import("playwright").Page }> {
   const page = await browser.newPage({ userAgent: USER_AGENT });
-  await page.goto(url, { waitUntil: "networkidle", timeout: NAV_TIMEOUT_MS });
+  // Load on domcontentloaded (reliable), then give the page a capped window to
+  // settle for JS-rendered content. Many sites never reach networkidle, so we
+  // proceed with what loaded rather than failing the whole fetch (spec §6:
+  // "wait for network idle, but with a cap").
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: NAV_TIMEOUT_MS });
+  await page
+    .waitForLoadState("networkidle", { timeout: NETWORK_IDLE_CAP_MS })
+    .catch(() => {});
   const html = await page.content();
   const { text } = stripPage(html);
   return { html, text, page };

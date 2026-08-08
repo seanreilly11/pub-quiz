@@ -1,0 +1,59 @@
+[
+  {
+    "id": 1,
+    "url": "https://the-foxed-badger.example/whats-on",
+    "note": "SAMPLE. Homepage states a weekly quiz plainly. Replace with a real hand-verified London pub before the calibration run counts.",
+    "gold": {
+      "hasQuiz": true,
+      "day": "thu",
+      "startTime": "20:00",
+      "frequencyKey": "weekly",
+      "entryFeeAmount": 2,
+      "bookingRequired": false
+    }
+  },
+  {
+    "id": 2,
+    "url": "https://the-crown-and-anchor.example/",
+    "note": "SAMPLE. Quiz only mentioned on a linked events page - exercises link-follow.",
+    "gold": {
+      "hasQuiz": true,
+      "day": "tue",
+      "startTime": "19:30",
+      "frequencyKey": "weekly",
+      "entryFeeAmount": null,
+      "bookingRequired": true
+    }
+  },
+  {
+    "id": 3,
+    "url": "https://the-quiet-local.example/",
+    "note": "SAMPLE. No quiz anywhere on the site.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 4,
+    "url": "https://the-former-brainiac.example/history",
+    "note": "SAMPLE. Ambiguous: page says the pub USED TO run a quiz - a former quiz is not a current one.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 5,
+    "url": "https://the-monthly-marvel.example/events",
+    "note": "SAMPLE. Ambiguous: a monthly special on the first Tuesday - frequencyDetail territory.",
+    "gold": {
+      "hasQuiz": true,
+      "day": "tue",
+      "startTime": "20:00",
+      "frequencyKey": "monthly",
+      "entryFeeAmount": 3,
+      "bookingRequired": false
+    }
+  },
+  {
+    "id": 6,
+    "url": "https://the-arcade-arms.example/",
+    "note": "SAMPLE. Ambiguous: only a 'test your knowledge' quiz machine, not a recurring quiz night.",
+    "gold": { "hasQuiz": false }
+  }
+]

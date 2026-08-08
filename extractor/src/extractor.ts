@@ -1,0 +1,449 @@
+import Anthropic from "@anthropic-ai/sdk";
+import type {
+  ClassifyResult,
+  EvidenceQuote,
+  ExtractedFields,
+  ExtractOptions,
+  ExtractResult,
+} from "@shared/extractor";
+import { CLASSIFY_SYSTEM_PROMPT } from "./prompts/classify";
+import { EXTRACT_SYSTEM_PROMPT } from "./prompts/extract";
+import { classifyResultSchema, extractionResponseSchema } from "./schema";
+import {
+  computeNeedsHuman,
+  computeOverallConfidence,
+  type FieldConfidence,
+} from "./confidence";
+import { estimateTokens, stripPage } from "./strip";
+import { writeSnapshot } from "./snapshot";
+import { fetchPage } from "./fetch";
+
+export { closeBrowser } from "./fetch";
+
+// Models are pinned here (docs §4/§5). Classify is cheap; extract is Sonnet-tier.
+export const CLASSIFY_MODEL = "claude-haiku-4-5";
+export const EXTRACT_MODEL = "claude-sonnet-4-6";
+
+const CLASSIFY_MAX_TOKENS = 1024;
+const EXTRACT_MAX_TOKENS = 4096;
+const PAGE_TOKEN_CAP = 15_000;
+
+// List pricing per 1M tokens (USD). Cached reads bill at ~0.1x input, writes ~1.25x.
+const PRICING: Record<string, { in: number; out: number }> = {
+  "claude-haiku-4-5": { in: 1.0, out: 5.0 },
+  "claude-sonnet-4-6": { in: 3.0, out: 15.0 },
+};
+
+type Cost = ExtractResult["cost"];
+type InternalOpts = ExtractOptions & {
+  followedLink?: boolean;
+  followedLinkNoMention?: boolean;
+};
+
+let client: Anthropic | null = null;
+function getClient(): Anthropic {
+  if (!client) client = new Anthropic();
+  return client;
+}
+
+function emptyCost(): Cost {
+  return {
+    classifyTokens: 0,
+    extractTokens: 0,
+    cachedInputTokens: 0,
+    estimatedUsd: 0,
+  };
+}
+
+function accrue(
+  cost: Cost,
+  stage: "classify" | "extract",
+  model: string,
+  usage: Anthropic.Usage,
+): void {
+  const p = PRICING[model] ?? { in: 0, out: 0 };
+  const inTok = usage.input_tokens ?? 0;
+  const outTok = usage.output_tokens ?? 0;
+  const cacheRead = usage.cache_read_input_tokens ?? 0;
+  const cacheWrite = usage.cache_creation_input_tokens ?? 0;
+  const usd =
+    (inTok * p.in +
+      cacheRead * p.in * 0.1 +
+      cacheWrite * p.in * 1.25 +
+      outTok * p.out) /
+    1e6;
+  const total = inTok + outTok + cacheRead + cacheWrite;
+  if (stage === "classify") cost.classifyTokens += total;
+  else cost.extractTokens += total;
+  cost.cachedInputTokens += cacheRead;
+  cost.estimatedUsd += usd;
+}
+
+/** A 429 or auth error stops the whole batch - it doesn't retry forever (§8a). */
+function rethrowIfFatal(e: unknown): void {
+  if (
+    e instanceof Anthropic.RateLimitError ||
+    e instanceof Anthropic.AuthenticationError
+  ) {
+    throw e;
+  }
+}
+
+function parseJsonLoose(text: string): unknown {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = fenced ? fenced[1] : text;
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  const slice = start !== -1 && end !== -1 ? body.slice(start, end + 1) : body;
+  return JSON.parse(slice);
+}
+
+async function callClaude(
+  model: string,
+  system: string,
+  user: string,
+  maxTokens: number,
+  opts: InternalOpts,
+): Promise<{ data: unknown; usage: Anthropic.Usage }> {
+  const msg = await getClient().messages.create({
+    model,
+    max_tokens: maxTokens,
+    // The system prompt is identical on every call - mark it as a cache
+    // breakpoint so the repeated portion bills at the cached input rate (§8a).
+    system: [
+      { type: "text", text: system, cache_control: { type: "ephemeral" } },
+    ],
+    messages: [{ role: "user", content: user }],
+  });
+  const text = msg.content
+    .filter((b) => b.type === "text")
+    .map((b) => (b as { text: string }).text)
+    .join("\n");
+  if (opts.verbose) {
+    console.error(
+      `\n[${model}] system(${system.length} chars) user(${user.length} chars)\n[${model}] raw:\n${text}\n`,
+    );
+  }
+  return { data: parseJsonLoose(text), usage: msg.usage };
+}
+
+/** Keep confidence only for non-null fields; drop stray/ null-field keys. */
+function cleanFieldConfidence(
+  extracted: ExtractedFields,
+  raw: Record<string, number>,
+): FieldConfidence {
+  const out: FieldConfidence = {};
+  for (const key of Object.keys(extracted) as (keyof ExtractedFields)[]) {
+    const v = extracted[key];
+    const nonNull = Array.isArray(v) ? v.length > 0 : v !== null;
+    const c = raw[key];
+    if (nonNull && typeof c === "number") out[key] = c;
+  }
+  return out;
+}
+
+interface AssembleInput {
+  url: string;
+  classify: ClassifyResult | null;
+  extracted: ExtractedFields | null;
+  fieldConfidence: FieldConfidence;
+  evidence: EvidenceQuote[];
+  errors: string[];
+  extractorFlagged: boolean;
+  zodParseFailed: boolean;
+  followedLinkNoMention: boolean;
+  needsHumanExtra?: boolean;
+  cost: Cost;
+}
+
+function assemble(a: AssembleInput): ExtractResult {
+  const overallConfidence = computeOverallConfidence(
+    a.extracted,
+    a.fieldConfidence,
+  );
+  const needsHuman =
+    (a.needsHumanExtra ?? false) ||
+    computeNeedsHuman({
+      classify: a.classify,
+      extractorFlagged: a.extractorFlagged,
+      zodParseFailed: a.zodParseFailed,
+      followedLinkNoMention: a.followedLinkNoMention,
+      overallConfidence,
+    });
+  return {
+    url: a.url,
+    fetchedAt: new Date().toISOString(),
+    classify: a.classify,
+    extracted: a.extracted,
+    fieldConfidence: a.fieldConfidence,
+    evidence: a.evidence,
+    overallConfidence,
+    needsHuman,
+    errors: a.errors,
+    cost: a.cost,
+  };
+}
+
+async function persist(
+  url: string,
+  html: string,
+  result: ExtractResult,
+  opts: InternalOpts,
+): Promise<ExtractResult> {
+  try {
+    await writeSnapshot({ url, html, result, dir: opts.snapshotDir });
+  } catch (e) {
+    result.errors.push(`snapshot_failed: ${(e as Error).message}`);
+  }
+  return result;
+}
+
+/**
+ * Run the classify + extract pipeline against already-fetched HTML. This is the
+ * seam the calibration harness reuses for `--replay` (saved HTML, no Playwright).
+ * The token cap (page_too_large) is enforced here so it applies to both live and
+ * replay runs.
+ */
+export async function extractFromHtml(
+  url: string,
+  html: string,
+  opts: InternalOpts = {},
+): Promise<ExtractResult> {
+  const followedLinkNoMention = opts.followedLinkNoMention ?? false;
+  const { text } = stripPage(html);
+  const cost = emptyCost();
+
+  if (estimateTokens(text) > PAGE_TOKEN_CAP) {
+    return persist(
+      url,
+      html,
+      assemble({
+        url,
+        classify: null,
+        extracted: null,
+        fieldConfidence: {},
+        evidence: [],
+        errors: ["page_too_large"],
+        extractorFlagged: true,
+        zodParseFailed: false,
+        followedLinkNoMention,
+        cost,
+      }),
+      opts,
+    );
+  }
+
+  // --- Stage 1: classify -------------------------------------------------
+  let classify: ClassifyResult;
+  try {
+    const { data, usage } = await callClaude(
+      CLASSIFY_MODEL,
+      CLASSIFY_SYSTEM_PROMPT,
+      text,
+      CLASSIFY_MAX_TOKENS,
+      opts,
+    );
+    accrue(cost, "classify", CLASSIFY_MODEL, usage);
+    const parsed = classifyResultSchema.safeParse(data);
+    if (!parsed.success) {
+      return persist(
+        url,
+        html,
+        assemble({
+          url,
+          classify: null,
+          extracted: null,
+          fieldConfidence: {},
+          evidence: [],
+          errors: ["classify_parse_failed"],
+          extractorFlagged: false,
+          zodParseFailed: false,
+          followedLinkNoMention,
+          needsHumanExtra: true,
+          cost,
+        }),
+        opts,
+      );
+    }
+    classify = parsed.data;
+  } catch (e) {
+    rethrowIfFatal(e);
+    return persist(
+      url,
+      html,
+      assemble({
+        url,
+        classify: null,
+        extracted: null,
+        fieldConfidence: {},
+        evidence: [],
+        errors: [`classify_failed: ${(e as Error).message}`],
+        extractorFlagged: false,
+        zodParseFailed: false,
+        followedLinkNoMention,
+        needsHumanExtra: true,
+        cost,
+      }),
+      opts,
+    );
+  }
+
+  // Gate: stop unless hasQuiz && confidence >= 0.7 (docs §4).
+  if (!classify.hasQuiz || classify.confidence < 0.7) {
+    return persist(
+      url,
+      html,
+      assemble({
+        url,
+        classify,
+        extracted: null,
+        fieldConfidence: {},
+        evidence: [],
+        errors: [],
+        extractorFlagged: false,
+        zodParseFailed: false,
+        followedLinkNoMention,
+        cost,
+      }),
+      opts,
+    );
+  }
+
+  // --- Stage 2: extract --------------------------------------------------
+  const hint = classify.quizMentions.join("; ") || "(none)";
+  const userExtract = `Classifier quiz mentions: ${hint}\n\n--- PAGE TEXT ---\n${text}`;
+  try {
+    const { data, usage } = await callClaude(
+      EXTRACT_MODEL,
+      EXTRACT_SYSTEM_PROMPT,
+      userExtract,
+      EXTRACT_MAX_TOKENS,
+      opts,
+    );
+    accrue(cost, "extract", EXTRACT_MODEL, usage);
+    const parsed = extractionResponseSchema.safeParse(data);
+    if (!parsed.success) {
+      const badTag = parsed.error.issues.some((i) =>
+        i.path.includes("formatTags"),
+      );
+      return persist(
+        url,
+        html,
+        assemble({
+          url,
+          classify,
+          extracted: null,
+          fieldConfidence: {},
+          evidence: [],
+          errors: [badTag ? "bad_format_tag" : "extract_parse_failed"],
+          extractorFlagged: false,
+          zodParseFailed: true,
+          followedLinkNoMention,
+          cost,
+        }),
+        opts,
+      );
+    }
+    const extracted = parsed.data.fields;
+    const fieldConfidence = cleanFieldConfidence(
+      extracted,
+      parsed.data.fieldConfidence,
+    );
+    return persist(
+      url,
+      html,
+      assemble({
+        url,
+        classify,
+        extracted,
+        fieldConfidence,
+        evidence: parsed.data.evidence,
+        errors: [],
+        extractorFlagged: parsed.data.needsHuman,
+        zodParseFailed: false,
+        followedLinkNoMention,
+        cost,
+      }),
+      opts,
+    );
+  } catch (e) {
+    rethrowIfFatal(e);
+    return persist(
+      url,
+      html,
+      assemble({
+        url,
+        classify,
+        extracted: null,
+        fieldConfidence: {},
+        evidence: [],
+        errors: [`extract_failed: ${(e as Error).message}`],
+        extractorFlagged: false,
+        zodParseFailed: false,
+        followedLinkNoMention,
+        needsHumanExtra: true,
+        cost,
+      }),
+      opts,
+    );
+  }
+}
+
+/**
+ * The contract with the rest of the system: given a pub URL, decide whether the
+ * page describes a recurring quiz and, if so, extract listing fields with
+ * confidence and evidence. Writes a snapshot for every run - including
+ * rejections - and returns a Zod-validated ExtractResult.
+ */
+export async function extract(
+  url: string,
+  opts: ExtractOptions = {},
+): Promise<ExtractResult> {
+  const fp = await fetchPage(url, opts);
+
+  if (fp.robotsDisallowed) {
+    return persist(
+      url,
+      "",
+      assemble({
+        url,
+        classify: null,
+        extracted: null,
+        fieldConfidence: {},
+        evidence: [],
+        errors: ["robots_disallowed"],
+        extractorFlagged: false,
+        zodParseFailed: false,
+        followedLinkNoMention: false,
+        cost: emptyCost(),
+      }),
+      opts,
+    );
+  }
+
+  if (fp.error) {
+    return persist(
+      url,
+      fp.html,
+      assemble({
+        url,
+        classify: null,
+        extracted: null,
+        fieldConfidence: {},
+        evidence: [],
+        errors: [fp.error],
+        extractorFlagged: false,
+        zodParseFailed: false,
+        followedLinkNoMention: false,
+        cost: emptyCost(),
+      }),
+      opts,
+    );
+  }
+
+  return extractFromHtml(fp.finalUrl, fp.html, {
+    ...opts,
+    followedLink: fp.followedLink,
+    followedLinkNoMention: fp.followedLinkNoMention,
+  });
+}

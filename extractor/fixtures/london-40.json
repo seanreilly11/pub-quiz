@@ -1,15 +1,15 @@
 [
   {
     "id": 1,
-    "url": "https://the-foxed-badger.example/whats-on",
-    "note": "SAMPLE. Homepage states a weekly quiz plainly. Replace with a real hand-verified London pub before the calibration run counts.",
+    "url": "https://www.thecoborn.co.uk/",
+    "note": "REAL. The Coborn, Bow. Homepage states 'Coborn Cult Sunday Pub Quiz @ 7pm', running weekly for 5 years, book in advance. No entry fee stated -> entryFeeAmount is null (unknown), not free.",
     "gold": {
       "hasQuiz": true,
-      "day": "thu",
-      "startTime": "20:00",
+      "day": "sun",
+      "startTime": "19:00",
       "frequencyKey": "weekly",
-      "entryFeeAmount": 2,
-      "bookingRequired": false
+      "entryFeeAmount": null,
+      "bookingRequired": true
     }
   },
   {

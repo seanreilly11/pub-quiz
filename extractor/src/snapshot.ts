@@ -1,10 +1,13 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import type { ExtractResult } from "@shared/extractor";
 import { slugifyPath, compactTimestamp } from "./slug";
 
+// fileURLToPath (not new URL().pathname) - the latter yields '/C:/...' on
+// Windows, which path.resolve turns into a bogus 'C:\C:\...'.
 export const DEFAULT_SNAPSHOT_DIR = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
+  path.dirname(fileURLToPath(import.meta.url)),
   "..",
   "snapshots",
 );

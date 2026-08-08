@@ -309,84 +309,91 @@ export async function extractFromHtml(
     );
   }
 
-  // --- Stage 2: extract --------------------------------------------------
+  // --- Stage 2: extract (one retry on a malformed response) --------------
+  // The extraction JSON occasionally fails validation on an otherwise-good page
+  // (LLM non-determinism - the same input usually parses on the next call).
+  // Retry once before giving up, and surface the exact Zod issue so a
+  // persistent failure names the offending field instead of a bare code.
   const hint = classify.quizMentions.join("; ") || "(none)";
   const userExtract = `Classifier quiz mentions: ${hint}\n\n--- PAGE TEXT ---\n${text}`;
-  try {
-    const { data, usage } = await callClaude(
-      EXTRACT_MODEL,
-      EXTRACT_SYSTEM_PROMPT,
-      userExtract,
-      EXTRACT_MAX_TOKENS,
-      opts,
-    );
-    accrue(cost, "extract", EXTRACT_MODEL, usage);
-    const parsed = extractionResponseSchema.safeParse(data);
-    if (!parsed.success) {
+  let extractErrors: string[] = ["extract_failed: no response"];
+  let zodFailed = false;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const { data, usage } = await callClaude(
+        EXTRACT_MODEL,
+        EXTRACT_SYSTEM_PROMPT,
+        userExtract,
+        EXTRACT_MAX_TOKENS,
+        opts,
+      );
+      accrue(cost, "extract", EXTRACT_MODEL, usage);
+      const parsed = extractionResponseSchema.safeParse(data);
+      if (parsed.success) {
+        const extracted = parsed.data.fields;
+        const fieldConfidence = cleanFieldConfidence(
+          extracted,
+          parsed.data.fieldConfidence,
+        );
+        return persist(
+          url,
+          html,
+          assemble({
+            url,
+            classify,
+            extracted,
+            fieldConfidence,
+            evidence: parsed.data.evidence,
+            errors: [],
+            extractorFlagged: parsed.data.needsHuman,
+            zodParseFailed: false,
+            followedLinkNoMention,
+            cost,
+          }),
+          opts,
+        );
+      }
       const badTag = parsed.error.issues.some((i) =>
         i.path.includes("formatTags"),
       );
-      return persist(
-        url,
-        html,
-        assemble({
-          url,
-          classify,
-          extracted: null,
-          fieldConfidence: {},
-          evidence: [],
-          errors: [badTag ? "bad_format_tag" : "extract_parse_failed"],
-          extractorFlagged: false,
-          zodParseFailed: true,
-          followedLinkNoMention,
-          cost,
-        }),
-        opts,
-      );
+      const detail = parsed.error.issues
+        .slice(0, 4)
+        .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)
+        .join("; ");
+      extractErrors = [
+        badTag ? `bad_format_tag: ${detail}` : `extract_parse_failed: ${detail}`,
+      ];
+      zodFailed = true;
+    } catch (e) {
+      rethrowIfFatal(e);
+      extractErrors = [`extract_failed: ${(e as Error).message}`];
+      zodFailed = false;
     }
-    const extracted = parsed.data.fields;
-    const fieldConfidence = cleanFieldConfidence(
-      extracted,
-      parsed.data.fieldConfidence,
-    );
-    return persist(
-      url,
-      html,
-      assemble({
-        url,
-        classify,
-        extracted,
-        fieldConfidence,
-        evidence: parsed.data.evidence,
-        errors: [],
-        extractorFlagged: parsed.data.needsHuman,
-        zodParseFailed: false,
-        followedLinkNoMention,
-        cost,
-      }),
-      opts,
-    );
-  } catch (e) {
-    rethrowIfFatal(e);
-    return persist(
-      url,
-      html,
-      assemble({
-        url,
-        classify,
-        extracted: null,
-        fieldConfidence: {},
-        evidence: [],
-        errors: [`extract_failed: ${(e as Error).message}`],
-        extractorFlagged: false,
-        zodParseFailed: false,
-        followedLinkNoMention,
-        needsHumanExtra: true,
-        cost,
-      }),
-      opts,
-    );
+    if (opts.verbose && attempt === 1) {
+      console.error(`[extract] attempt 1 failed (${extractErrors[0]}); retrying`);
+    }
   }
+
+  // Both attempts failed.
+  return persist(
+    url,
+    html,
+    assemble({
+      url,
+      classify,
+      extracted: null,
+      fieldConfidence: {},
+      evidence: [],
+      errors: extractErrors,
+      extractorFlagged: false,
+      zodParseFailed: zodFailed,
+      followedLinkNoMention,
+      // The JSON-throw path isn't covered by zodParseFailed, so flag it here.
+      needsHumanExtra: !zodFailed,
+      cost,
+    }),
+    opts,
+  );
 }
 
 /**

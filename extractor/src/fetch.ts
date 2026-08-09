@@ -1,7 +1,6 @@
 import { chromium, type Browser } from "playwright";
 import { parseRobots, isAllowed, type RobotsRules } from "./robots";
 import { stripPage } from "./strip";
-import { hasBookingWidget } from "./signals";
 
 export const USER_AGENT = "Round Two Bot/0.1 (+https://roundtwo.example/bot)";
 // Booking widgets render inside a cross-origin iframe that page.content() omits.
@@ -153,11 +152,12 @@ export async function fetchPage(
     await throttle(hostname);
     const home = await loadPage(browser, url);
 
-    // Use the homepage as-is if it mentions a quiz OR embeds a booking widget:
-    // booking-widget pubs (DesignMyNight et al.) expose the quiz as a bookable
-    // option on the homepage, so don't wander off to a functions/what's-on page
-    // and lose it (see signals.ts).
-    if (/quiz/i.test(home.text) || hasBookingWidget(home.html)) {
+    // Use the homepage if it names a quiz (incl. a homepage booking widget whose
+    // Quiz option rendered into the text). Otherwise fall through and follow to a
+    // what's-on/events page - many pubs describe the quiz on a subpage even when
+    // a booking widget sits on the homepage, so we must NOT stay put just because
+    // a widget is present (that regressed real quizzes in calibration).
+    if (/quiz/i.test(home.text)) {
       const html = home.html;
       await home.page.close();
       return { ...base, html };

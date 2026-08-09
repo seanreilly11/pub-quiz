@@ -6,6 +6,7 @@
   "description": "Round Two bot - stage-1 classify + stage-2 extract for pub quiz listings. Standalone; never part of the Vercel deploy.",
   "scripts": {
     "extract": "tsx bin/extract.ts",
+    "discover": "tsx bin/discover.ts",
     "draft": "tsx bin/draft.ts",
     "calibrate": "tsx bin/calibrate.ts",
     "test": "vitest run",

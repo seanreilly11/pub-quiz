@@ -1,59 +1,338 @@
 [
   {
     "id": 1,
-    "url": "https://www.thecoborn.co.uk/",
-    "note": "REAL. The Coborn, Bow. Homepage states 'Coborn Cult Sunday Pub Quiz @ 7pm', running weekly for 5 years, book in advance. No entry fee stated -> entryFeeAmount is null (unknown), not free.",
-    "gold": {
-      "hasQuiz": true,
-      "day": "sun",
-      "startTime": "19:00",
-      "frequencyKey": "weekly",
-      "entryFeeAmount": null,
-      "bookingRequired": true
-    }
+    "url": "https://www.mobydickgreenlanddock.co.uk/",
+    "note": "REAL. 'Quiz Night Every Tuesday at 8pm'.",
+    "gold": { "hasQuiz": true, "day": "tue", "startTime": "20:00", "frequencyKey": "weekly" }
   },
   {
     "id": 2,
-    "url": "https://the-crown-and-anchor.example/",
-    "note": "SAMPLE. Quiz only mentioned on a linked events page - exercises link-follow.",
-    "gold": {
-      "hasQuiz": true,
-      "day": "tue",
-      "startTime": "19:30",
-      "frequencyKey": "weekly",
-      "entryFeeAmount": null,
-      "bookingRequired": true
-    }
+    "url": "https://royalalbertpub.co.uk/",
+    "note": "REAL. 'Pub Quiz in New Cross Every Monday from 8pm'.",
+    "gold": { "hasQuiz": true, "day": "mon", "startTime": "20:00", "frequencyKey": "weekly" }
   },
   {
     "id": 3,
-    "url": "https://the-quiet-local.example/",
-    "note": "SAMPLE. No quiz anywhere on the site.",
-    "gold": { "hasQuiz": false }
+    "url": "https://www.thephoenixchelsea.co.uk/",
+    "note": "REAL. 'Every Sunday, starting at 7pm ... £50 bar tab'.",
+    "gold": { "hasQuiz": true, "day": "sun", "startTime": "19:00", "frequencyKey": "weekly" }
   },
   {
     "id": 4,
-    "url": "https://the-former-brainiac.example/history",
-    "note": "SAMPLE. Ambiguous: page says the pub USED TO run a quiz - a former quiz is not a current one.",
-    "gold": { "hasQuiz": false }
+    "url": "https://ballsbrothersminstercourt.co.uk/",
+    "note": "REAL. 'monthly quiz nights' - no specific day/time stated, so both are null (correct extractor output).",
+    "gold": { "hasQuiz": true, "frequencyKey": "monthly", "day": null, "startTime": null }
   },
   {
     "id": 5,
-    "url": "https://the-monthly-marvel.example/events",
-    "note": "SAMPLE. Ambiguous: a monthly special on the first Tuesday - frequencyDetail territory.",
-    "gold": {
-      "hasQuiz": true,
-      "day": "tue",
-      "startTime": "20:00",
-      "frequencyKey": "monthly",
-      "entryFeeAmount": 3,
-      "bookingRequired": false
-    }
+    "url": "http://thecraftbeerco.com/pubs/coventgarden/",
+    "note": "REAL + KNOWN MISS. Page lists TWO quizzes; the venue's own is 'Weekly Quiz Night ... Wednesday 20:00'. Extractor wrongly grabbed a sibling branch's (Clement Attlee) Sunday 19:00 quiz - a multi-venue-feed error. Calibration should score day+startTime WRONG.",
+    "gold": { "hasQuiz": true, "day": "wed", "startTime": "20:00", "frequencyKey": "weekly" }
   },
   {
     "id": 6,
-    "url": "https://the-arcade-arms.example/",
-    "note": "SAMPLE. Ambiguous: only a 'test your knowledge' quiz machine, not a recurring quiz night.",
+    "url": "https://theregentpub.com/",
+    "note": "REAL. 'THURSDAY PUB QUIZ ... every Thursday from 8pm'.",
+    "gold": { "hasQuiz": true, "day": "thu", "startTime": "20:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 7,
+    "url": "http://croftonparktavern.co.uk/",
+    "note": "REAL. 'TUESDAY Quiz Night £2.50 per person, 7:30pm start'.",
+    "gold": { "hasQuiz": true, "day": "tue", "startTime": "19:30", "frequencyKey": "weekly", "entryFeeAmount": 2.5 }
+  },
+  {
+    "id": 8,
+    "url": "https://www.riversidelondon.co.uk/",
+    "note": "REAL. 'every Wednesday ... We kick things off at 7.30pm'.",
+    "gold": { "hasQuiz": true, "day": "wed", "startTime": "19:30", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 9,
+    "url": "https://www.wandleearlsfield.com/",
+    "note": "REAL. 'from 7.30pm every Sunday ... win a £50 bar tab'.",
+    "gold": { "hasQuiz": true, "day": "sun", "startTime": "19:30", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 10,
+    "url": "https://www.railwaytelegraph.co.uk/",
+    "note": "REAL. 'Thursday Quiz night - £3 entry'. Time not stated on page, so startTime is null.",
+    "gold": { "hasQuiz": true, "day": "thu", "startTime": null, "frequencyKey": "weekly", "entryFeeAmount": 3 }
+  },
+  {
+    "id": 11,
+    "url": "https://www.hikensingtonforumhotel.co.uk/food-drink/the-tavern-a-traditional-english-pub-in-the-heart-of-london/",
+    "note": "REAL. 'Quiz Night (Every Thursday)'. Hotel pub. Time not stated, so null.",
+    "gold": { "hasQuiz": true, "day": "thu", "startTime": null, "frequencyKey": "weekly" }
+  },
+  {
+    "id": 12,
+    "url": "https://thederbyse11.co.uk/",
+    "note": "REAL + minor miss. 'Every Monday ... Pub Quiz 8pm-10pm'. Extractor returned null startTime (should be 20:00) - a recall gap, not a wrong value.",
+    "gold": { "hasQuiz": true, "day": "mon", "startTime": "20:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 13,
+    "url": "https://thecolonelfawcett.co.uk/",
+    "note": "REAL, MULTI-QUIZ. Two quizzes: 'WED QUIZ £3' and 'FRIDAY QUIZ £5'. Extractor correctly flagged needsHuman. day/startTime unscored (two values); expect needsHuman=true.",
+    "gold": { "hasQuiz": true, "frequencyKey": "weekly" }
+  },
+  {
+    "id": 14,
+    "url": "https://www.thefoxglove.co.uk/",
+    "note": "REAL + KNOWN MISS. 'Pub Quiz! Monday 7:30pm', weekly (proceeds to charity). Extractor guessed frequencyKey 'irregular' - calibration should score frequencyKey WRONG.",
+    "gold": { "hasQuiz": true, "day": "mon", "startTime": "19:30", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 15,
+    "url": "https://www.thebrookmill.co.uk/",
+    "note": "REAL - RECALL MISS (confirmed). Classifier said NO (quiz only in JS booking widget), but 'every Tuesday from 8pm ... £3 per person ... £50 bar tab', hosted by Quiz Dog. hasQuiz FALSE NEGATIVE - calibration must count it against recall.",
+    "gold": { "hasQuiz": true, "day": "tue", "startTime": "20:00", "frequencyKey": "weekly", "entryFeeAmount": 3 }
+  },
+  {
+    "id": 16,
+    "url": "https://www.thechamberlainhotel.co.uk/",
+    "note": "REAL - RECALL MISS (confirmed). Classifier said NO (JS booking widget), but Wednesday 6:30pm, max 7 per team, booking required. hasQuiz FALSE NEGATIVE.",
+    "gold": { "hasQuiz": true, "day": "wed", "startTime": "18:30", "frequencyKey": "weekly", "bookingRequired": true }
+  },
+  {
+    "id": 17,
+    "url": "https://www.theploughstjohnshill.co.uk/",
+    "note": "REAL - RECALL MISS (confirmed). Classifier said NO (JS booking widget); What's On page: 'Every Saturday 4-6pm Plough Quiz'. Unusual Sat-afternoon slot. hasQuiz FALSE NEGATIVE.",
+    "gold": { "hasQuiz": true, "day": "sat", "startTime": "16:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 18,
+    "url": "https://theblackdogvauxhall.co.uk/",
+    "note": "TRUE NEGATIVE (confirmed). 'QUIZ NIGHT (Taylor's Version) Monday 20:00' is a ONE-OFF themed event, not recurring - classifier correctly said no.",
     "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 19,
+    "url": "https://www.the2brewers.com/london",
+    "note": "FALSE POSITIVE. Cabaret venue; 'can't wait for the quiz' is marketing fluff, no schedule. Confirmed no recurring quiz listing.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 20,
+    "url": "https://www.thedukeofcambridge.com/",
+    "note": "FALSE POSITIVE. Narrative says 'Wednesday', booking widget says 'Sunday' - contradictory, nothing verifiable. Confirmed no.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 21,
+    "url": "https://www.windmillclapham.co.uk/",
+    "note": "FALSE POSITIVE. 'from the rugby to pub quizzes' - passing mention, no schedule.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 22,
+    "url": "https://www.hawkinsforge.co.uk/",
+    "note": "FALSE POSITIVE. 'whether it's pub quizzes, live music...' - passing mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 23,
+    "url": "https://www.masons-arms-battersea.co.uk/",
+    "note": "FALSE POSITIVE. 'from brunch to pub quizzes' - passing mention, no schedule on page.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 24,
+    "url": "https://kingcharles1st.co.uk/",
+    "note": "FALSE POSITIVE. 'anarchic quiz night' among DJ/live-music events, no day/time.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 25,
+    "url": "https://www.davy.co.uk/",
+    "note": "FALSE POSITIVE (multi-venue). Group wine-bar site; quiz is 'at Davy's Holborn' (a branch), a dated event - not this venue's own recurring quiz.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 26,
+    "url": "https://www.motherkellys.co.uk/",
+    "note": "FALSE POSITIVE (multi-venue). Group site listing quizzes at Tottenham/Stratford branches with stale 2024/25 dates - not the discovered location's.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 27,
+    "url": "https://www.wellingtonhotelwaterloo.co.uk/",
+    "note": "TRUE NEGATIVE. 'Quiz Machine' listed among amenities - a machine, NOT a recurring quiz night. Good machine edge-case.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 28,
+    "url": "https://www.morganarmsbow.com/",
+    "note": "TRUE NEGATIVE. 'from pub quizzes to art exhibitions' - fluff.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 29,
+    "url": "https://brixtonjamm.org/",
+    "note": "TRUE NEGATIVE. Music venue; 'Quiz Brunch' nav item, no recurring pub quiz.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 30,
+    "url": "https://themonkeypuzzlepub.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention anywhere on the page.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 31,
+    "url": "https://www.themarquess.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 32,
+    "url": "https://www.jdwetherspoon.com/pubs/all-pubs/england/london/the-liberty-bounds-tower-of-london",
+    "note": "TRUE NEGATIVE. Wetherspoon pub page, no quiz.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 33,
+    "url": "https://www.greatukpubs.co.uk/cheshire-cheese-tower-hill",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 34,
+    "url": "https://oxfordarmscamden.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 35,
+    "url": "https://www.honoroak.pub/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 36,
+    "url": "https://lotsroadchelsea.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 37,
+    "url": "https://www.star-tavern-belgravia.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 38,
+    "url": "https://www.the-prince-albert.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 39,
+    "url": "https://www.thevolunteernw1.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 40,
+    "url": "https://georgedragon.com/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 41,
+    "url": "https://dockersinn.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 42,
+    "url": "https://www.graftonarms.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 43,
+    "url": "https://crownandanchorbrixton.co.uk/",
+    "note": "TRUE NEGATIVE. No quiz mention.",
+    "gold": { "hasQuiz": false }
+  },
+  {
+    "id": 44,
+    "url": "https://www.thepineapplepubnw5.com/",
+    "note": "REAL (North). 'Pub Quiz every Monday at 9pm'.",
+    "gold": { "hasQuiz": true, "day": "mon", "startTime": "21:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 45,
+    "url": "https://www.urbanpubsandbars.com/venues/the-fox-at-crouch-end",
+    "note": "REAL (North). 'Sunday Pub Quiz Every Sunday from 8pm ... £50 cash prize'. Group site but venue-specific event - correct.",
+    "gold": { "hasQuiz": true, "day": "sun", "startTime": "20:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 46,
+    "url": "https://www.maynardarmsn8.co.uk/",
+    "note": "REAL (North). 'Pub Quiz Every Wednesday 19:30 ... £2 per person'.",
+    "gold": { "hasQuiz": true, "day": "wed", "startTime": "19:30", "frequencyKey": "weekly", "entryFeeAmount": 2 }
+  },
+  {
+    "id": 47,
+    "url": "https://www.the-railwaytavern.co.uk/",
+    "note": "REAL (North). 'Tuesday Quiz Night'. Time not stated, so null.",
+    "gold": { "hasQuiz": true, "day": "tue", "startTime": null, "frequencyKey": "weekly" }
+  },
+  {
+    "id": 48,
+    "url": "http://www.stjohnstavern.com/",
+    "note": "REAL (North). 'First Tuesday of the month | 7.30pm' - monthly with ordinal.",
+    "gold": { "hasQuiz": true, "day": "tue", "startTime": "19:30", "frequencyKey": "monthly" }
+  },
+  {
+    "id": 49,
+    "url": "https://e5crookedbillet.co.uk/",
+    "note": "REAL (North). 'weekly pub quiz' among weekly events - no specific day/time stated, so null.",
+    "gold": { "hasQuiz": true, "day": null, "startTime": null, "frequencyKey": "weekly" }
+  },
+  {
+    "id": 50,
+    "url": "https://stapletontavern.com/",
+    "note": "REAL (North). 'every Thursday from 7:30 pm ... jackpot prize'.",
+    "gold": { "hasQuiz": true, "day": "thu", "startTime": "19:30", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 51,
+    "url": "https://clissoldparktavern.com/",
+    "note": "REAL (North). 'THURSDAY PUB QUIZ ... Thursdays 8pm start ... up to £250 jackpot'.",
+    "gold": { "hasQuiz": true, "day": "thu", "startTime": "20:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 52,
+    "url": "https://roseandcrownn16.co.uk/",
+    "note": "REAL (North). 'Pub Quiz Every Tuesday'. Time not stated, so null.",
+    "gold": { "hasQuiz": true, "day": "tue", "startTime": null, "frequencyKey": "weekly" }
+  },
+  {
+    "id": 53,
+    "url": "https://www.starbyhackneydowns.co.uk/",
+    "note": "REAL (North). 'The Star By Hackney Downs Pub Quiz ... Tue 8:00 PM'.",
+    "gold": { "hasQuiz": true, "day": "tue", "startTime": "20:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 54,
+    "url": "https://thegatehousen6.com/",
+    "note": "REAL (North). 'Sunday Night Quiz Sundays at 7pm'.",
+    "gold": { "hasQuiz": true, "day": "sun", "startTime": "19:00", "frequencyKey": "weekly" }
+  },
+  {
+    "id": 55,
+    "url": "https://www.thelondesborough.com/",
+    "note": "REAL (North). 'QUIZ & CURRY NIGHTS Every Wednesday at 7:45pm ... £2 per person'.",
+    "gold": { "hasQuiz": true, "day": "wed", "startTime": "19:45", "frequencyKey": "weekly", "entryFeeAmount": 2 }
+  },
+  {
+    "id": 56,
+    "url": "https://www.thevictoriatottenham.com/",
+    "note": "REAL (North). 'a weekly pub quiz' - no specific day/time stated, so null.",
+    "gold": { "hasQuiz": true, "day": null, "startTime": null, "frequencyKey": "weekly" }
   }
 ]

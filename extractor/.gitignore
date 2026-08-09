@@ -3,3 +3,6 @@ snapshots/
 reports/
 .env
 *.tsbuildinfo
+# discovered URL lists - regenerable via `npm run discover`
+urls*.txt
+discovered-urls.txt

@@ -62,7 +62,13 @@ export const extractedFieldsSchema = z.object({
   prize: z.string().nullable(),
   themeRotation: z.string().nullable(),
   generalNotes: z.string().nullable(),
-  headlineNote: z.string().max(60).nullable(),
+  // headlineNote is the extractor's own <=60-char synthesis. When the model
+  // overruns slightly, truncate rather than fail the whole extraction over a
+  // cosmetic line (losing day/time/fee with it). The human verifies it anyway.
+  headlineNote: z
+    .string()
+    .transform((s) => s.slice(0, 60))
+    .nullable(),
   // The FORMAT_TAGS union is what makes "never invent tags" a parser error.
   formatTags: z.array(z.enum(FORMAT_TAGS)),
 });

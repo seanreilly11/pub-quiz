@@ -213,6 +213,29 @@ export async function extractFromHtml(
   const { text } = stripPage(html);
   const cost = emptyCost();
 
+  // A page that strips to nothing (JS-only render, blocked, or a redirect stub)
+  // has no content to classify - sending an empty user message is a 400. Stop
+  // here and flag it rather than calling Claude.
+  if (text.trim().length === 0) {
+    return persist(
+      url,
+      html,
+      assemble({
+        url,
+        classify: null,
+        extracted: null,
+        fieldConfidence: {},
+        evidence: [],
+        errors: ["empty_page"],
+        extractorFlagged: true,
+        zodParseFailed: false,
+        followedLinkNoMention,
+        cost,
+      }),
+      opts,
+    );
+  }
+
   if (estimateTokens(text) > PAGE_TOKEN_CAP) {
     return persist(
       url,

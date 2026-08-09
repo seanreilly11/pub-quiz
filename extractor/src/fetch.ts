@@ -86,7 +86,12 @@ async function loadPage(
   browser: Browser,
   url: string,
 ): Promise<{ html: string; text: string; page: import("playwright").Page }> {
-  const page = await browser.newPage({ userAgent: USER_AGENT });
+  // ignoreHTTPSErrors: cheap pub hosting often has mismatched/expired certs;
+  // we're only reading a public page, so a cert-name mismatch shouldn't kill it.
+  const page = await browser.newPage({
+    userAgent: USER_AGENT,
+    ignoreHTTPSErrors: true,
+  });
   // Load on domcontentloaded (reliable), then give the page a capped window to
   // settle for JS-rendered content. Many sites never reach networkidle, so we
   // proceed with what loaded rather than failing the whole fetch (spec §6:
@@ -147,9 +152,12 @@ export async function fetchPage(
         text: (a.textContent ?? "").trim(),
       })),
     );
-    const candidate = links.find(
-      (l) => /quiz|events?/i.test(l.href) || /quiz|events?/i.test(l.text),
-    );
+    const candidate = links.find((l) => {
+      // Skip non-navigable hrefs (javascript:, mailto:, tel:, in-page anchors) -
+      // page.goto on those aborts. Match on the http(s) href or the link text.
+      if (/^\s*(javascript:|mailto:|tel:|#)/i.test(l.href)) return false;
+      return /quiz|events?/i.test(l.href) || /quiz|events?/i.test(l.text);
+    });
 
     if (!candidate) {
       const html = home.html;
@@ -163,6 +171,11 @@ export async function fetchPage(
     try {
       target = new URL(candidate.href, url);
     } catch {
+      return { ...base, html: home.html };
+    }
+
+    // Only follow http(s); anything else (js:, mailto:, data:) isn't a page.
+    if (target.protocol !== "http:" && target.protocol !== "https:") {
       return { ...base, html: home.html };
     }
 

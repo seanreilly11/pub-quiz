@@ -76,13 +76,13 @@ describe("schema rejects malformed input", () => {
     ).toBe(false);
   });
 
-  it("rejects a headlineNote over 60 chars", () => {
-    expect(
-      extractedFieldsSchema.safeParse({
-        ...validFields,
-        headlineNote: "x".repeat(61),
-      }).success,
-    ).toBe(false);
+  it("truncates a headlineNote over 60 chars to 60 rather than rejecting", () => {
+    const r = extractedFieldsSchema.safeParse({
+      ...validFields,
+      headlineNote: "x".repeat(80),
+    });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.headlineNote).toHaveLength(60);
   });
 });
 

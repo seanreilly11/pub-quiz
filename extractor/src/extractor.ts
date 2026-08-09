@@ -15,6 +15,7 @@ import {
   type FieldConfidence,
 } from "./confidence";
 import { estimateTokens, stripPage } from "./strip";
+import { bookingQuizSignal } from "./signals";
 import { writeSnapshot } from "./snapshot";
 import { fetchPage } from "./fetch";
 
@@ -256,13 +257,21 @@ export async function extractFromHtml(
     );
   }
 
+  // A booking-widget quiz signal (DesignMyNight et al.) hints the classifier -
+  // these quizzes are exposed only as a bookable option, invisible to a plain
+  // text read (see signals.ts). Feeds both stages and a needsHuman safety net.
+  const bookingSignal = bookingQuizSignal(html, text);
+  const classifyUser = bookingSignal
+    ? `${text}\n\n[BOOKING SIGNAL] This page embeds an online booking system offering a dedicated "Quiz"/"Pub Quiz" booking option - strong evidence of a recurring quiz even if no schedule is written above.`
+    : text;
+
   // --- Stage 1: classify -------------------------------------------------
   let classify: ClassifyResult;
   try {
     const { data, usage } = await callClaude(
       CLASSIFY_MODEL,
       CLASSIFY_SYSTEM_PROMPT,
-      text,
+      classifyUser,
       CLASSIFY_MAX_TOKENS,
       opts,
     );
@@ -313,6 +322,9 @@ export async function extractFromHtml(
 
   // Gate: stop unless hasQuiz && confidence >= 0.7 (docs §4).
   if (!classify.hasQuiz || classify.confidence < 0.7) {
+    // Safety net: if the classifier still said no but a booking widget offers a
+    // quiz, don't silently drop it - route to a human.
+    const flaggedBySignal = bookingSignal && !classify.hasQuiz;
     return persist(
       url,
       html,
@@ -322,10 +334,11 @@ export async function extractFromHtml(
         extracted: null,
         fieldConfidence: {},
         evidence: [],
-        errors: [],
+        errors: flaggedBySignal ? ["booking_widget_quiz_signal"] : [],
         extractorFlagged: false,
         zodParseFailed: false,
         followedLinkNoMention,
+        needsHumanExtra: flaggedBySignal,
         cost,
       }),
       opts,
@@ -338,7 +351,10 @@ export async function extractFromHtml(
   // Retry once before giving up, and surface the exact Zod issue so a
   // persistent failure names the offending field instead of a bare code.
   const hint = classify.quizMentions.join("; ") || "(none)";
-  const userExtract = `Classifier quiz mentions: ${hint}\n\n--- PAGE TEXT ---\n${text}`;
+  const bookingNote = bookingSignal
+    ? " | NOTE: the page embeds a booking widget with a Quiz option; the day/time may not be in the text - return null for anything you cannot ground in a quote."
+    : "";
+  const userExtract = `Classifier quiz mentions: ${hint}${bookingNote}\n\n--- PAGE TEXT ---\n${text}`;
   let extractErrors: string[] = ["extract_failed: no response"];
   let zodFailed = false;
   for (let attempt = 1; attempt <= 2; attempt++) {

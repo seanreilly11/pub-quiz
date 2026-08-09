@@ -19,4 +19,6 @@ Return ONLY a JSON object matching this shape, with no prose before or after it:
   "quizMentions": string[]     // exact phrases that led you to say yes, or that you rejected as not-a-quiz; empty array if truly nothing
 }
 
-Bias toward "no" when unsure. A false positive wastes an extraction call and a listing slot; a false negative can be caught by re-checks later.`;
+Bias toward "no" when unsure. A false positive wastes an extraction call and a listing slot; a false negative can be caught by re-checks later.
+
+ONE exception to the bias: if the page embeds an online booking system offering a dedicated "Quiz" or "Pub Quiz" booking option (you may be told this in a [BOOKING SIGNAL] note), treat that as strong evidence of a RECURRING quiz - the schedule is often only inside the booking widget, not the page text - and answer hasQuiz=true. Put the booking option in quizMentions.`;

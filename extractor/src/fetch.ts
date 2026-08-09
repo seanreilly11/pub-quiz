@@ -1,8 +1,11 @@
 import { chromium, type Browser } from "playwright";
 import { parseRobots, isAllowed, type RobotsRules } from "./robots";
 import { stripPage } from "./strip";
+import { hasBookingWidget } from "./signals";
 
 export const USER_AGENT = "Round Two Bot/0.1 (+https://roundtwo.example/bot)";
+// Booking widgets render inside a cross-origin iframe that page.content() omits.
+const BOOKING_FRAME = /designmynight|collins|sevenrooms|resdiary|quandoo|opentable|liveres|yumpingo/i;
 const NAV_TIMEOUT_MS = 20_000;
 const NETWORK_IDLE_CAP_MS = 5_000;
 const MIN_DOMAIN_INTERVAL_MS = 3_000;
@@ -100,7 +103,18 @@ async function loadPage(
   await page
     .waitForLoadState("networkidle", { timeout: NETWORK_IDLE_CAP_MS })
     .catch(() => {});
-  const html = await page.content();
+  let html = await page.content();
+  // Pull in booking-widget iframes (DesignMyNight et al.) so a quiz that only
+  // appears as a bookable option inside the cross-origin widget is visible to
+  // the strip and the booking signal.
+  for (const frame of page.frames()) {
+    if (frame === page.mainFrame() || !BOOKING_FRAME.test(frame.url())) continue;
+    try {
+      html += `\n<!-- widget-frame -->\n${await frame.content()}`;
+    } catch {
+      /* frame detached or inaccessible - skip */
+    }
+  }
   const { text } = stripPage(html);
   return { html, text, page };
 }
@@ -139,7 +153,11 @@ export async function fetchPage(
     await throttle(hostname);
     const home = await loadPage(browser, url);
 
-    if (/quiz/i.test(home.text)) {
+    // Use the homepage as-is if it mentions a quiz OR embeds a booking widget:
+    // booking-widget pubs (DesignMyNight et al.) expose the quiz as a bookable
+    // option on the homepage, so don't wander off to a functions/what's-on page
+    // and lose it (see signals.ts).
+    if (/quiz/i.test(home.text) || hasBookingWidget(home.html)) {
       const html = home.html;
       await home.page.close();
       return { ...base, html };
@@ -152,12 +170,24 @@ export async function fetchPage(
         text: (a.textContent ?? "").trim(),
       })),
     );
-    const candidate = links.find((l) => {
-      // Skip non-navigable hrefs (javascript:, mailto:, tel:, in-page anchors) -
-      // page.goto on those aborts. Match on the http(s) href or the link text.
+    // Pick a link to follow: quiz / what's-on / events pages. Skip
+    // non-navigable hrefs (javascript:, mailto:, tel:, #) and private-hire /
+    // functions destinations (never the quiz - and the old code kept wandering
+    // onto them). Rank quiz > what's-on > events so a hire page never wins.
+    const NON_QUIZ = /function|hire|wedding|christmas|private|meeting|party|nye|new-?year/i;
+    const isCandidate = (l: { href: string; text: string }) => {
       if (/^\s*(javascript:|mailto:|tel:|#)/i.test(l.href)) return false;
-      return /quiz|events?/i.test(l.href) || /quiz|events?/i.test(l.text);
-    });
+      const hay = `${l.href} ${l.text}`;
+      if (NON_QUIZ.test(hay)) return false;
+      return /quiz|what'?s|events?/i.test(hay);
+    };
+    const rank = (l: { href: string; text: string }) => {
+      const h = `${l.href} ${l.text}`.toLowerCase();
+      if (/quiz/.test(h)) return 0;
+      if (/what'?s/.test(h)) return 1;
+      return 2;
+    };
+    const candidate = links.filter(isCandidate).sort((a, b) => rank(a) - rank(b))[0];
 
     if (!candidate) {
       const html = home.html;

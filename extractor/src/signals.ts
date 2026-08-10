@@ -8,15 +8,27 @@
 const BOOKING_PROVIDERS =
   /designmynight|collinsintegration|sevenrooms|resdiary|quandoo|opentable|liveres|yumpingo/i;
 
+// Booking-widget UI vocabulary - what surrounds a bookable option in the widget.
+const BOOKING_UI =
+  /booking\s*type|select\s*(a\s*)?type|select\s*date|book\s*(a\s*)?table|reserve/i;
+
 export function hasBookingWidget(html: string): boolean {
   return BOOKING_PROVIDERS.test(html);
 }
 
 /**
- * True when the page embeds a booking widget AND mentions a quiz - i.e. a
- * bookable quiz whose schedule is likely only inside the widget. Deliberately
- * lenient: a false trigger costs one human review, a miss loses a real listing.
+ * True when a booking widget lists "quiz" as a BOOKABLE OPTION - i.e. a real
+ * quiz whose schedule is only inside the widget. The quiz mention must sit next
+ * to booking-widget UI text, not in a marketing sentence ("...live music and
+ * quiz nights to limited-edition menus..."), which was firing false positives.
  */
 export function bookingQuizSignal(html: string, text: string): boolean {
-  return hasBookingWidget(html) && /\bquiz\b/i.test(text);
+  if (!hasBookingWidget(html)) return false;
+  const re = /\bquiz\b/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const around = text.slice(Math.max(0, m.index - 70), m.index + 70);
+    if (BOOKING_UI.test(around)) return true;
+  }
+  return false;
 }

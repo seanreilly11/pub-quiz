@@ -48,6 +48,7 @@ const base: NeedsHumanInputs = {
   extractorFlagged: false,
   zodParseFailed: false,
   followedLinkNoMention: false,
+  redirectedAway: false,
   overallConfidence: 0.9,
 };
 
@@ -74,6 +75,10 @@ describe("computeNeedsHuman - each §8 rule in isolation", () => {
     expect(computeNeedsHuman({ ...base, followedLinkNoMention: true })).toBe(
       true,
     );
+  });
+
+  it("fires when the page redirected to another domain", () => {
+    expect(computeNeedsHuman({ ...base, redirectedAway: true })).toBe(true);
   });
 
   it("fires when overallConfidence is 0 (no high-stakes signal)", () => {

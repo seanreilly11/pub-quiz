@@ -10,6 +10,7 @@ Recurring means it runs on a regular schedule - weekly, fortnightly, or monthly.
 - Quiz machines or "test your knowledge" arcade games
 - A mention that the pub USED TO run a quiz. A former quiz that has ended is NOT a current quiz.
 - A PASSING MENTION of "quiz" or "quiz nights" in a list of activities or marketing copy ("from live music and quiz nights to great food", "we host quizzes and more") with NO stated day or schedule. That is not evidence of a specific recurring quiz - answer no. (The one exception is a dedicated bookable quiz option, per the booking-signal note below.)
+- A quiz held at a DIFFERENT named venue. You may be told the PAGE VENUE (the pub this page is about). Group/chain sites list sibling branches' events; if the only quiz is explicitly at another branch (e.g. page is "Craft Beer Co Covent Garden" but the quiz is "at The Clement Attlee"), answer no - it is not this venue's quiz.
 
 Return ONLY a JSON object matching this shape, with no prose before or after it:
 

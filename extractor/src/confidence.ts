@@ -45,6 +45,8 @@ export interface NeedsHumanInputs {
   /** The scrape followed a "quiz"/"events" link but the target didn't mention
    *  one - mixed signals. */
   followedLinkNoMention: boolean;
+  /** The page redirected to a different domain - the venue identity is suspect. */
+  redirectedAway: boolean;
   overallConfidence: number | null;
 }
 
@@ -57,6 +59,8 @@ export function computeNeedsHuman(i: NeedsHumanInputs): boolean {
   if (i.extractorFlagged) return true;
   if (i.zodParseFailed) return true;
   if (i.followedLinkNoMention) return true;
+  // Redirected to another domain - can't trust which venue this is.
+  if (i.redirectedAway) return true;
   // No high-stakes signal at all.
   if (i.overallConfidence === 0) return true;
   // Below the review threshold (but present).

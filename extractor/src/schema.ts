@@ -79,9 +79,12 @@ export const extractedFieldsSchema = z.object({
  * `fieldConfidence` is keyed by field name (only non-null fields appear).
  */
 export const extractionResponseSchema = z.object({
-  fields: extractedFieldsSchema,
+  fields: extractedFieldsSchema, // the primary quiz
   fieldConfidence: z.record(z.string(), z.number().min(0).max(1)),
   evidence: z.array(evidenceQuoteSchema),
+  // Additional distinct recurring quizzes at THIS venue (a pub can run more than
+  // one). Fields only - the human splits them into listings at approval.
+  additionalQuizzes: z.array(extractedFieldsSchema).optional().default([]),
   needsHuman: z.boolean(),
 });
 

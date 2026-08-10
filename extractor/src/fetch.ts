@@ -20,6 +20,9 @@ export interface FetchOutcome {
    *  quiz - a mixed signal that feeds needsHuman (docs §8). */
   followedLinkNoMention: boolean;
   robotsDisallowed: boolean;
+  /** True when the page redirected to a DIFFERENT domain than requested (e.g. a
+   *  pub URL that redirects to a sibling's site) - identity is suspect. */
+  redirectedAway: boolean;
   /** Non-null on a fetch/timeout failure. */
   error: string | null;
 }
@@ -87,7 +90,12 @@ async function allowedByRobots(url: string): Promise<boolean> {
 async function loadPage(
   browser: Browser,
   url: string,
-): Promise<{ html: string; text: string; page: import("playwright").Page }> {
+): Promise<{
+  html: string;
+  text: string;
+  page: import("playwright").Page;
+  finalUrl: string;
+}> {
   // ignoreHTTPSErrors: cheap pub hosting often has mismatched/expired certs;
   // we're only reading a public page, so a cert-name mismatch shouldn't kill it.
   const page = await browser.newPage({
@@ -115,7 +123,16 @@ async function loadPage(
     }
   }
   const { text } = stripPage(html);
-  return { html, text, page };
+  return { html, text, page, finalUrl: page.url() };
+}
+
+function crossDomain(a: string, b: string): boolean {
+  try {
+    return new URL(a).hostname.replace(/^www\./, "") !==
+      new URL(b).hostname.replace(/^www\./, "");
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -133,6 +150,7 @@ export async function fetchPage(
     followedLink: false,
     followedLinkNoMention: false,
     robotsDisallowed: false,
+    redirectedAway: false,
     error: null,
   };
 
@@ -151,6 +169,12 @@ export async function fetchPage(
     const browser = await getBrowser();
     await throttle(hostname);
     const home = await loadPage(browser, url);
+
+    // Record where we actually landed. A cross-domain redirect (a pub URL that
+    // redirects to a sibling's site) makes the page identity suspect - carried
+    // into every return below via base.
+    base.finalUrl = home.finalUrl;
+    base.redirectedAway = crossDomain(url, home.finalUrl);
 
     // Use the homepage if it names a quiz (incl. a homepage booking widget whose
     // Quiz option rendered into the text). Otherwise fall through and follow to a

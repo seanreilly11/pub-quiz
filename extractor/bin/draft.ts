@@ -110,6 +110,7 @@ function buildReport(
         `- classify: ${result.classify.hasQuiz ? "yes" : "no"} (${result.classify.confidence}) — ${result.classify.reasoning}`,
       );
     }
+    if (result.redirectedAway) L.push(`- ⚠ redirected to another domain — venue identity suspect`);
     if (result.errors.length) L.push(`- errors: ${result.errors.join(", ")}`);
     if (result.extracted) {
       for (const field of [
@@ -121,6 +122,12 @@ function buildReport(
         const q = quoteFor(result, field);
         if (q !== "—") L.push(`- ${field}: “${q}”`);
       }
+    }
+    if (result.additionalQuizzes.length) {
+      const extra = result.additionalQuizzes
+        .map((q) => `${q.day ?? "?"} ${q.startTime ?? ""}`.trim())
+        .join(", ");
+      L.push(`- +${result.additionalQuizzes.length} more quiz at this venue: ${extra}`);
     }
     L.push("");
   });

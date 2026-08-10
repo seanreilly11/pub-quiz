@@ -77,11 +77,24 @@ export interface ExtractResult {
    *  fetch/timeout error (see docs section 6). A snapshot still persists; the
    *  reason is in `errors`. */
   classify: ClassifyResult | null;
-  extracted: ExtractedFields | null; // null when classify is null or said no
-  /** ONLY present for non-null fields; a null field has no entry (not 0). */
+  /** The venue this page represents (og:title / JSON-LD name / <h1> / title),
+   *  used to scope extraction to THIS venue's own quiz on multi-venue/group
+   *  sites. null when it can't be determined. */
+  pageVenue: string | null;
+  /** True when the page redirected to a different domain (e.g. a pub URL that
+   *  redirects to a sibling's site) - the identity is suspect, so the run is
+   *  flagged for human review. */
+  redirectedAway: boolean;
+  extracted: ExtractedFields | null; // primary quiz; null when classify null or no
+  /** Additional distinct recurring quizzes at THIS venue - a pub can run more
+   *  than one (e.g. a Wed and a Fri quiz). Kept light (fields only); a human
+   *  splits them into separate listings at approval. Empty for the common case. */
+  additionalQuizzes: ExtractedFields[];
+  /** ONLY present for non-null fields of the primary quiz; a null field has no
+   *  entry (not 0). */
   fieldConfidence: Partial<Record<keyof ExtractedFields, number>>;
-  evidence: EvidenceQuote[]; // one quote per non-null field, except headlineNote
-  overallConfidence: number | null; // null iff extracted is null
+  evidence: EvidenceQuote[]; // one quote per non-null primary field, except headlineNote
+  overallConfidence: number | null; // null iff extracted is null; primary quiz
   needsHuman: boolean;
   errors: string[];
   cost: {

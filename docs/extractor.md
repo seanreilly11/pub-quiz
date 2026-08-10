@@ -165,10 +165,16 @@ export interface ExtractResult {
   classify: ClassifyResult | null; // null on the no-Claude paths: robots
   // disallowed, page_too_large, or a fetch/timeout error (see §6). A snapshot
   // still persists; the reason is in `errors`.
-  extracted: ExtractedFields | null; // null when classify is null or said no
-  fieldConfidence: Partial<Record<keyof ExtractedFields, number>>; // ONLY present for non-null fields; see §8
-  evidence: EvidenceQuote[]; // one quote per non-null field, except headlineNote (§5)
-  overallConfidence: number | null; // null iff extracted is null; see §8
+  pageVenue: string | null; // venue this page represents (og:title/JSON-LD/title);
+  // scopes extraction to THIS venue's quiz on group/multi-venue sites (§5)
+  redirectedAway: boolean; // page redirected to a different domain -> identity
+  // suspect (e.g. a pub URL that redirects to a sibling's site); forces needsHuman
+  extracted: ExtractedFields | null; // primary quiz; null when classify null or no
+  additionalQuizzes: ExtractedFields[]; // other recurring quizzes at THIS venue -
+  // a pub can run more than one (Wed + Fri); a human splits them into listings
+  fieldConfidence: Partial<Record<keyof ExtractedFields, number>>; // primary quiz; ONLY non-null fields; see §8
+  evidence: EvidenceQuote[]; // one quote per non-null primary field, except headlineNote (§5)
+  overallConfidence: number | null; // null iff extracted is null; primary quiz; see §8
   needsHuman: boolean;
   errors: string[];
   cost: {
@@ -228,7 +234,11 @@ Called only when stage 1 passed. Model pinned as `EXTRACT_MODEL` alongside `CLAS
 
 **System prompt (essentials — write in full in `prompts/extract.ts`):**
 
-> You are extracting structured details about a recurring pub quiz from a page. Return JSON matching the ExtractedFields schema, and for **every non-null field, provide an evidence quote** — the exact phrase in the page that supports that value. If you cannot find a phrase, the value must be null. The quote supports the value; it need not equal it — `"every Thursday from 8pm"` supports `day: "thu"` and `startTime: "20:00"`.
+> You are extracting structured details about a recurring pub quiz from a page. Return JSON matching the ExtractedFields schema, and for **every non-null field, provide an evidence quote** — the exact phrase in the page that supports that value, **drawn from this quiz's own listing** (not a neighbouring event: a gig or roast on the same page is not the quiz). If you cannot find a phrase, the value must be null. The quote supports the value; it need not equal it — `"every Thursday from 8pm"` supports `day: "thu"` and `startTime: "20:00"`.
+>
+> **Scope to THIS venue.** You are told the `PAGE VENUE`. Group/chain sites and shared events feeds list sibling branches' events; extract only a quiz held at THIS venue. If an event is explicitly at a **different named branch** (page is "Craft Beer Co Covent Garden", quiz is "at The Clement Attlee"), ignore it. _(A group-root URL whose branches all carry the group name — "Mother Kelly's Tottenham" — is still ambiguous and lands on `needsHuman`; the real fix is discovery-side, not extraction.)_
+>
+> **A venue can run more than one quiz.** Put the main one in `extracted`; return any others (Wed + Fri) in `additionalQuizzes`. Two distinct quizzes is not a contradiction — return both, don't force one.
 >
 > **`headlineNote` is the one exception.** It is your own one-line synthesis, not a phrase lifted from the page, so it carries no evidence quote — but it must still be grounded in facts the page states. Every other non-null field needs a quote.
 >

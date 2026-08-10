@@ -16,6 +16,7 @@ import {
 } from "./confidence";
 import { estimateTokens, stripPage } from "./strip";
 import { bookingQuizSignal } from "./signals";
+import { extractPageVenue } from "./identity";
 import { writeSnapshot } from "./snapshot";
 import { fetchPage } from "./fetch";
 
@@ -39,6 +40,7 @@ type Cost = ExtractResult["cost"];
 type InternalOpts = ExtractOptions & {
   followedLink?: boolean;
   followedLinkNoMention?: boolean;
+  redirectedAway?: boolean;
 };
 
 let client: Anthropic | null = null;
@@ -155,6 +157,9 @@ interface AssembleInput {
   followedLinkNoMention: boolean;
   needsHumanExtra?: boolean;
   cost: Cost;
+  pageVenue?: string | null;
+  redirectedAway?: boolean;
+  additionalQuizzes?: ExtractedFields[];
 }
 
 function assemble(a: AssembleInput): ExtractResult {
@@ -162,6 +167,7 @@ function assemble(a: AssembleInput): ExtractResult {
     a.extracted,
     a.fieldConfidence,
   );
+  const redirectedAway = a.redirectedAway ?? false;
   const needsHuman =
     (a.needsHumanExtra ?? false) ||
     computeNeedsHuman({
@@ -169,13 +175,17 @@ function assemble(a: AssembleInput): ExtractResult {
       extractorFlagged: a.extractorFlagged,
       zodParseFailed: a.zodParseFailed,
       followedLinkNoMention: a.followedLinkNoMention,
+      redirectedAway,
       overallConfidence,
     });
   return {
     url: a.url,
     fetchedAt: new Date().toISOString(),
     classify: a.classify,
+    pageVenue: a.pageVenue ?? null,
+    redirectedAway,
     extracted: a.extracted,
+    additionalQuizzes: a.additionalQuizzes ?? [],
     fieldConfidence: a.fieldConfidence,
     evidence: a.evidence,
     overallConfidence,
@@ -257,13 +267,22 @@ export async function extractFromHtml(
     );
   }
 
+  // The venue this page represents - scopes both stages to THIS venue's own quiz
+  // on multi-venue/group sites (see identity.ts). A cross-domain redirect is
+  // carried from fetch and flags the run for human review.
+  const pageVenue = extractPageVenue(html);
+  const redirectedAway = opts.redirectedAway ?? false;
+  const venueLine = pageVenue ? `PAGE VENUE: ${pageVenue}\n\n` : "";
+
   // A booking-widget quiz signal (DesignMyNight et al.) hints the classifier -
   // these quizzes are exposed only as a bookable option, invisible to a plain
   // text read (see signals.ts). Feeds both stages and a needsHuman safety net.
   const bookingSignal = bookingQuizSignal(html, text);
-  const classifyUser = bookingSignal
-    ? `${text}\n\n[BOOKING SIGNAL] This page embeds an online booking system offering a dedicated "Quiz"/"Pub Quiz" booking option - strong evidence of a recurring quiz even if no schedule is written above.`
-    : text;
+  const classifyUser =
+    venueLine +
+    (bookingSignal
+      ? `${text}\n\n[BOOKING SIGNAL] This page embeds an online booking system offering a dedicated "Quiz"/"Pub Quiz" booking option - strong evidence of a recurring quiz even if no schedule is written above.`
+      : text);
 
   // --- Stage 1: classify -------------------------------------------------
   let classify: ClassifyResult;
@@ -292,6 +311,8 @@ export async function extractFromHtml(
           zodParseFailed: false,
           followedLinkNoMention,
           needsHumanExtra: true,
+          pageVenue,
+          redirectedAway,
           cost,
         }),
         opts,
@@ -314,6 +335,8 @@ export async function extractFromHtml(
         zodParseFailed: false,
         followedLinkNoMention,
         needsHumanExtra: true,
+        pageVenue,
+        redirectedAway,
         cost,
       }),
       opts,
@@ -339,6 +362,8 @@ export async function extractFromHtml(
         zodParseFailed: false,
         followedLinkNoMention,
         needsHumanExtra: flaggedBySignal,
+        pageVenue,
+        redirectedAway,
         cost,
       }),
       opts,
@@ -354,7 +379,7 @@ export async function extractFromHtml(
   const bookingNote = bookingSignal
     ? " | NOTE: the page embeds a booking widget with a Quiz option; the day/time may not be in the text - return null for anything you cannot ground in a quote."
     : "";
-  const userExtract = `Classifier quiz mentions: ${hint}${bookingNote}\n\n--- PAGE TEXT ---\n${text}`;
+  const userExtract = `${venueLine}Classifier quiz mentions: ${hint}${bookingNote}\n\n--- PAGE TEXT ---\n${text}`;
   let extractErrors: string[] = ["extract_failed: no response"];
   let zodFailed = false;
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -387,6 +412,9 @@ export async function extractFromHtml(
             extractorFlagged: parsed.data.needsHuman,
             zodParseFailed: false,
             followedLinkNoMention,
+            pageVenue,
+            redirectedAway,
+            additionalQuizzes: parsed.data.additionalQuizzes,
             cost,
           }),
           opts,
@@ -429,6 +457,8 @@ export async function extractFromHtml(
       followedLinkNoMention,
       // The JSON-throw path isn't covered by zodParseFailed, so flag it here.
       needsHumanExtra: !zodFailed,
+      pageVenue,
+      redirectedAway,
       cost,
     }),
     opts,
@@ -491,5 +521,6 @@ export async function extract(
     ...opts,
     followedLink: fp.followedLink,
     followedLinkNoMention: fp.followedLinkNoMention,
+    redirectedAway: fp.redirectedAway,
   });
 }

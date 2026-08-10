@@ -49,6 +49,28 @@ describe("schema round-trip", () => {
     });
     expect(r.success).toBe(true);
   });
+
+  it("defaults additionalQuizzes to [] and accepts a second quiz", () => {
+    const noExtras = extractionResponseSchema.safeParse({
+      fields: validFields,
+      fieldConfidence: {},
+      evidence: [],
+      needsHuman: false,
+    });
+    expect(noExtras.success).toBe(true);
+    if (noExtras.success) expect(noExtras.data.additionalQuizzes).toEqual([]);
+
+    const twoQuizzes = extractionResponseSchema.safeParse({
+      fields: { ...validFields, day: "wed" },
+      fieldConfidence: {},
+      evidence: [],
+      additionalQuizzes: [{ ...validFields, day: "fri" }],
+      needsHuman: false,
+    });
+    expect(twoQuizzes.success).toBe(true);
+    if (twoQuizzes.success)
+      expect(twoQuizzes.data.additionalQuizzes[0].day).toBe("fri");
+  });
 });
 
 describe("schema rejects malformed input", () => {

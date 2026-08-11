@@ -41,6 +41,7 @@ const yesQuiz = (confidence: number): ClassifyResult => ({
   confidence,
   reasoning: "x",
   quizMentions: [],
+  rejectionReason: null,
 });
 
 const base: NeedsHumanInputs = {
@@ -97,7 +98,13 @@ describe("computeNeedsHuman - each §8 rule in isolation", () => {
     expect(
       computeNeedsHuman({
         ...base,
-        classify: { hasQuiz: false, confidence: 0.9, reasoning: "x", quizMentions: [] },
+        classify: {
+          hasQuiz: false,
+          confidence: 0.9,
+          reasoning: "x",
+          quizMentions: [],
+          rejectionReason: ["no-signal"],
+        },
         overallConfidence: null,
       }),
     ).toBe(false);

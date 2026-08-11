@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { FORMAT_TAGS } from "@shared/extractor";
+import { FORMAT_TAGS, REJECTION_REASONS } from "@shared/extractor";
+import type { RejectionReason } from "@shared/extractor";
 
 // Zod schemas mirroring the shared types. The model's JSON is parsed through
 // these before anything downstream trusts it - a malformed response is caught
@@ -30,12 +31,41 @@ export const ENTRY_FEE_BASES = [
   "other",
 ] as const;
 
-export const classifyResultSchema = z.object({
-  hasQuiz: z.boolean(),
-  confidence: z.number().min(0).max(1),
-  reasoning: z.string(),
-  quizMentions: z.array(z.string()),
-});
+/**
+ * Enforce the `rejectionReason` invariant rather than trusting the model to
+ * hold it: null exactly when hasQuiz is true, otherwise a non-empty deduped
+ * array. A "yes" that also ships a reason is contradicting itself, and a "no"
+ * with no reason is the lossy boolean we added the field to replace - so a
+ * reasonless no falls back to `no-signal` instead of failing the parse. The
+ * page is still correctly classified; only the lead quality is unknown.
+ */
+export function normalizeRejectionReasons(
+  hasQuiz: boolean,
+  raw: readonly RejectionReason[] | null | undefined,
+): RejectionReason[] | null {
+  if (hasQuiz) return null;
+  const deduped = [...new Set(raw ?? [])];
+  return deduped.length > 0 ? deduped : ["no-signal"];
+}
+
+export const classifyResultSchema = z
+  .object({
+    hasQuiz: z.boolean(),
+    confidence: z.number().min(0).max(1),
+    reasoning: z.string(),
+    quizMentions: z.array(z.string()),
+    // Permissive on the way in, normalized on the way out: an omitted or
+    // invented reason must not cost us the whole classification.
+    rejectionReason: z
+      .array(z.enum(REJECTION_REASONS))
+      .nullish()
+      .catch(null)
+      .transform((v) => v ?? null),
+  })
+  .transform((r) => ({
+    ...r,
+    rejectionReason: normalizeRejectionReasons(r.hasQuiz, r.rejectionReason),
+  }));
 
 export const evidenceQuoteSchema = z.object({
   field: z.string(),

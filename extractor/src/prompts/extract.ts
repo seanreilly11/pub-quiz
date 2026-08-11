@@ -40,6 +40,10 @@ RULES:
 
 1. For every non-null field, provide an evidence quote - the exact phrase in the page that supports that value, drawn from THIS quiz's own listing (not a neighbouring event: if the day/time you would quote belongs to a different event - a gig, a roast - the field is null). If you cannot find a supporting phrase, the value must be null. The quote supports the value; it need not equal it: "every Thursday from 8pm" supports day "thu" and startTime "20:00".
 
+1a. THE QUOTE MUST NAME THE QUIZ. For day and startTime especially, the phrase you quote must itself contain "quiz" or the quiz's own title. A quote that carries only a day and a time - "Every Saturday 7.30pm - 11.45pm" - does NOT name the quiz, and you must NOT use it: that is a different event's line. Pub pages routinely list several things happening on the same day (the quiz at 4pm, live music at 7.30pm). Matching on the day alone and taking whatever time sits next to it is the single most common way this task is failed. If the only day/time you can find is in a line that never says "quiz", the field is null.
+
+1b. Confidence when the page is crowded. If the page lists other events on the same day as the quiz, cap day and startTime confidence at 0.8 unless your quote names the quiz explicitly. Reserve confidence above 0.9 for a phrase that states the quiz, its day, and its time together.
+
 2. Null means unknown, not absent. A missing entry fee is null, not 0 and not "free". Set entryFeeBasis to "free" ONLY when the page explicitly says the quiz is free. This distinction is the whole point of the product; getting it wrong is worse than returning null.
 
 3. Times are 24-hour ISO: "20:00", not "8pm" or "8:00 PM".

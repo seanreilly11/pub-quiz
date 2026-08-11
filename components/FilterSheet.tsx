@@ -5,10 +5,11 @@ import SearchBox from './SearchBox';
 interface Props {
   q: string;
   onQChange: (q: string) => void;
+  onLocate: (lat: number, lng: number) => void;
   onClose: () => void;
 }
 
-export default function FilterSheet({ q, onQChange, onClose }: Props) {
+export default function FilterSheet({ q, onQChange, onLocate, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end md:hidden" role="dialog" aria-modal="true" aria-label="Filters">
       <div className="absolute inset-0 bg-ink/60" onClick={onClose} />
@@ -18,7 +19,7 @@ export default function FilterSheet({ q, onQChange, onClose }: Props) {
           <p className="font-display text-[10px] tracking-[1.5px] uppercase text-chalk-dim mb-2">
             Search
           </p>
-          <SearchBox value={q} onChange={onQChange} />
+          <SearchBox value={q} onChange={onQChange} onLocate={onLocate} />
         </div>
         <button
           onClick={onClose}

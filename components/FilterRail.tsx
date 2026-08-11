@@ -11,6 +11,7 @@ interface Props {
   onDayChange: (day: DayKey | 'any') => void;
   onTonightChange: (tonight: boolean) => void;
   onQChange: (q: string) => void;
+  onLocate: (lat: number, lng: number) => void;
 }
 
 export default function FilterRail({
@@ -20,6 +21,7 @@ export default function FilterRail({
   onDayChange,
   onTonightChange,
   onQChange,
+  onLocate,
 }: Props) {
   return (
     <div className="flex items-center gap-5 flex-1">
@@ -36,7 +38,7 @@ export default function FilterRail({
       </div>
 
       <div className="hidden md:flex border-l border-line pl-5">
-        <SearchBox value={q} onChange={onQChange} />
+        <SearchBox value={q} onChange={onQChange} onLocate={onLocate} />
       </div>
     </div>
   );

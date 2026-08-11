@@ -1,0 +1,6 @@
+# The extractor is a standalone bot component - never part of the Vercel deploy.
+# Vercel installs and builds only the repo root; this is a belt-and-braces guard
+# so extractor/ (Playwright's ~300MB browser binaries included) never enters the
+# build context. snapshots/ and reports/ live under extractor/, so they are
+# covered too.
+extractor/

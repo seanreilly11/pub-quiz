@@ -43,3 +43,10 @@ next-env.d.ts
 # worktrees
 .worktrees/
 .superpowers/
+
+# extractor (bot component - standalone sibling package)
+/extractor/node_modules
+/extractor/snapshots/
+/extractor/reports/
+# .env* above ignores the extractor's real .env; keep the example committed
+!extractor/.env.example

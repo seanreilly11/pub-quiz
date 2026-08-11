@@ -192,14 +192,6 @@ export default function ListingDetail({
           </div>
         )}
 
-        {/* 7. How we know */}
-        <div className="mb-4">
-          <VerificationTrail
-            verification={venue.verification}
-            domain={domain}
-          />
-        </div>
-
         </div>
         {/* ACTION RAIL - where to go next: map, tube, directions, website.
             Becomes the right rail that fills the extra desktop width; stacks
@@ -245,6 +237,16 @@ export default function ListingDetail({
               <MapPin size={13} /> Apple Maps
             </a>
           </div>
+        </div>
+
+        {/* How we know - the provenance sits under the map here in the rail,
+            rather than up in the record column, so the desktop rail carries the
+            "locate → get there → trust → visit" flow top to bottom. */}
+        <div className="mb-4">
+          <VerificationTrail
+            verification={venue.verification}
+            domain={domain}
+          />
         </div>
 
         {/* 8. Website CTA - paired with the permalink so the two read as a

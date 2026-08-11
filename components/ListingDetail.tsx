@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { X, Globe } from "lucide-react";
+import { X, Globe, MapPin } from "lucide-react";
 import TrustStamp from "./TrustStamp";
 import VerificationTrail from "./VerificationTrail";
 import FactValue from "./FactValue";
@@ -96,20 +96,25 @@ export default function ListingDetail({
 
   return (
     <div className="relative flex flex-col h-full bg-bottle">
-      <div className="flex-1 overflow-y-auto p-5 scrollbar-green">
-        {onClose && (
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute top-3 right-3 w-7 h-7 rounded-full bg-bottle2 border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
-          >
-            <X size={12} />
-          </button>
-        )}
+      <div className="flex-1 overflow-y-auto scrollbar-green">
+        {/* Sticky banner: the pub name and close button stay visible while the
+            rest of the detail scrolls under them. */}
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-bottle/95 px-5 py-3 backdrop-blur-sm">
+          <h1 className="font-display text-[17px] font-semibold text-chalk truncate">
+            {venue.name}
+          </h1>
+          {onClose && (
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              className="shrink-0 w-7 h-7 rounded-full bg-bottle2 border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
 
-        <h1 className="font-display text-[22px] font-semibold text-chalk pr-8 mb-1">
-          {venue.name}
-        </h1>
+        <div className="p-5">
         {/* Full address, not street + area: §7a requires a shared link to be
             unambiguous, and two same-named pubs in one area are only really
             separated by the postcode. */}
@@ -171,6 +176,31 @@ export default function ListingDetail({
           />
         </div>
 
+        {/* Getting there - open the exact location in the user's own maps app. */}
+        <div className="mb-4">
+          <p className="font-display text-[10px] tracking-[1.5px] uppercase text-chalk-dim mb-1.5">
+            Getting there
+          </p>
+          <div className="flex gap-2">
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[12px] text-chalk-dim border border-line rounded-lg hover:border-brass hover:text-brass transition-colors"
+            >
+              <MapPin size={13} /> Google Maps
+            </a>
+            <a
+              href={`https://maps.apple.com/?ll=${venue.lat},${venue.lng}&q=${encodeURIComponent(venue.name)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[12px] text-chalk-dim border border-line rounded-lg hover:border-brass hover:text-brass transition-colors"
+            >
+              <MapPin size={13} /> Apple Maps
+            </a>
+          </div>
+        </div>
+
         {/* 8. Website CTA - paired with the permalink so the two read as a
             single "where to go next" group rather than one floating loose. */}
         <div className="flex flex-col items-center gap-2">
@@ -195,6 +225,7 @@ export default function ListingDetail({
 
         {/* 9. Spot something wrong? */}
         <ReportIssueForm venueName={venue.name} />
+        </div>
       </div>
     </div>
   );

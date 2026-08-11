@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { X, Globe, MapPin } from "lucide-react";
+import { X, Globe, MapPin, TrainFront } from "lucide-react";
+import MapEmbed from "./MapEmbed";
 import TrustStamp from "./TrustStamp";
 import VerificationTrail from "./VerificationTrail";
 import FactValue from "./FactValue";
@@ -15,6 +16,7 @@ import { confirmationState } from "@/lib/trust";
 import { upcomingThemes } from "@/lib/status";
 import { eventPath } from "@/lib/urls";
 import type { TriviaVenue } from "@/lib/types";
+import type { NearestStation } from "@/lib/tubeStations";
 import { DAY_FULL } from "@/lib/days";
 
 interface Field {
@@ -38,6 +40,12 @@ interface Props {
   /** The date to resolve the next occurrence against. Supplied only by the
    *  server-rendered listing page - see below. */
   now?: Date;
+  /** Full-listing extras that set the standalone page apart from the quick-view
+   *  modal: an embedded locator map and the nearest tube. The modal is a quick
+   *  glance and passes neither; the page is the full record and passes both.
+   *  See docs review callout ("make it the richer view"). */
+  fullPage?: boolean;
+  nearestTube?: NearestStation | null;
 }
 
 export default function ListingDetail({
@@ -46,6 +54,8 @@ export default function ListingDetail({
   onClose,
   showPermalink = true,
   now,
+  fullPage = false,
+  nearestTube = null,
 }: Props) {
   // Server render and first client render both use `now` - identical, so no
   // hydration mismatch, and the themes and status strip still land in the
@@ -176,11 +186,28 @@ export default function ListingDetail({
           />
         </div>
 
-        {/* Getting there - open the exact location in the user's own maps app. */}
+        {/* Getting there - open the exact location in the user's own maps app.
+            On the full-listing page this leads with an embedded locator map and
+            the nearest tube; the quick-view modal shows just the links. */}
         <div className="mb-4">
           <p className="font-display text-[10px] tracking-[1.5px] uppercase text-chalk-dim mb-1.5">
             Getting there
           </p>
+          {fullPage && (
+            <div className="mb-2">
+              <MapEmbed venue={venue} />
+            </div>
+          )}
+          {nearestTube && (
+            <p className="flex items-center gap-1.5 text-[12px] text-chalk-dim mb-2">
+              <TrainFront size={13} className="text-brass shrink-0" />
+              Nearest tube:{" "}
+              <span className="text-chalk">{nearestTube.name}</span>
+              <span className="text-chalk-dim">
+                · {nearestTube.miles.toFixed(1)} mi
+              </span>
+            </p>
+          )}
           <div className="flex gap-2">
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}`}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { X, Globe, MapPin } from "lucide-react";
+import { X, Globe, MapPin, TrainFront } from "lucide-react";
+import MapEmbed from "./MapEmbed";
 import TrustStamp from "./TrustStamp";
 import VerificationTrail from "./VerificationTrail";
 import FactValue from "./FactValue";
@@ -15,6 +16,7 @@ import { confirmationState } from "@/lib/trust";
 import { upcomingThemes } from "@/lib/status";
 import { eventPath } from "@/lib/urls";
 import type { TriviaVenue } from "@/lib/types";
+import type { NearestStation } from "@/lib/tubeStations";
 import { DAY_FULL } from "@/lib/days";
 
 interface Field {
@@ -38,6 +40,12 @@ interface Props {
   /** The date to resolve the next occurrence against. Supplied only by the
    *  server-rendered listing page - see below. */
   now?: Date;
+  /** Full-listing extras that set the standalone page apart from the quick-view
+   *  modal: an embedded locator map and the nearest tube. The modal is a quick
+   *  glance and passes neither; the page is the full record and passes both.
+   *  See docs review callout ("make it the richer view"). */
+  fullPage?: boolean;
+  nearestTube?: NearestStation | null;
 }
 
 export default function ListingDetail({
@@ -46,6 +54,8 @@ export default function ListingDetail({
   onClose,
   showPermalink = true,
   now,
+  fullPage = false,
+  nearestTube = null,
 }: Props) {
   // Server render and first client render both use `now` - identical, so no
   // hydration mismatch, and the themes and status strip still land in the
@@ -115,6 +125,20 @@ export default function ListingDetail({
         </div>
 
         <div className="p-5">
+        {/* On the full-listing page the body splits into a record column and an
+            action rail at lg, so the standalone page fills desktop width instead
+            of leaving the modal's narrow column stranded in white space. Below
+            lg (and in the modal, where fullPage is false) it's a plain block and
+            the children stack in the same order as before. */}
+        <div
+          className={
+            fullPage
+              ? "lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-6 lg:items-start"
+              : ""
+          }
+        >
+        {/* RECORD COLUMN - the facts and how we know them. */}
+        <div className={fullPage ? "min-w-0" : ""}>
         {/* Full address, not street + area: §7a requires a shared link to be
             unambiguous, and two same-named pubs in one area are only really
             separated by the postcode. */}
@@ -168,19 +192,33 @@ export default function ListingDetail({
           </div>
         )}
 
-        {/* 7. How we know */}
-        <div className="mb-4">
-          <VerificationTrail
-            verification={venue.verification}
-            domain={domain}
-          />
         </div>
-
-        {/* Getting there - open the exact location in the user's own maps app. */}
+        {/* ACTION RAIL - where to go next: map, tube, directions, website.
+            Becomes the right rail that fills the extra desktop width; stacks
+            under the record below lg. */}
+        <aside className={fullPage ? "lg:sticky lg:top-4" : ""}>
+        {/* Getting there - open the exact location in the user's own maps app.
+            On the full-listing page this leads with an embedded locator map and
+            the nearest tube; the quick-view modal shows just the links. */}
         <div className="mb-4">
           <p className="font-display text-[10px] tracking-[1.5px] uppercase text-chalk-dim mb-1.5">
             Getting there
           </p>
+          {fullPage && (
+            <div className="mb-2">
+              <MapEmbed venue={venue} />
+            </div>
+          )}
+          {nearestTube && (
+            <p className="flex items-center gap-1.5 text-[12px] text-chalk-dim mb-2">
+              <TrainFront size={13} className="text-brass shrink-0" />
+              Nearest tube:{" "}
+              <span className="text-chalk">{nearestTube.name}</span>
+              <span className="text-chalk-dim">
+                · {nearestTube.miles.toFixed(1)} mi
+              </span>
+            </p>
+          )}
           <div className="flex gap-2">
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}`}
@@ -199,6 +237,16 @@ export default function ListingDetail({
               <MapPin size={13} /> Apple Maps
             </a>
           </div>
+        </div>
+
+        {/* How we know - the provenance sits under the map here in the rail,
+            rather than up in the record column, so the desktop rail carries the
+            "locate → get there → trust → visit" flow top to bottom. */}
+        <div className="mb-4">
+          <VerificationTrail
+            verification={venue.verification}
+            domain={domain}
+          />
         </div>
 
         {/* 8. Website CTA - paired with the permalink so the two read as a
@@ -222,8 +270,10 @@ export default function ListingDetail({
             </Link>
           )}
         </div>
+        </aside>
+        </div>
 
-        {/* 9. Spot something wrong? */}
+        {/* 9. Spot something wrong? - full width beneath both columns. */}
         <ReportIssueForm venueName={venue.name} />
         </div>
       </div>

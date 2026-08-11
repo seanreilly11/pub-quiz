@@ -6,6 +6,7 @@ import EndedNotice from "@/components/EndedNotice";
 import JsonLd from "@/components/JsonLd";
 import { getEventBySlug, allVenues } from "@/lib/data";
 import { distanceMiles } from "@/lib/geo";
+import { nearestStation } from "@/lib/tubeStations";
 import { DEFAULT_VIEWPORT } from "@/lib/viewport";
 import { eventPath } from "@/lib/urls";
 import { resolveVenueAlias } from "@/lib/aliases";
@@ -85,7 +86,7 @@ export default async function ListingPage({
   const ld = eventJsonLd(venue, nextOccurrence(venue, now));
 
   return (
-    <PageShell>
+    <PageShell wide={venue.status !== "ended"}>
       {ld && <JsonLd data={ld} />}
       {venue.status === "ended" ? (
         <EndedNotice venue={venue} />
@@ -94,6 +95,7 @@ export default async function ListingPage({
           venue={venue}
           distanceMiles={distanceMiles(DEFAULT_VIEWPORT, venue)}
           now={now}
+          nearestTube={nearestStation(venue.lat, venue.lng)}
         />
       )}
     </PageShell>

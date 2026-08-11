@@ -368,10 +368,16 @@ describe("HomeClient - desktop list layout", () => {
   function desktopResultWrapper(): HTMLElement {
     const headers = screen.getAllByText(/quizzes? found/);
     for (const header of headers) {
-      // header is ResultList's "N quizzes found" strip; its parent is
-      // ResultList's own root div; that root's parent is the wrapper HomeClient
-      // controls.
-      const resultRoot = header.parentElement;
+      // Climb from the "N quizzes found" strip to ResultList's own root div
+      // (the one carrying md:border-l) - robust to the header's internal
+      // markup - then the root's parent is the wrapper HomeClient controls.
+      let resultRoot: HTMLElement | null = header;
+      while (
+        resultRoot &&
+        !resultRoot.className.split(" ").includes("md:border-l")
+      ) {
+        resultRoot = resultRoot.parentElement;
+      }
       const wrapper = resultRoot?.parentElement ?? null;
       if (wrapper && wrapper.className.split(" ").includes("md:flex")) {
         return wrapper;

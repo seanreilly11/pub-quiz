@@ -125,6 +125,20 @@ export default function ListingDetail({
         </div>
 
         <div className="p-5">
+        {/* On the full-listing page the body splits into a record column and an
+            action rail at lg, so the standalone page fills desktop width instead
+            of leaving the modal's narrow column stranded in white space. Below
+            lg (and in the modal, where fullPage is false) it's a plain block and
+            the children stack in the same order as before. */}
+        <div
+          className={
+            fullPage
+              ? "lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-6 lg:items-start"
+              : ""
+          }
+        >
+        {/* RECORD COLUMN - the facts and how we know them. */}
+        <div className={fullPage ? "min-w-0" : ""}>
         {/* Full address, not street + area: §7a requires a shared link to be
             unambiguous, and two same-named pubs in one area are only really
             separated by the postcode. */}
@@ -186,6 +200,11 @@ export default function ListingDetail({
           />
         </div>
 
+        </div>
+        {/* ACTION RAIL - where to go next: map, tube, directions, website.
+            Becomes the right rail that fills the extra desktop width; stacks
+            under the record below lg. */}
+        <aside className={fullPage ? "lg:sticky lg:top-4" : ""}>
         {/* Getting there - open the exact location in the user's own maps app.
             On the full-listing page this leads with an embedded locator map and
             the nearest tube; the quick-view modal shows just the links. */}
@@ -249,8 +268,10 @@ export default function ListingDetail({
             </Link>
           )}
         </div>
+        </aside>
+        </div>
 
-        {/* 9. Spot something wrong? */}
+        {/* 9. Spot something wrong? - full width beneath both columns. */}
         <ReportIssueForm venueName={venue.name} />
         </div>
       </div>

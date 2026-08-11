@@ -30,7 +30,7 @@ export default function MapEmbed({ venue }: Props) {
   const Icon = isConfirmed ? CheckCircle : Globe;
 
   return (
-    <div className="h-40 rounded-lg overflow-hidden border border-line">
+    <div className="h-40 lg:h-52 rounded-lg overflow-hidden border border-line">
       <Map
         mapboxAccessToken={token}
         initialViewState={{

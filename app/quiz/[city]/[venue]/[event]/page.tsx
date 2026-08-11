@@ -86,7 +86,7 @@ export default async function ListingPage({
   const ld = eventJsonLd(venue, nextOccurrence(venue, now));
 
   return (
-    <PageShell>
+    <PageShell wide={venue.status !== "ended"}>
       {ld && <JsonLd data={ld} />}
       {venue.status === "ended" ? (
         <EndedNotice venue={venue} />

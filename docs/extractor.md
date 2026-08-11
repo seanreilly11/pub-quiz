@@ -132,11 +132,31 @@ export interface EvidenceQuote {
   location?: string; // 'main content' | 'events page' | 'footer'
 }
 
+export const REJECTION_REASONS = [
+  "one-off",
+  "former",
+  "machine",
+  "passing-mention",
+  "other-venue",
+  "no-signal",
+] as const;
+export type RejectionReason = (typeof REJECTION_REASONS)[number];
+
+// Which of those are worth an outreach email. NOT "everything except
+// no-signal" — a fruit machine says nothing about a quiz night.
+export const OUTREACH_LEAD_REASONS = [
+  "former",
+  "one-off",
+  "passing-mention",
+  "other-venue",
+] as const;
+
 export interface ClassifyResult {
   hasQuiz: boolean;
   confidence: number; // 0..1
   reasoning: string;
   quizMentions: string[]; // exact phrases that led to the answer
+  rejectionReason: RejectionReason[] | null; // null iff hasQuiz; else non-empty
 }
 
 export interface ExtractedFields {
@@ -219,8 +239,15 @@ Called on every fetched page. Model pinned as `CLASSIFY_MODEL` in `src/extractor
 > - `confidence`: 0–1 (your confidence in the yes/no answer)
 > - `reasoning`: one sentence
 > - `quizMentions`: exact phrases that led you to say yes, or that you rejected as not-a-quiz. Empty array if truly nothing.
+> - `rejectionReason`: `null` when `hasQuiz` is true; otherwise every reason that applies, from `one-off` / `former` / `machine` / `passing-mention` / `other-venue` / `no-signal`. A one-off quiz at a sibling branch is `["one-off", "other-venue"]` — give all that apply. Use `no-signal` only when the page never mentions a quiz.
 >
 > **Bias toward "no" when unsure.** A false positive here wastes an extraction call and a listing slot; a false negative can be caught by re-checks later.
+
+**Why `rejectionReason` exists.** `hasQuiz: false` alone conflates a dead end with a warm lead. A pub whose page shows a one-off quiz, a quiz that has ended, or quizzes at sibling branches is the best outreach target the pipeline produces — Week 3 emails them "we saw your quiz night on the 30th, do you run one regularly?", and `quizMentions` already holds the phrase that justifies the ask. Without the reason, that list is unrecoverable from a boolean.
+
+It is a **lead-quality** axis and must not be folded into `needsHuman`, which is the **trust** axis (§8) — whether an extraction can be believed. A one-off quiz needs no human review; it needs an email. Conflating them inflates the review queue with pages nobody needs to look at, and §8's `needsHuman` ratio is the operational number that sets steady-state review load.
+
+The parser enforces the invariant rather than trusting the model: `null` exactly when `hasQuiz` is true, otherwise a non-empty deduped array. An omitted or invented reason falls back to `no-signal` instead of failing the parse — the page is still correctly classified, only the lead quality is unknown, and losing a whole classification over a lead hint is the worse trade.
 
 **Input:** cleaned page text (see §6 for what "cleaned" means). If the classifier says no, we stop.
 
@@ -354,14 +381,20 @@ The extractor runs on API pricing. The design already minimises spend; these rul
 
 The whole point of Week 1 is knowing how good this is before we build anything on it.
 
-**Fixtures.** `fixtures/london-40.json`: 40 URLs plus your hand-verified "gold" answer for each (fields + expected `hasQuiz`). Include a mix: pubs with a quiz clearly stated on the homepage, quiz on a linked events page, no quiz at all, and one or two with something ambiguous (a monthly special, a former quiz, a machine).
+**Fixtures.** `fixtures/london-40.json`: 40 URLs plus your hand-verified "gold" answer for each (fields + expected `hasQuiz`). The mix is not incidental — see §9b for the specific adversarial cases the set must contain. Roughly 30 straightforward pubs and ~10 deliberately nasty ones; a set of 40 easy pages produces a flattering score and a fragile extractor.
+
+Each row also carries **`traps: string[]`** — the adversarial cases it exercises, drawn from the §9b vocabulary (`former-quiz`, `two-quizzes`, `fortnightly`, `monthly-ordinal`, `quiz-machine`, `one-off`, `fee-in-image`, `linked-events-page`, `passing-mention`, `multi-venue`, `js-booking-widget`, `contradictory`). A vitest asserts every trap name is represented at least once, so a fixture edit can't silently drop the coverage §9b is asking for. Rows with no trap carry `traps: []`.
 
 **`npm run calibrate`** runs the extractor over the fixtures and writes `reports/{iso-timestamp}.md` with:
 
 - Confusion matrix on `hasQuiz` — precision, recall. **Measured on the raw classifier boolean, pre-gate** — a true quiz the classifier caught at `hasQuiz=true` counts as recalled even if its confidence fell below the 0.7 extraction gate. Report the gated subset (caught but `confidence < 0.7`, so routed to `needsHuman` instead of extraction) as a **separate line**: those are recalled by the classifier but deferred by the pipeline, and the two numbers answer different questions.
+- **Every false positive and false negative by fixture id**, with the classifier's confidence and its one-line reasoning. These are the rows the precision/recall bar actually turns on; a matrix of counts alone cannot be iterated against (§9b).
 - Field-by-field accuracy on the confirmed-quiz subset: correct / null / wrong.
 - Overall confidence distribution, cross-tabbed against actual correctness. This is what tells you whether the confidence score is calibrated — a score of 0.9 should mean ~90% right.
 - The specific rows where the extractor disagreed with the gold data, with the evidence quote it cited. This is the actual working document.
+- A **weighted field score** alongside the raw counts. Per §9b a confident wrong value is far worse than a null, so scoring is `correct = 1`, `null = 0`, `wrong = −2` on the high-stakes fields, and `wrong = −4` when the wrong value carried confidence > 0.85. The raw correct/null/wrong table stays; the weighted line is what you optimise.
+- **Trap coverage**: field and `hasQuiz` outcomes broken down by the `traps` tag, so a regression on the adversarial rows is visible even when the headline numbers hold.
+- **Rejection reasons on correctly-rejected rows**: predicted vs gold `rejectionReason`, plus the count of **outreach leads** and the phrase each one is based on. Precision/recall score the boolean; this scores the reason, which is what decides whether Week 3 emails the pub. Gold-no fixture rows carry an expected `rejectionReason`, so a model that says no for the *wrong* reason is visibly different from one that spotted the actual trap.
 - Cost summary: classify vs extract tokens, cached vs uncached input split, estimated USD, and **cost per confirmed listing**.
 
 **The bar to clear before Week 2 wires this to Supabase:**
@@ -372,6 +405,40 @@ The whole point of Week 1 is knowing how good this is before we build anything o
 - Confidence roughly calibrated (0.9 buckets are ~90% correct)
 
 Miss it, iterate on prompts and thresholds. Do not proceed to Week 2 to make the numbers up in the outreach loop; the outreach loop can catch stale data, not wrong-out-of-the-gate data.
+
+---
+
+## 9b. Getting the extractor as good as possible
+
+The extractor is the one component where quality compounds — every downstream part inherits its errors. Priorities, roughly by leverage:
+
+**Build the gold set adversarial, not representative.** The instinct is 40 "normal" pubs; resist it. Over-weight the cases that break extractors, because those are what you're actually hardening against. Include, by name, at least:
+
+- A venue with **two quizzes** (which is "the" quiz? — should set `needsHuman`)
+- A **former quiz**: page says "our quiz used to run Thursdays" (must classify as no-quiz)
+- A **monthly** and a **fortnightly** (not weekly)
+- A **fruit machine / "test your knowledge"** game that is not a pub quiz (must classify no)
+- A fee **only stated in a photo caption or image alt** (should come back null, low confidence — not guessed)
+- A **one-off** quiz event, not recurring (classify no)
+- A page where the quiz is on a **linked events page**, not the homepage (exercises the one-link follow)
+
+If all 40 are easy, you ship something that scores 95% in the harness and falls over in the wild. Aim for ~10 deliberately nasty rows.
+
+**Measure classifier and extractor separately.** They fail for different reasons and end-to-end accuracy hides both. A miss is either "didn't spot the quiz" (classifier) or "spotted it, got the day wrong" (extractor), and those need different fixes. §9's report already splits them — act on the split, don't average it away.
+
+**There is a third failure bucket, and it looks exactly like the first.** Before blaming the classifier for a miss, check the quiz text actually survived §6's strip into the model's input. A page whose quiz lives in booking-widget or offers-list markup can arrive at the classifier with the word "quiz" removed entirely — the model then answers "no quiz on this page" perfectly correctly about what it was given, and reads as a classifier false negative. No prompt round can fix that row. When a miss is confidently wrong (0.95+) about a page you know mentions a quiz, suspect the strip first: re-run `stripPage` on the saved snapshot and grep the output before touching a prompt.
+
+**Prosecute the null boundary hardest.** The product sells honesty about the unknown, so a _confident wrong value_ is far worse than a null — a null just routes to the pub via the email loop, which is designed for exactly that. In scoring, weight a wrong `day`/`startTime`/`entryFeeAmount` much more heavily than a null on the same field. Getting the model to return null instead of guessing is worth more than squeezing out extra filled fields.
+
+**Iterate on real failures via `--replay`.** The 80%→95% loop is: run the 40, read _every_ disagreement against gold **with the evidence quote the model cited**, find the pattern, adjust the prompt, re-run. `--replay` reuses saved HTML so this costs seconds and (where the raw response was saved) no fetch and no Playwright. Most gains come from three or four rounds of this — not from one perfect prompt written up front.
+
+**Use evidence quotes as a debugging tool, not just provenance.** When a value is wrong, the cited quote tells you _why_ — anchored on a stale events post, a neighbouring pub's listing, the wrong line. That's far more diagnostic than the wrong value alone. Read the quote on every miss.
+
+**Name the "former quiz" trap in the classifier prompt.** The most common real-world false positive will be a page describing a quiz that has ended. The prompt already says a former quiz is not a current quiz (§4); keep two or three of these in the gold set permanently so a prompt change can't silently regress it.
+
+**Check confidence calibration, not just accuracy.** A confidence score is only useful if 0.9 means ~90% right. The report cross-tabs predicted confidence against actual correctness (§9); if the model is over-confident, the downstream auto-approve-vs-review threshold is built on sand. Fix calibration before trusting the number to gate anything.
+
+**What not to reach for yet.** Do not fine-tune or jump to a bigger model to fix accuracy at this stage. Almost every gain here lives in the prompt, the gold set, and null discipline — all free, all where the real problems are. Exhaust them before spending on model size. If a specific field type stays stubbornly wrong after several prompt rounds, that's the signal to consider a targeted second call for that field — not a wholesale model upgrade.
 
 ---
 
@@ -388,6 +455,8 @@ Required suites:
 - **`robots.txt` parser** on saved fixture files — allow, disallow, wildcard, malformed.
 - **Page-strip** on 3–4 saved HTML fixtures (a normal pub site, a JS-heavy site with a rendered fallback, a page containing an events section and a cookie banner) — asserts the stripped output contains the visible text and does not contain nav/footer/script content.
 - **Prompt shape** — the exported system prompts are non-empty strings and contain the words the spec pins as essentials (`"recurring"`, `"null means unknown"`, `"evidence quote"`). Guards against silent prompt regressions.
+- **Fixture trap coverage** — the fixtures file parses, every row has a `traps` array drawn from the known vocabulary, and every trap name in that vocabulary appears on at least one row. Pure file assertions, no network. This is what stops §9b's adversarial set decaying back into 40 easy pages.
+- **Weighted scoring** — the `wrong = −2` / `wrong-above-0.85-confidence = −4` calculation, on synthetic rows, independent of any live run.
 
 Tests live under `extractor/src/__tests__/` and run with `npm test` inside `extractor/`. CI runs them; the calibration harness is manual (uses live API credits).
 

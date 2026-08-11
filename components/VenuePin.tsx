@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Globe } from "lucide-react";
+import { CheckCircle, Globe } from "lucide-react";
 import type { TriviaVenue } from "@/lib/types";
 import { DAY_LABELS } from "@/lib/days";
 
@@ -14,7 +14,7 @@ export default function VenuePin({ venue, selected, onClick }: Props) {
   const isConfirmed = venue.verification.source === "pub";
   // A status icon as well as colour, so the confirmed/website distinction
   // survives for colour-blind users and matches the list tiles' icon.
-  const Icon = isConfirmed ? Check : Globe;
+  const Icon = isConfirmed ? CheckCircle : Globe;
 
   return (
     <button

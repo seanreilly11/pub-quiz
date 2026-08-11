@@ -14,28 +14,35 @@ const DAYS: { key: DayKey; label: string }[] = [
 ];
 
 interface Props {
-  value: DayKey | "any";
+  days: DayKey[];
   tonight: boolean;
-  onChange: (day: DayKey | "any") => void;
+  onDaysChange: (days: DayKey[]) => void;
   onTonightChange: (tonight: boolean) => void;
 }
 
 export default function DayChips({
-  value,
+  days,
   tonight,
-  onChange,
+  onDaysChange,
   onTonightChange,
 }: Props) {
-  // Tonight and a specific day are mutually exclusive - selecting either clears
-  // the other, so the row always shows exactly one active chip.
-  const selectDay = (day: DayKey | "any") => {
-    onChange(day);
+  // Days and Tonight are mutually exclusive; choosing either clears the other.
+  // Days themselves multi-select - tap to add, tap again to remove.
+  const toggleDay = (day: DayKey) => {
     if (tonight) onTonightChange(false);
+    onDaysChange(
+      days.includes(day) ? days.filter((d) => d !== day) : [...days, day],
+    );
+  };
+
+  const selectAny = () => {
+    if (tonight) onTonightChange(false);
+    onDaysChange([]);
   };
 
   const selectTonight = (next: boolean) => {
     onTonightChange(next);
-    if (next && value !== "any") onChange("any");
+    if (next && days.length) onDaysChange([]);
   };
 
   const chipCls = (active: boolean) =>
@@ -50,16 +57,17 @@ export default function DayChips({
     <div className="flex gap-1 overflow-x-auto scrollbar-hide">
       <TonightChip active={tonight} onChange={selectTonight} />
       <button
-        className={chipCls(!tonight && value === "any")}
-        onClick={() => selectDay("any")}
+        className={chipCls(!tonight && days.length === 0)}
+        onClick={selectAny}
       >
         Any
       </button>
       {DAYS.map(({ key, label }) => (
         <button
           key={key}
-          className={chipCls(!tonight && value === key)}
-          onClick={() => selectDay(key)}
+          className={chipCls(!tonight && days.includes(key))}
+          onClick={() => toggleDay(key)}
+          aria-pressed={!tonight && days.includes(key)}
         >
           {label}
         </button>

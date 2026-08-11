@@ -94,7 +94,8 @@ export interface TriviaVenue {
 }
 
 export interface FilterState {
-  day: DayKey | "any";
+  /** Selected quiz days. Empty = any day. Mutually exclusive with `tonight`. */
+  days: DayKey[];
   q: string;
-  tonight: boolean; // mutually exclusive with `day`
+  tonight: boolean;
 }

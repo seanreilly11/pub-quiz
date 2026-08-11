@@ -41,7 +41,7 @@ vi.mock("../MapView", () => ({
   },
 }));
 
-const filters: FilterState = { day: "any", q: "", tonight: false };
+const filters: FilterState = { days: [], q: "", tonight: false };
 // 21 Jul 2026 is a Tuesday - pinned so the venue list is deterministic.
 const SERVER_NOW = new Date(2026, 6, 21, 9).toISOString();
 
@@ -204,7 +204,7 @@ describe("HomeClient - URL sync across the exclusivity switch", () => {
   it("keeps tonight=1 in the URL when switching from a day to Tonight", async () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "wed", tonight: false }}
+        initialFilters={{ ...filters, days: ["wed"], tonight: false }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -220,7 +220,7 @@ describe("HomeClient - URL sync across the exclusivity switch", () => {
   it("keeps the day in the URL when switching from Tonight to a day", async () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "any", tonight: true }}
+        initialFilters={{ ...filters, days: [], tonight: true }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -258,7 +258,7 @@ describe("HomeClient - view mode URL sync", () => {
   it("keeps the filters when the view changes", async () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "tue" }}
+        initialFilters={{ ...filters, days: ["tue"] }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -368,10 +368,16 @@ describe("HomeClient - desktop list layout", () => {
   function desktopResultWrapper(): HTMLElement {
     const headers = screen.getAllByText(/quizzes? found/);
     for (const header of headers) {
-      // header is ResultList's "N quizzes found" strip; its parent is
-      // ResultList's own root div; that root's parent is the wrapper HomeClient
-      // controls.
-      const resultRoot = header.parentElement;
+      // Climb from the "N quizzes found" strip to ResultList's own root div
+      // (the one carrying md:border-l) - robust to the header's internal
+      // markup - then the root's parent is the wrapper HomeClient controls.
+      let resultRoot: HTMLElement | null = header;
+      while (
+        resultRoot &&
+        !resultRoot.className.split(" ").includes("md:border-l")
+      ) {
+        resultRoot = resultRoot.parentElement;
+      }
       const wrapper = resultRoot?.parentElement ?? null;
       if (wrapper && wrapper.className.split(" ").includes("md:flex")) {
         return wrapper;
@@ -509,7 +515,7 @@ describe("HomeClient - viewport URL sync", () => {
   it("keeps the filters when the viewport changes", () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "tue" }}
+        initialFilters={{ ...filters, days: ["tue"] }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -704,7 +710,7 @@ describe("HomeClient - coverage capture", () => {
   it("shows the normal filtered list for the default London viewport - not the capture", () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "mon" }}
+        initialFilters={{ ...filters, days: ["mon"] }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}

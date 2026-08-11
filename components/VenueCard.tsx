@@ -66,6 +66,7 @@ export default function VenueCard({
           </div>
         </div>
         <TrustPill
+          compact
           source={venue.verification.source}
           date={
             formatBadgeDate(

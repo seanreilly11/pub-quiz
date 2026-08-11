@@ -10,17 +10,22 @@ import { parseFilters } from "../filters";
 
 describe("parseFilters - day and tonight", () => {
   it("accepts a valid day", () => {
-    expect(parseFilters({ day: "tue" }).day).toBe("tue");
+    expect(parseFilters({ day: "tue" }).days).toEqual(["tue"]);
   });
 
-  it("ignores a day it does not recognise", () => {
-    expect(parseFilters({ day: "funday" }).day).toBe("any");
+  it("accepts multiple comma-separated days and dedupes", () => {
+    expect(parseFilters({ day: "tue,thu,tue" }).days).toEqual(["tue", "thu"]);
   });
 
-  it("lets tonight win over a day, since the two are exclusive", () => {
+  it("drops days it does not recognise", () => {
+    expect(parseFilters({ day: "funday,wed" }).days).toEqual(["wed"]);
+    expect(parseFilters({ day: "funday" }).days).toEqual([]);
+  });
+
+  it("lets tonight win over days, since the two are exclusive", () => {
     const f = parseFilters({ day: "tue", tonight: "1" });
     expect(f.tonight).toBe(true);
-    expect(f.day).toBe("any");
+    expect(f.days).toEqual([]);
   });
 
   it("treats any tonight value other than 1 as off", () => {

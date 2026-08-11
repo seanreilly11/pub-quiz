@@ -1964,7 +1964,7 @@ export function getVenues(
   now: Date = new Date(),
 ): VenueWithDistance[] {
   const {
-    day = "any",
+    days = [],
     q = "",
     tonight = false,
     bounds,
@@ -1978,7 +1978,7 @@ export function getVenues(
       if (v.status !== "live") return false;
       if (bounds && !boundsContain(bounds, v.lat, v.lng)) return false;
       if (tonight && !nextOccurrence(v, now)?.isTonight) return false;
-      if (!tonight && day !== "any" && v.day !== day) return false;
+      if (!tonight && days.length > 0 && !days.includes(v.day)) return false;
       if (
         q &&
         !v.name.toLowerCase().includes(lower) &&

@@ -176,7 +176,7 @@ export default function HomeClient({
   const pushUrl = useCallback(() => {
     const f = filtersRef.current;
     const params = new URLSearchParams();
-    if (f.day !== "any") params.set("day", f.day);
+    if (f.days.length) params.set("day", f.days.join(","));
     if (f.q) params.set("q", f.q);
     if (f.tonight) params.set("tonight", "1");
     if (viewRef.current !== DEFAULT_VIEW) params.set("view", viewRef.current);
@@ -285,10 +285,10 @@ export default function HomeClient({
       {/* Filter rail with mobile filter icon */}
       <div className="bg-bottle border-b border-line px-4 md:px-5 py-2.5 flex items-center gap-4 flex-shrink-0">
         <FilterRail
-          day={filters.day}
+          days={filters.days}
           tonight={filters.tonight}
           q={filters.q}
-          onDayChange={(day) => updateFilter({ day })}
+          onDaysChange={(days) => updateFilter({ days })}
           onTonightChange={(tonight) => updateFilter({ tonight })}
           onQChange={(q) => updateFilter({ q })}
           onLocate={handleNearMe}

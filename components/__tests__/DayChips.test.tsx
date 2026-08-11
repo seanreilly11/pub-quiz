@@ -7,9 +7,9 @@ describe("DayChips", () => {
   it("renders Any plus all 7 days", () => {
     render(
       <DayChips
-        value="any"
+        days={[]}
         tonight={false}
-        onChange={() => {}}
+        onDaysChange={() => {}}
         onTonightChange={() => {}}
       />,
     );
@@ -19,45 +19,60 @@ describe("DayChips", () => {
     });
   });
 
-  it("marks the active chip", () => {
+  it("marks every selected day active", () => {
     render(
       <DayChips
-        value="wed"
+        days={["wed", "fri"]}
         tonight={false}
-        onChange={() => {}}
+        onDaysChange={() => {}}
         onTonightChange={() => {}}
       />,
     );
-    const active = screen.getByRole("button", { name: "Wed" });
-    expect(active.className).toMatch(/bg-brass/);
+    expect(screen.getByRole("button", { name: "Wed" }).className).toMatch(/bg-brass/);
+    expect(screen.getByRole("button", { name: "Fri" }).className).toMatch(/bg-brass/);
+    expect(screen.getByRole("button", { name: "Mon" }).className).not.toMatch(/bg-brass/);
   });
 
-  it("calls onChange with the selected day", async () => {
-    const onChange = vi.fn();
+  it("adds a day to the selection when tapped", async () => {
+    const onDaysChange = vi.fn();
     render(
       <DayChips
-        value="any"
+        days={["tue"]}
         tonight={false}
-        onChange={onChange}
+        onDaysChange={onDaysChange}
+        onTonightChange={() => {}}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Thu" }));
+    expect(onDaysChange).toHaveBeenCalledWith(["tue", "thu"]);
+  });
+
+  it("removes a day when its active chip is tapped again", async () => {
+    const onDaysChange = vi.fn();
+    render(
+      <DayChips
+        days={["tue", "thu"]}
+        tonight={false}
+        onDaysChange={onDaysChange}
         onTonightChange={() => {}}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Tue" }));
-    expect(onChange).toHaveBeenCalledWith("tue");
+    expect(onDaysChange).toHaveBeenCalledWith(["thu"]);
   });
 
-  it('calls onChange with "any" when Any is clicked', async () => {
-    const onChange = vi.fn();
+  it("clears the selection when Any is clicked", async () => {
+    const onDaysChange = vi.fn();
     render(
       <DayChips
-        value="tue"
+        days={["tue", "wed"]}
         tonight={false}
-        onChange={onChange}
+        onDaysChange={onDaysChange}
         onTonightChange={() => {}}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /any/i }));
-    expect(onChange).toHaveBeenCalledWith("any");
+    await userEvent.click(screen.getByRole("button", { name: /^any$/i }));
+    expect(onDaysChange).toHaveBeenCalledWith([]);
   });
 });
 
@@ -65,9 +80,9 @@ describe("DayChips - Tonight exclusivity", () => {
   it("renders the Tonight chip first, before Any", () => {
     render(
       <DayChips
-        value="any"
+        days={[]}
         tonight={false}
-        onChange={() => {}}
+        onDaysChange={() => {}}
         onTonightChange={() => {}}
       />,
     );
@@ -76,43 +91,43 @@ describe("DayChips - Tonight exclusivity", () => {
   });
 
   it("drops the day selection when Tonight is switched on", async () => {
-    const onChange = vi.fn();
+    const onDaysChange = vi.fn();
     const onTonightChange = vi.fn();
     render(
       <DayChips
-        value="wed"
+        days={["wed"]}
         tonight={false}
-        onChange={onChange}
+        onDaysChange={onDaysChange}
         onTonightChange={onTonightChange}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: /on tonight/i }));
     expect(onTonightChange).toHaveBeenCalledWith(true);
-    expect(onChange).toHaveBeenCalledWith("any");
+    expect(onDaysChange).toHaveBeenCalledWith([]);
   });
 
   it("switches Tonight off when a day is picked", async () => {
-    const onChange = vi.fn();
+    const onDaysChange = vi.fn();
     const onTonightChange = vi.fn();
     render(
       <DayChips
-        value="any"
+        days={[]}
         tonight={true}
-        onChange={onChange}
+        onDaysChange={onDaysChange}
         onTonightChange={onTonightChange}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Thu" }));
-    expect(onChange).toHaveBeenCalledWith("thu");
+    expect(onDaysChange).toHaveBeenCalledWith(["thu"]);
     expect(onTonightChange).toHaveBeenCalledWith(false);
   });
 
   it("shows no day chip as active while Tonight is on", () => {
     render(
       <DayChips
-        value="any"
+        days={[]}
         tonight={true}
-        onChange={() => {}}
+        onDaysChange={() => {}}
         onTonightChange={() => {}}
       />,
     );

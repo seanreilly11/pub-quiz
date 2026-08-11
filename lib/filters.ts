@@ -40,10 +40,18 @@ const VALID_DAYS = new Set<string>([
 export function parseFilters(params: SearchParams): FilterState {
   const tonight = params.tonight === "1";
   // Tonight and a day filter are mutually exclusive; tonight wins if both appear.
-  const day =
-    !tonight && VALID_DAYS.has(params.day ?? "")
-      ? (params.day as DayKey)
-      : "any";
+  // `day` is comma-separated ("mon,wed"); unknown tokens are dropped, dupes
+  // collapsed, so a hand-edited URL can never break the page.
+  const days = tonight
+    ? []
+    : [
+        ...new Set(
+          (params.day ?? "")
+            .split(",")
+            .map((d) => d.trim().toLowerCase())
+            .filter((d): d is DayKey => VALID_DAYS.has(d)),
+        ),
+      ];
   const q = typeof params.q === "string" ? params.q : "";
-  return { day, q, tonight };
+  return { days, q, tonight };
 }

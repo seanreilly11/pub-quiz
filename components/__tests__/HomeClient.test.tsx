@@ -41,7 +41,7 @@ vi.mock("../MapView", () => ({
   },
 }));
 
-const filters: FilterState = { day: "any", q: "", tonight: false };
+const filters: FilterState = { days: [], q: "", tonight: false };
 // 21 Jul 2026 is a Tuesday - pinned so the venue list is deterministic.
 const SERVER_NOW = new Date(2026, 6, 21, 9).toISOString();
 
@@ -204,7 +204,7 @@ describe("HomeClient - URL sync across the exclusivity switch", () => {
   it("keeps tonight=1 in the URL when switching from a day to Tonight", async () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "wed", tonight: false }}
+        initialFilters={{ ...filters, days: ["wed"], tonight: false }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -220,7 +220,7 @@ describe("HomeClient - URL sync across the exclusivity switch", () => {
   it("keeps the day in the URL when switching from Tonight to a day", async () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "any", tonight: true }}
+        initialFilters={{ ...filters, days: [], tonight: true }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -258,7 +258,7 @@ describe("HomeClient - view mode URL sync", () => {
   it("keeps the filters when the view changes", async () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "tue" }}
+        initialFilters={{ ...filters, days: ["tue"] }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -515,7 +515,7 @@ describe("HomeClient - viewport URL sync", () => {
   it("keeps the filters when the viewport changes", () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "tue" }}
+        initialFilters={{ ...filters, days: ["tue"] }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}
@@ -710,7 +710,7 @@ describe("HomeClient - coverage capture", () => {
   it("shows the normal filtered list for the default London viewport - not the capture", () => {
     render(
       <HomeClient
-        initialFilters={{ ...filters, day: "mon" }}
+        initialFilters={{ ...filters, days: ["mon"] }}
         serverNow={SERVER_NOW}
         initialView="split"
         initialViewport={DEFAULT_VIEWPORT}

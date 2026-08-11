@@ -5,20 +5,20 @@ import SearchBox from './SearchBox';
 import type { DayKey } from '@/lib/types';
 
 interface Props {
-  day: DayKey | 'any';
+  days: DayKey[];
   tonight: boolean;
   q: string;
-  onDayChange: (day: DayKey | 'any') => void;
+  onDaysChange: (days: DayKey[]) => void;
   onTonightChange: (tonight: boolean) => void;
   onQChange: (q: string) => void;
   onLocate: (lat: number, lng: number) => void;
 }
 
 export default function FilterRail({
-  day,
+  days,
   tonight,
   q,
-  onDayChange,
+  onDaysChange,
   onTonightChange,
   onQChange,
   onLocate,
@@ -30,9 +30,9 @@ export default function FilterRail({
           Night
         </span>
         <DayChips
-          value={day}
+          days={days}
           tonight={tonight}
-          onChange={onDayChange}
+          onDaysChange={onDaysChange}
           onTonightChange={onTonightChange}
         />
       </div>

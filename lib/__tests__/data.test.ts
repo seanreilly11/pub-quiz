@@ -29,7 +29,7 @@ const DAY_INDEX: Record<string, number> = {
 
 describe("getVenues", () => {
   it("filters by day", () => {
-    const results = getVenues({ day: "tue" });
+    const results = getVenues({ days: ["tue"] });
     expect(results.every((v) => v.day === "tue")).toBe(true);
     expect(results.length).toBeGreaterThan(0);
   });
@@ -109,7 +109,7 @@ describe("getVenues - geography", () => {
 
   it("applies day and bounds together", () => {
     const bounds: Bounds = [-0.2, 51.4, 0.05, 51.6];
-    const out = getVenues({ bounds, day: "tue" });
+    const out = getVenues({ bounds, days: ["tue"] });
     expect(out.length).toBeGreaterThan(0);
     expect(out.every((v) => v.day === "tue")).toBe(true);
   });

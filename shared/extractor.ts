@@ -37,6 +37,49 @@ export type CandidateFrequencyKey =
 
 export type EntryFeeBasis = "per_person" | "per_team" | "free" | "other";
 
+/** Why the classifier said no. Same const-array + derived-union pattern as
+ *  FORMAT_TAGS, so Zod rejects an invented reason rather than trusting it.
+ *
+ *  `hasQuiz: false` on its own conflates two very different pages: one with no
+ *  quiz signal at all (a dead end) and one that clearly mentions a quiz we
+ *  rejected for a specific reason (a warm lead for the Week-3 outreach loop -
+ *  "we saw your quiz night on the 30th, do you run one regularly?"). Everything
+ *  other than `no-signal` is a lead, and it already carries the quote that
+ *  justifies the email. This is a lead-quality axis, deliberately NOT folded
+ *  into `needsHuman` - that flag is about whether an extraction can be trusted,
+ *  and its ratio is the operational number (section 8). Keep them separate. */
+export const REJECTION_REASONS = [
+  "one-off", // a single dated quiz event, not a recurring one
+  "former", // the page describes a quiz that has ended
+  "machine", // a quiz machine / "test your knowledge" game
+  "passing-mention", // "quizzes" in a list of offerings, no schedule anchor
+  "other-venue", // a real recurring quiz, but at a different named branch
+  "no-signal", // nothing quiz-related on the page at all
+] as const;
+export type RejectionReason = (typeof REJECTION_REASONS)[number];
+
+/** The rejection reasons that make a pub worth an outreach email.
+ *
+ *  Deliberately NOT "everything except no-signal". A `machine` rejection means
+ *  the page mentioned a fruit machine - that tells us nothing about whether the
+ *  pub runs a quiz night, so it is as cold a lead as a page with no quiz word on
+ *  it at all. The four below each mean a real quiz night is plausibly in reach:
+ *  `former` is the warmest (they ran one and stopped - ask why), `one-off` and
+ *  `passing-mention` mean quiz activity with no confirmed schedule, and
+ *  `other-venue` means the group runs quizzes at sibling branches. */
+export const OUTREACH_LEAD_REASONS = [
+  "former",
+  "one-off",
+  "passing-mention",
+  "other-venue",
+] as const satisfies readonly RejectionReason[];
+
+export function isOutreachLead(reasons: readonly RejectionReason[]): boolean {
+  return reasons.some((r) =>
+    (OUTREACH_LEAD_REASONS as readonly RejectionReason[]).includes(r),
+  );
+}
+
 export interface EvidenceQuote {
   field: string; // 'startTime'
   quote: string; // "The quiz starts at 8pm sharp"
@@ -48,6 +91,11 @@ export interface ClassifyResult {
   confidence: number; // 0..1
   reasoning: string;
   quizMentions: string[]; // exact phrases that led to the answer
+  /** Why the answer was no. `null` iff `hasQuiz` is true; otherwise a non-empty
+   *  array - a page can be rejected for more than one reason at once (a one-off
+   *  quiz at a sibling branch is both `one-off` and `other-venue`), and forcing
+   *  a single pick would throw half the signal away. */
+  rejectionReason: RejectionReason[] | null;
 }
 
 export interface ExtractedFields {

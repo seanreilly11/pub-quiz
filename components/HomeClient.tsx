@@ -15,6 +15,7 @@ import HolidayBanner from "./HolidayBanner";
 import ZoomPrompt from "./ZoomPrompt";
 import CoverageRequest from "./CoverageRequest";
 import NearMeButton from "./NearMeButton";
+import PostcodeSearch from "./PostcodeSearch";
 import { getVenues, coverageBounds } from "@/lib/data";
 import { holidaySweep } from "@/lib/holidaySweep";
 import { useMounted } from "@/lib/useMounted";
@@ -292,6 +293,7 @@ export default function HomeClient({
           onTonightChange={(tonight) => updateFilter({ tonight })}
           onQChange={(q) => updateFilter({ q })}
         />
+        <PostcodeSearch onLocate={handleNearMe} />
         <NearMeButton onLocate={handleNearMe} />
         <ViewModeToggle value={view} onChange={updateView} />
         <button

@@ -51,7 +51,7 @@ export default function CoverageRequest() {
           id="coverage-email"
           type="email"
           placeholder="you@example.com (optional)"
-          className="w-full rounded-md border border-line bg-ink px-2 py-1.5 text-[12px] text-chalk outline-none focus-visible:border-brass"
+          className="w-full rounded-md border border-line surface-raised px-2 py-1.5 text-[12px] text-chalk outline-none focus-visible:border-brass"
         />
         <button
           type="submit"

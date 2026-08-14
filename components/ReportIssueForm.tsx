@@ -48,7 +48,7 @@ export default function ReportIssueForm({ venueName }: Props) {
   }
 
   return (
-    <div className="mt-5 rounded-lg border border-line bg-ink p-3.5">
+    <div className="mt-5 rounded-lg border border-line surface-raised p-3.5">
       <fieldset>
         <legend className="font-display text-[10px] tracking-[1.5px] uppercase text-chalk-dim mb-2">
           What&apos;s wrong?
@@ -82,7 +82,7 @@ export default function ReportIssueForm({ venueName }: Props) {
       <textarea
         id="report-comment"
         rows={2}
-        className="w-full rounded-md border border-line bg-bottle px-2 py-1.5 text-[12px] text-chalk outline-none focus-visible:border-brass"
+        className="w-full rounded-md border border-line surface-pressable px-2 py-1.5 text-[12px] text-chalk outline-none focus-visible:border-brass"
       />
 
       <button

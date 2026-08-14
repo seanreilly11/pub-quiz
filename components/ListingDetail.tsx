@@ -104,27 +104,64 @@ export default function ListingDetail({
     { label: "Host", value: venue.host },
   ];
 
-  return (
-    <div className="relative flex flex-col h-full bg-bottle">
-      <div className="flex-1 overflow-y-auto scrollbar-green">
-        {/* Sticky banner: the pub name and close button stay visible while the
-            rest of the detail scrolls under them. */}
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-bottle/95 px-5 py-3 backdrop-blur-sm">
-          <h1 className="font-display text-[17px] font-semibold text-chalk truncate">
-            {venue.name}
-          </h1>
-          {onClose && (
-            <button
-              onClick={onClose}
-              aria-label="Close"
-              className="shrink-0 w-7 h-7 rounded-full bg-bottle2 border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
-            >
-              <X size={12} />
-            </button>
-          )}
-        </div>
+  // Panels in the action rail, but only on the page. The overlay is a narrow
+  // sheet where a raised box inside a raised sheet just adds noise; the page
+  // has the width for the rail to read as its own column.
+  const railGroup = fullPage
+    ? "surface-raised border border-line rounded-xl p-3.5 mb-4"
+    : "mb-4";
 
-        <div className="p-5">
+  return (
+    // The page is the ground, so on `fullPage` this paints nothing and adds no
+    // scroll container: the component fills the page column it was given.
+    // `ground-panel` in the overlay is what makes the same surface classes
+    // below step up from `bottle` there and from `ink` here.
+    <div
+      className={
+        fullPage ? "relative" : "relative flex flex-col h-full ground-panel"
+      }
+    >
+      <div className={fullPage ? "" : "flex-1 overflow-y-auto scrollbar-green"}>
+        {/* Sticky banner: the pub name and close button stay visible while the
+            rest of the detail scrolls under them. Overlay only - the page has
+            the site header above it, and a second bar in the same green read
+            as one chrome element split in half. The page states the name in
+            its own title block below instead. */}
+        {!fullPage && (
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-bottle/95 px-5 py-3 backdrop-blur-sm">
+            <h1 className="font-display text-[17px] font-semibold text-chalk truncate">
+              {venue.name}
+            </h1>
+            {onClose && (
+              <button
+                onClick={onClose}
+                aria-label="Close"
+                className="shrink-0 w-7 h-7 rounded-full surface-pressable border border-line flex items-center justify-center text-chalk-dim hover:text-chalk transition-colors"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className={fullPage ? "" : "p-5"}>
+        {/* The page's own title block, replacing the overlay's sticky bar. It
+            sits above the split so both columns start level, and it keeps the
+            h1 the page needs for its outline and its search result. */}
+        {fullPage && (
+          <div className="mb-4 pb-4 border-b border-line">
+            <h1 className="font-display text-[22px] font-semibold text-chalk">
+              {venue.name}
+            </h1>
+            {/* Full address, not street + area: §7a requires a shared link to
+                be unambiguous, and two same-named pubs in one area are only
+                really separated by the postcode. */}
+            <p className="text-[12px] text-chalk-dim mt-1.5">
+              {formatAddress(venue)} · {distanceMiles.toFixed(1)} miles away
+            </p>
+          </div>
+        )}
+
         {/* On the full-listing page the body splits into a record column and an
             action rail at lg, so the standalone page fills desktop width instead
             of leaving the modal's narrow column stranded in white space. Below
@@ -141,10 +178,13 @@ export default function ListingDetail({
         <div className={fullPage ? "min-w-0" : ""}>
         {/* Full address, not street + area: §7a requires a shared link to be
             unambiguous, and two same-named pubs in one area are only really
-            separated by the postcode. */}
-        <p className="text-[12px] text-chalk-dim mb-4">
-          {formatAddress(venue)} · {distanceMiles.toFixed(1)} miles away
-        </p>
+            separated by the postcode. On the page this lives in the title block
+            above instead, beside the name it qualifies. */}
+        {!fullPage && (
+          <p className="text-[12px] text-chalk-dim mb-4">
+            {formatAddress(venue)} · {distanceMiles.toFixed(1)} miles away
+          </p>
+        )}
 
         {/* 2. Status strip - only when there is an occurrence to describe */}
         {occurrence && <StatusStrip venue={venue} occurrence={occurrence} />}
@@ -164,7 +204,7 @@ export default function ListingDetail({
         {/* 4. The facts */}
         <div className="grid grid-cols-2 gap-2.5 mb-4">
           {fields.map((f) => (
-            <div key={f.label} className="bg-ink rounded-lg px-3 py-2.5">
+            <div key={f.label} className="surface-raised rounded-lg px-3 py-2.5">
               <p className="font-display text-[9px] tracking-[1.5px] uppercase text-chalk-dim mb-1">
                 {f.label}
               </p>
@@ -175,7 +215,7 @@ export default function ListingDetail({
 
         {/* 5. Good to know */}
         {venue.generalNotes !== null && (
-          <div className="border-l-2 border-brass bg-ink rounded-r-lg px-3 py-2.5 mb-4 text-[12px] text-chalk-dim leading-relaxed">
+          <div className="border-l-2 border-brass surface-raised rounded-r-lg px-3 py-2.5 mb-4 text-[12px] text-chalk-dim leading-relaxed">
             {venue.generalNotes}
           </div>
         )}
@@ -200,7 +240,7 @@ export default function ListingDetail({
         {/* Getting there - open the exact location in the user's own maps app.
             On the full-listing page this leads with an embedded locator map and
             the nearest tube; the quick-view modal shows just the links. */}
-        <div className="mb-4">
+        <div className={railGroup}>
           <p className="font-display text-[10px] tracking-[1.5px] uppercase text-chalk-dim mb-1.5">
             Getting there
           </p>
@@ -224,7 +264,7 @@ export default function ListingDetail({
               href={`https://www.google.com/maps/search/?api=1&query=${venue.lat},${venue.lng}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[12px] text-chalk-dim border border-line rounded-lg hover:border-brass hover:text-brass transition-colors"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[12px] text-chalk-dim surface-pressable border border-line rounded-lg hover:border-brass hover:text-brass transition-colors"
             >
               <MapPin size={13} /> Google Maps
             </a>
@@ -232,7 +272,7 @@ export default function ListingDetail({
               href={`https://maps.apple.com/?ll=${venue.lat},${venue.lng}&q=${encodeURIComponent(venue.name)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[12px] text-chalk-dim border border-line rounded-lg hover:border-brass hover:text-brass transition-colors"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 text-[12px] text-chalk-dim surface-pressable border border-line rounded-lg hover:border-brass hover:text-brass transition-colors"
             >
               <MapPin size={13} /> Apple Maps
             </a>
@@ -242,7 +282,7 @@ export default function ListingDetail({
         {/* How we know - the provenance sits under the map here in the rail,
             rather than up in the record column, so the desktop rail carries the
             "locate → get there → trust → visit" flow top to bottom. */}
-        <div className="mb-4">
+        <div className={railGroup}>
           <VerificationTrail
             verification={venue.verification}
             domain={domain}

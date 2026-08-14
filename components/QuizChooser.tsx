@@ -19,7 +19,7 @@ export default function QuizChooser({ quizzes }: Props) {
   const pub = quizzes[0];
 
   return (
-    <section className="rounded-xl border border-line bg-bottle p-5">
+    <section className="rounded-xl border border-line ground-panel p-5">
       <h1 className="font-display text-[15px] tracking-[1px] uppercase text-chalk mb-1">
         {pub.name} runs {numberWord(quizzes.length)} quizzes
       </h1>

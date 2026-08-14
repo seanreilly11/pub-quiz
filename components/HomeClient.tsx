@@ -70,7 +70,7 @@ function ResultsFrame({
   return (
     <div
       className={[
-        "w-full bg-bottle md:border-l border-line flex flex-col overflow-hidden flex-shrink-0",
+        "w-full ground-panel md:border-l border-line flex flex-col overflow-hidden flex-shrink-0",
         wide ? "md:flex-1" : "md:w-[340px]",
       ].join(" ")}
     >
@@ -283,7 +283,7 @@ export default function HomeClient({
       {sweep && <HolidayBanner sweep={sweep} />}
 
       {/* Filter rail with mobile filter icon */}
-      <div className="bg-bottle border-b border-line px-4 md:px-5 py-2.5 flex items-center gap-4 flex-shrink-0">
+      <div className="ground-panel border-b border-line px-4 md:px-5 py-2.5 flex items-center gap-4 flex-shrink-0">
         <FilterRail
           days={filters.days}
           tonight={filters.tonight}

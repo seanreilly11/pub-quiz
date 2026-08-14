@@ -77,7 +77,7 @@ export default function ResultList({
   return (
     <div
       className={[
-        "w-full bg-bottle md:border-l border-line flex flex-col overflow-hidden flex-shrink-0",
+        "w-full ground-panel md:border-l border-line flex flex-col overflow-hidden flex-shrink-0",
         wide ? "md:flex-1" : "md:w-[340px]",
       ].join(" ")}
     >
@@ -92,7 +92,7 @@ export default function ResultList({
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
             aria-label="Sort quizzes"
-            className="bg-ink border border-line rounded-md text-[12px] text-chalk px-2 py-1 cursor-pointer hover:border-brass focus:border-brass focus:outline-none"
+            className="surface-raised border border-line rounded-md text-[12px] text-chalk px-2 py-1 cursor-pointer hover:border-brass focus:border-brass focus:outline-none"
           >
             {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
               <option key={k} value={k}>

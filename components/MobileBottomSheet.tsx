@@ -13,7 +13,7 @@ export default function MobileBottomSheet({ children, peekContent }: Props) {
   return (
     <div
       className={[
-        'absolute bottom-0 left-0 right-0 bg-bottle rounded-t-2xl border-t border-line transition-all duration-300 md:hidden z-20 flex flex-col',
+        'absolute bottom-0 left-0 right-0 ground-panel rounded-t-2xl border-t border-line transition-all duration-300 md:hidden z-20 flex flex-col',
         expanded ? 'h-[80vh]' : 'h-auto',
       ].join(' ')}
     >

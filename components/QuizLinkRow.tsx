@@ -17,7 +17,7 @@ export default function QuizLinkRow({ href, primary, detail }: Props) {
   return (
     <Link
       href={href}
-      className="flex items-baseline justify-between gap-3 rounded-lg bg-ink px-3 py-2 hover:bg-bottle2 transition-colors"
+      className="flex items-baseline justify-between gap-3 rounded-lg surface-raised px-3 py-2 hover:surface-pressable transition-colors"
     >
       <span className="text-[13px] text-chalk">{primary}</span>
       <span className="text-[11px] text-chalk-dim">{detail}</span>

@@ -45,7 +45,7 @@ export default function ViewModeToggle({ value, onChange }: Props) {
     <div
       role="radiogroup"
       aria-label="View mode"
-      className="hidden md:flex items-center gap-0.5 rounded-lg border border-line bg-ink p-0.5"
+      className="hidden md:flex items-center gap-0.5 rounded-lg border border-line surface-raised p-0.5"
     >
       {MODES.map(({ mode, label, Icon }) => (
         <button
@@ -59,7 +59,7 @@ export default function ViewModeToggle({ value, onChange }: Props) {
           className={[
             "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors",
             value === mode
-              ? "bg-bottle2 text-chalk"
+              ? "surface-pressable text-chalk"
               : "text-chalk-dim hover:text-chalk",
           ].join(" ")}
         >

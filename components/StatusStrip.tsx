@@ -23,7 +23,7 @@ export default function StatusStrip({ venue, occurrence }: Props) {
   const booking = venue.bookingRequired === true;
 
   return (
-    <div className="mb-4 flex flex-col gap-2 rounded-xl border border-line bg-ink px-3.5 py-3">
+    <div className="mb-4 flex flex-col gap-2 rounded-xl border border-line surface-raised px-3.5 py-3">
       <p className="flex items-center gap-2 text-[13px] font-semibold text-brass">
         <CalendarCheck size={14} aria-hidden="true" />
         {occurrence.isTonight

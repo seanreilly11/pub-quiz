@@ -109,7 +109,7 @@ export default function MeetMode() {
         )}
 
         {ranked.length > 0 && (
-          <div className="absolute bottom-0 left-0 right-0 bg-bottle border-t border-line rounded-t-2xl p-4 md:hidden">
+          <div className="absolute bottom-0 left-0 right-0 ground-panel border-t border-line rounded-t-2xl p-4 md:hidden">
             <div className="w-8 h-1 bg-line rounded-full mx-auto mb-3" />
             <RankedList ranked={ranked} />
           </div>
@@ -117,7 +117,7 @@ export default function MeetMode() {
       </div>
 
       {ranked.length > 0 && (
-        <div className="hidden md:flex flex-col w-[260px] bg-bottle border-l border-line overflow-hidden">
+        <div className="hidden md:flex flex-col w-[260px] ground-panel border-l border-line overflow-hidden">
           <div className="px-4 py-3 border-b border-line font-display text-[11px] tracking-[1px] uppercase text-chalk-dim">
             Fairest for everyone
           </div>
@@ -141,7 +141,7 @@ function RankedList({
         <div
           key={v.id}
           className={[
-            "flex items-center gap-3 bg-ink border rounded-xl p-3",
+            "flex items-center gap-3 surface-raised border rounded-xl p-3",
             i === 0 ? "border-confirmed bg-confirmed/5" : "border-line",
           ].join(" ")}
         >

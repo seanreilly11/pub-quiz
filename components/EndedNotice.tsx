@@ -19,7 +19,7 @@ export default function EndedNotice({ venue }: Props) {
   const last = formatBadgeDate(lastCheckedDate(venue.verification));
 
   return (
-    <section className="rounded-xl border border-line bg-bottle p-5">
+    <section className="rounded-xl border border-line ground-panel p-5">
       <h2 className="font-display text-[15px] tracking-[1px] uppercase text-chalk mb-2">
         This quiz has ended
       </h2>

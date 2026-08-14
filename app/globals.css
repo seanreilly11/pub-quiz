@@ -4,6 +4,7 @@
   --color-ink: #13201b;
   --color-bottle: #1c3328;
   --color-bottle2: #24412f;
+  --color-bottle3: #2e5840;
   --color-brass: #d8a33b;
   --color-brass-soft: #e8c77e;
   --color-chalk: #f1ead9;
@@ -30,10 +31,49 @@
   }
 }
 
+/* Elevation ladder.
+ *
+ * The app has two grounds, not one. A page sits on `ink`; the map's result
+ * rail, the mobile sheet and the listing overlay are `bottle` panels floating
+ * over the map. Components render in both - ListingDetail is the same file on
+ * the standalone page and in the overlay - so their surfaces cannot name a
+ * colour directly. `bg-ink` tiles read as raised on a page and as holes
+ * punched through a panel, which is exactly how the listing page ended up
+ * with its background arguing with itself.
+ *
+ * So a container declares which ground it is, and its children step up from
+ * there: `surface-raised` for a group of content, `surface-pressable` for
+ * something you click. One set of classes, correct in both homes.
+ *
+ * Anything that paints a background must also declare the ground it creates,
+ * or its children will step up from the wrong rung.
+ */
 body {
   background-color: var(--color-ink);
   color: var(--color-chalk);
   font-family: var(--font-body), system-ui, sans-serif;
+
+  /* The document ground. Panels override these for their own subtree. */
+  --raised: var(--color-bottle);
+  --pressable: var(--color-bottle2);
+}
+
+/* A `bottle` panel raised above the page or the map: the result rail, the
+ * mobile bottom sheet, the listing overlay, the ended/chooser cards. */
+@utility ground-panel {
+  background-color: var(--color-bottle);
+  --raised: var(--color-bottle2);
+  --pressable: var(--color-bottle3);
+}
+
+/* Fallbacks match the document ground, so a surface still paints if it is
+ * ever rendered outside <body> - in a test renderer, say. */
+@utility surface-raised {
+  background-color: var(--raised, var(--color-bottle));
+}
+
+@utility surface-pressable {
+  background-color: var(--pressable, var(--color-bottle2));
 }
 
 * {
@@ -60,19 +100,19 @@ body {
 
 @utility scrollbar-green {
   scrollbar-width: thin;
-  scrollbar-color: #2e5840 #13201b;
+  scrollbar-color: var(--color-bottle3) var(--color-ink);
   &::-webkit-scrollbar {
     width: 6px;
   }
   &::-webkit-scrollbar-track {
-    background: #13201b;
+    background: var(--color-ink);
     border-radius: 3px;
   }
   &::-webkit-scrollbar-thumb {
-    background-color: #2e5840;
+    background-color: var(--color-bottle3);
     border-radius: 3px;
   }
   &::-webkit-scrollbar-thumb:hover {
-    background-color: #6fbe8e;
+    background-color: var(--color-confirmed);
   }
 }

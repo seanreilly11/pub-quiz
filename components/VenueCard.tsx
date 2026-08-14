@@ -50,10 +50,10 @@ export default function VenueCard({
     <button
       onClick={onClick}
       className={[
-        "w-full text-left bg-ink rounded-xl p-3 border transition-all cursor-pointer",
+        "w-full text-left surface-raised rounded-xl p-3 border transition-all cursor-pointer",
         selected
           ? "border-confirmed bg-confirmed/5"
-          : "border-line hover:border-brass/30 hover:bg-[#162018]",
+          : "border-line hover:border-brass/30 hover:surface-pressable",
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-2 mb-2">
